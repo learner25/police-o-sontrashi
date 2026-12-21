@@ -1,0 +1,61 @@
+import './train/index.js'; // keeps the original order: the part before this one runs first
+import * as THREE from 'three/webgpu';
+import { scene } from '../core/renderer.js';
+import { hemi, makeEnv, skyGeo, sun, sunDisc } from '../world/sky.js';
+import { DECK, LAIM, LIMPACT, LROUND, LSHOT, LTICK, MENUCAM, PUT_Y, ROAM, ROUTES0, SLICK, SPAWN, __set_DECK, __set_LAIM, __set_LIMPACT, __set_LROUND, __set_LSHOT, __set_LTICK, __set_MENUCAM, __set_PUT_Y, __set_ROAM, __set_ROUTES0, __set_SLICK, __set_SPAWN, __set_levelId, clearLevel, flushLevel, levelId } from './builder.js';
+import { dhakaMats, fontReady } from '../world/dhakaTextures.js';
+import { trStopSound } from './train/scenery.js';
+import { TRAIN_ID } from './train/mission.js';
+import { tutorialLevel } from './tutorial/index.js';
+import { yardLevel } from './yard/index.js';
+import { slumLevel } from './slum/index.js';
+import { streetLevel } from './street/index.js';
+import { stationLevel } from './station/index.js';
+import { roofLevel } from './roof/index.js';
+import { depotLevel } from './depot/index.js';
+import { trainLevel } from './train/index.js';
+import { rebuildGrid } from '../ai/navgrid.js';
+import { metroStop } from './street/metro.js';
+import { decals } from '../fx/effects.js';
+import { messUp } from '../world/grime.js';
+import { civs, placeCivs } from '../actors/civilians.js';
+
+const LEVELS = {
+  tutorial: tutorialLevel,
+  yard: yardLevel,
+  slum: slumLevel,
+  street: streetLevel,
+  station: stationLevel,
+  roof: roofLevel,
+  depot: depotLevel,
+  train: trainLevel,
+};
+
+// level ৯, বোমা: গতি's last stage on its own, the bomb somewhere in Baker's train and three minutes on the clock
+LEVELS.bomb = Object.defineProperties({}, Object.getOwnPropertyDescriptors(LEVELS.train));
+Object.assign(LEVELS.bomb, { name: 'বস লড়াই: বোমা', startStage: 5, tip: 'মটকু বাকেরের ট্রেনে বোমা · খুঁজে নিষ্ক্রিয় করুন' });
+
+/* ---- sky colours per level ---- */
+function setSky(top, hor) {
+  const pa = skyGeo.attributes.position, col = skyGeo.attributes.color, t = new THREE.Color(top), h = new THREE.Color(hor), c = new THREE.Color();
+  for (let i = 0; i < pa.count; i++) { const y = pa.getY(i) / 400; c.copy(h).lerp(t, Math.pow(Math.max(0, y), 0.55)); col.setXYZ(i, c.r, c.g, c.b); }
+  col.needsUpdate = true;
+}
+function buildLevel(id) {
+  if (!LEVELS[id]) id = 'yard';
+  const L = LEVELS[id];
+  if (!TRAIN_ID[id]) trStopSound();
+  if (id !== 'street') metroStop();
+  if (dhakaMats.m && !dhakaMats.m.font && fontReady()) dhakaMats.m = null;
+  __set_DECK(L.deck || null); __set_LTICK(L.tick || null); __set_LSHOT(L.shot || null); __set_PUT_Y(0); __set_LIMPACT(L.impact || null); __set_LROUND(L.round || null); __set_SLICK(L.slick || null); __set_LAIM(L.aim || null);
+  clearLevel(); L.build(); messUp(id); flushLevel();
+  for (const d of decals) d.visible = false;
+  setSky(...L.sky); makeEnv(L.fog[0]); scene.fog.color.setHex(L.fog[0]); scene.fog.near = L.fog[1]; scene.fog.far = L.fog[2];
+  sun.color.setHex(L.sun[0]); sun.intensity = L.sun[1]; hemi.color.setHex(L.hemi[0]);
+  { const sp = L.sunPos || [-34, 46, 24]; sun.position.set(sp[0], sp[1], sp[2]); if (L.sunPos) sunDisc.position.set(sp[0], sp[1], sp[2]).setLength(340); else sunDisc.position.set(-190, 260, 140); sunDisc.lookAt(0, 0, 0); sunDisc.material.color.setHex(L.sunDisc || 0xfff3d6); } hemi.groundColor.setHex(L.hemi[1]); hemi.intensity = L.hemi[2];
+  __set_ROUTES0(L.routes); __set_ROAM(ROUTES0.flat().concat(ROUTES0.flat().map(([x, z]) => [-x, -z]))); __set_SPAWN(L.spawn); __set_MENUCAM(L.menu);
+  rebuildGrid(); __set_levelId(id);
+  if (civs && civs.length) placeCivs();
+}
+
+export { LEVELS, buildLevel };

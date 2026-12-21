@@ -1,0 +1,114 @@
+:root{color-scheme:dark;--rust:#c4552d;--salt:#f4efe6;--teal:#0f3238;--ally:#7fb2e5;--foe:#f08a5d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1416;color:var(--salt);font:16px/1.5 Barlow,'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif}
+canvas{display:block}
+/* the R3F <Canvas> wrapper takes the place of the canvas that used to sit right under <body> */
+.game-canvas{position:fixed!important;inset:0;width:100vw!important;height:100vh!important}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+[hidden]{display:none!important}
+
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,460px) 1fr;background:linear-gradient(90deg,rgba(8,26,30,.94) 0,rgba(8,26,30,.82) 440px,rgba(8,26,30,0) 760px)}
+#panel{padding:clamp(20px,5vh,56px) clamp(18px,4vw,44px);display:flex;flex-direction:column;gap:18px;overflow:auto}
+h1{font:700 clamp(40px,6vw,58px)/1.15 'Hind Siliguri','Noto Sans Bengali',sans-serif;margin:0;color:var(--salt)}
+h1 span{color:var(--rust)}
+#panel p{margin:0;max-width:36ch;color:#d6dcd8}
+.pill{align-self:flex-start;font:600 14px/1 Barlow,'Hind Siliguri','Noto Sans Bengali',sans-serif;padding:8px 12px;border-radius:99px;background:#18454c;color:#cdeff0}
+.pill.warn{background:#5a3a1c;color:#ffd9b0}
+#keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;color:#c9d2cf}
+#keys b{font:700 15px 'Barlow Condensed','Hind Siliguri','Noto Sans Bengali',sans-serif;color:var(--salt);background:rgba(255,255,255,.08);padding:1px 8px;border-radius:4px;justify-self:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg button{min-height:44px;padding:0 16px;border:1px solid #3c6b70;background:transparent;color:var(--salt);border-radius:6px}
+.seg button[aria-pressed=true]{background:#2a5d63;border-color:#7cc1c4}
+#map2{justify-content:center;margin:0 0 18px}.over #map2 button{min-height:44px;font-size:17px;padding:0 16px;border:1px solid #3c6b70;background:rgba(10,20,22,.5);color:var(--salt);border-radius:6px}.over #map2 button[aria-pressed=true]{background:#2a5d63;border-color:#7cc1c4}.maplbl{margin:14px 0 8px;opacity:.8}
+label{font-size:15px;color:#c9d2cf}
+input[type=range]{width:180px;accent-color:var(--rust);height:44px}
+#go{min-height:54px;border:0;border-radius:8px;background:var(--rust);color:#fff;font:700 22px 'Barlow Condensed','Hind Siliguri','Noto Sans Bengali',sans-serif;padding:0 28px;align-self:flex-start}
+#go:disabled{opacity:.5;cursor:wait}
+#load{font-size:14px;color:#9fb3b0}
+#note{font-size:14px;color:#ffcf9e}
+
+#hud{position:fixed;inset:0;pointer-events:none;font-family:'Barlow Condensed','Hind Siliguri','Noto Sans Bengali',sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px}
+.team{display:flex;align-items:center;gap:8px;font-size:30px;font-weight:700}
+.team.w b{color:var(--ally)}.team.r b{color:var(--foe)}
+.dots{display:flex;gap:4px}.dots i{width:10px;height:22px;border-radius:2px;background:currentColor}
+.dots i.dead{opacity:.22}
+.team.w .dots{color:var(--ally)}.team.r .dots{color:var(--foe)}
+#clock{font-size:30px;font-weight:700;background:rgba(10,20,22,.55);padding:2px 14px;border-radius:6px;min-width:84px;text-align:center}
+#radar{position:absolute;top:14px;left:14px;width:170px;height:170px;border-radius:50%;background:rgba(10,24,26,.55);border:2px solid rgba(255,255,255,.25)}
+#feed{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:19px}
+#feed div{background:rgba(10,20,22,.6);padding:2px 10px;border-radius:4px;white-space:nowrap}
+#feed .me{border:1px solid #e6c36b}
+#feed .a{color:var(--ally)}#feed .r{color:var(--foe)}#feed small{color:#ddd;margin:0 6px;font-size:15px}
+#feed em{font-style:normal;color:#ffd27a;font-size:14px;margin-right:6px}
+#cross{position:absolute;left:50%;top:50%}
+#cross i{position:absolute;background:#d6fff0;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+#cross i:nth-child(1),#cross i:nth-child(2){width:2px;height:9px;left:-1px}
+#cross i:nth-child(3),#cross i:nth-child(4){height:2px;width:9px;top:-1px}
+#hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;
+ background:linear-gradient(45deg,transparent 46%,#fff 46%,#fff 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#fff 46%,#fff 54%,transparent 54%);
+ -webkit-mask:radial-gradient(circle,transparent 6px,#000 7px);mask:radial-gradient(circle,transparent 6px,#000 7px)}
+#hitm.hs{background:linear-gradient(45deg,transparent 44%,#ff5a3c 44%,#ff5a3c 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#ff5a3c 44%,#ff5a3c 56%,transparent 56%)}
+#dmg{position:absolute;left:50%;top:50%;width:0;height:0}
+#dmg i{position:absolute;left:-60px;top:-150px;width:120px;height:40px;border-top:6px solid #ff3b2e;border-radius:50%/100% 100% 0 0;transform-origin:60px 150px;opacity:0;filter:drop-shadow(0 0 6px #f00)}
+#vitals{position:absolute;left:18px;bottom:14px;display:flex;gap:22px}
+#vitals div,#ammo{display:flex;flex-direction:column;line-height:1}
+#vitals small,#ammo small{font-size:15px;color:#d8e0dd;font-weight:500}
+#vitals b{font-size:44px}
+#hpb.low{color:#ff6a4d}
+#ammo{position:absolute;right:20px;bottom:14px;align-items:flex-end}
+#ammo b{font-size:52px}#ammo span{font-size:22px;color:#cfd8d5}
+#ammo .rl{color:#ffd27a}
+#banner{position:absolute;left:0;right:0;top:24vh;text-align:center;font-size:clamp(30px,5vw,50px);font-weight:700;line-height:1.05;opacity:0;transition:opacity .25s}
+#tut{position:absolute;left:50%;top:84px;transform:translateX(-50%);min-width:340px;max-width:min(620px,90vw);padding:12px 18px;background:rgba(18,16,12,.72);border-left:4px solid #e9b949;border-radius:6px;text-align:left}
+#tut small{display:block;font-size:14px;color:#e9b949;letter-spacing:.02em}#tut b{display:block;font-size:22px;margin:2px 0}#tut span{display:block;font-size:17px;color:#e8e3d6}#tut.ok{border-left-color:#7fd17f}
+#banner small{display:block;font-size:22px;font-weight:500;color:#e8e3d6}
+#lockhint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:17px;color:#e8e3d6;background:rgba(10,20,22,.6);padding:3px 12px;border-radius:6px;opacity:0;transition:opacity .4s}
+#kc{position:fixed;inset:0;pointer-events:none}
+#kc::before,#kc::after{content:'';position:absolute;left:0;right:0;height:11vh;background:#000}#kc::before{top:0}#kc::after{bottom:0}
+#kc b{position:absolute;left:0;right:0;bottom:12.5vh;text-align:center;font:700 clamp(28px,4.5vw,46px)/1.2 'Hind Siliguri','Noto Sans Bengali',sans-serif;color:#ff5a3c;text-shadow:0 2px 8px #000}
+#kc small{display:block;font-size:18px;font-weight:500;color:#e8e3d6}
+.fxnote{font-size:13px;color:#9fb3b0;max-width:40ch}.opts{display:flex;flex-direction:column;gap:6px;align-items:center;margin:0 0 18px}.opts .row{justify-content:center}.over .opts .seg button{min-height:40px;font-size:17px;padding:0 14px;border:1px solid #3c6b70;background:rgba(10,20,22,.5);color:var(--salt);border-radius:6px}.over .opts .seg button[aria-pressed=true]{background:#2a5d63;border-color:#7cc1c4}#kcrow{gap:10px}#kcrow input{width:22px;height:22px;accent-color:var(--rust)}
+#lockmsg{margin:14px 0 0!important;color:#ffcf9e!important;font-size:16px!important;max-width:44ch;margin-inline:auto!important}
+#hurt{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(190,20,10,.55));opacity:0}
+#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);background:rgba(8,22,25,.9);border-radius:10px;padding:14px 18px;font-size:20px}
+#board table{width:100%;border-collapse:collapse}#board td,#board th{padding:3px 8px;text-align:left}
+#board th{font-weight:500;color:#9fb3b0;font-size:16px}
+#board td+td,#board th+th{text-align:right}
+#board .a td:first-child{color:var(--ally)}#board .r td:first-child{color:var(--foe)}#board .x{opacity:.45}
+#spec{position:absolute;bottom:90px;left:0;right:0;text-align:center;font-size:22px}
+#scope{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3a2a;box-shadow:0 0 6px #f33;opacity:0}
+
+.over{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,18,20,.72);text-align:center;padding:20px}
+.over h2{font:700 clamp(34px,5.5vw,50px)/1.2 'Hind Siliguri','Noto Sans Bengali',sans-serif;margin:0 0 8px}
+.over p{margin:0 0 18px;color:#d6dcd8;font-size:18px}
+.over button{min-height:52px;border:0;border-radius:8px;background:var(--rust);color:#fff;font:700 21px 'Barlow Condensed','Hind Siliguri','Noto Sans Bengali',sans-serif;padding:0 26px}
+#scopeov{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+#lens{position:relative;width:min(94vh,94vw);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 200vmax #060606,inset 0 0 70px 26px rgba(0,0,0,.8)}
+#lens i{position:absolute;background:#000}
+#lens .h{left:0;right:0;top:50%;height:1.5px;transform:translateY(-50%)}
+#lens .v{top:0;bottom:0;left:50%;width:1.5px;transform:translateX(-50%)}
+#lens .H{left:0;right:0;top:50%;height:6px;transform:translateY(-50%);background:linear-gradient(90deg,#000 0 36%,transparent 36% 64%,#000 64%)}
+#lens .Vv{top:0;bottom:0;left:50%;width:6px;transform:translateX(-50%);background:linear-gradient(#000 0 36%,transparent 36% 64%,#000 64%)}
+#scopeov.ar #lens{width:min(70vh,70vw)}#scopeov.ar .H,#scopeov.ar .Vv{display:none}#scopeov.ar .h,#scopeov.ar .v{opacity:.55}
+#scopeov.ar #lens b{width:22px;height:22px;margin:-11px;background:none;border:2px solid #ff3a2a;box-shadow:0 0 4px #f33}
+#scopeov.dot #lens{width:min(80vh,80vw)}#scopeov.dot .H,#scopeov.dot .Vv{display:none}#scopeov.dot .h,#scopeov.dot .v{opacity:.3}
+#scopeov.dot #lens b{width:7px;height:7px;margin:-3.5px;box-shadow:0 0 6px 2px rgba(255,50,30,.8)}
+#lens b{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ff3a2a}
+#slots{position:absolute;right:20px;bottom:104px;display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:17px;color:#b9c4c1}
+#slots div.on{color:#fff;font-weight:700}#slots kbd{font:inherit;color:#ffd27a;margin-right:8px}
+.buyp{width:min(900px,96vw);max-height:92vh;overflow:auto;text-align:left;background:rgba(8,26,30,.96);border-radius:12px;padding:20px 22px}
+.buyp h3{font:700 20px 'Barlow Condensed','Hind Siliguri','Noto Sans Bengali',sans-serif;margin:14px 0 8px;color:#9fb3b0}
+.buyp .hint{margin:14px 0 0;font-size:15px;color:#9fb3b0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px}
+#buy .card{background:#12383e;border:2px solid transparent;border-radius:8px;color:var(--salt);text-align:left;padding:12px;min-height:44px;display:flex;flex-direction:column;gap:6px;font:inherit}
+#buy .card[aria-pressed=true]{border-color:var(--rust);background:#1b4a51}
+#buy .card:hover{background:#1b4a51}
+.card b{font:700 21px/1.1 'Barlow Condensed','Hind Siliguri','Noto Sans Bengali',sans-serif;display:flex;justify-content:space-between;gap:8px}
+.card kbd{color:#ffd27a;font:600 15px Barlow,'Hind Siliguri','Noto Sans Bengali',sans-serif}
+.card p{margin:0;font-size:14px;color:#c9d2cf}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:13px;color:#9fb3b0;align-items:center}
+.bars span{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.bars span i{display:block;height:100%;background:#e9b45a}
+@media(max-width:760px){#menu{grid-template-columns:1fr;background:rgba(8,26,30,.9)}#radar{width:120px;height:120px}#feed{font-size:16px;top:140px}}
+@media(prefers-reduced-motion:reduce){#banner{transition:none}}
