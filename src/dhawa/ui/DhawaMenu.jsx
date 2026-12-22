@@ -21,7 +21,7 @@ export default function DhawaMenu() {
         </div>
         <div className="row vrow"><span className="vlab">যাতে চড়ে ধাওয়া</span><button id="vCar">পুলিশের গাড়ি</button><button id="vBike" className="ghost">পুলিশের বাইক</button></div>
         <div className="row vrow"><span className="vlab">শব্দ</span><input className="vol" type="range" min="0" max="1" step="0.05" defaultValue="0.8" /><span className="volv">৮০%</span></div>
-        <div className="row vrow"><span className="vlab">ইফেক্ট</span><span className="fxseg row"><button data-f="1">চালু</button><button data-f="0" className="ghost">বন্ধ</button></span><span className="vnote">বন্ধ করলে খেলার সময় গুলির ঢেউ দেখা যাবে না, বুলেট-ক্যাম আর স্লো-মোশনে থাকবে</span></div>
+        <div className="row vrow"><span className="vlab">ইফেক্ট</span><span className="fxseg row"><button data-f="1">চালু</button><button data-f="0" className="ghost">বন্ধ</button></span></div>
         <div className="row"><button id="start" disabled>লোড হচ্ছে…</button><a className="back" href="../index.html">মেনুতে ফিরুন</a></div>
         <div id="status">লোড হচ্ছে…</div>
       </div>
