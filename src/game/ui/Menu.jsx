@@ -28,7 +28,7 @@ export default function Menu() {
        <button data-d="easy" aria-pressed="false">সহজ</button><button data-d="normal" aria-pressed="true">মাঝারি</button><button data-d="hard" aria-pressed="false">কঠিন</button></div></div>
       <div className="row"><label htmlFor="sens">মাউসের গতি</label><input id="sens" type="range" min="0.3" max="3" step="0.05" defaultValue="1" /><span id="sensv">১.০০</span></div>
       <div className="row"><label htmlFor="vol">শব্দ</label><input id="vol" className="vol" type="range" min="0" max="1" step="0.05" defaultValue="0.8" /><span className="volv">৮০%</span></div>
-      <div className="row"><label>ইফেক্ট</label><div className="seg row fxseg"><button data-f="1" aria-pressed="true">চালু</button><button data-f="0" aria-pressed="false">বন্ধ</button></div><span className="fxnote">বন্ধ করলে খেলার সময় গুলির ঢেউ দেখা যাবে না। বুলেট-ক্যাম আর স্লো-মোশনে সব আগের মতোই থাকবে।</span></div>
+      <div className="row"><label>ইফেক্ট</label><div className="seg row fxseg"><button data-f="1" aria-pressed="true">চালু</button><button data-f="0" aria-pressed="false">বন্ধ</button></div></div>
       <div className="row"><label>পূর্ণ পর্দা</label><div className="seg row fullseg"><button data-f="1" aria-pressed="true">চালু</button><button data-f="0" aria-pressed="false">বন্ধ</button></div><span className="fxnote">চালু থাকলে লড়াই পূর্ণ পর্দায় চলে, তখন Ctrl+W চাপলেও ট্যাব বন্ধ হয় না। পূর্ণ পর্দা থেকে বেরোতে Esc চেপে ধরে রাখুন।</span></div>
       <button id="go" disabled>সৈন্যরা লোড হচ্ছে…</button>
       <span id="note" hidden>এই গেম খেলতে কিবোর্ড ও মাউস লাগবে।</span>
