@@ -1,5 +1,5 @@
 import '../hud/hud.js'; // keeps the original order: the part before this one runs first
-import { $, OPT, bn } from '../core/util.js';
+import { $, LEVEL_EN, MENU_EN, OPT, enNum, numL, tr } from '../core/util.js';
 import { renderer } from '../core/renderer.js';
 import { levelId } from '../levels/builder.js';
 import { LEVELS, buildLevel } from '../levels/index.js';
@@ -24,7 +24,7 @@ function lockRefused() {
   if (lockFails >= 3) { fallback = true; G.paused = false; $('pause').hidden = true; cv.style.cursor = 'crosshair'; showBanner('মাউস আটকানো যাচ্ছে না', 'এর বদলে দেখা যায় এমন কার্সর দিয়ে নিশানা হবে। পুরোপুরি মাউস আটকাতে পেজটি আলাদা ট্যাবে খুলুন।', 4); return; }
   G.paused = true; $('pause').hidden = false;
   $('lockmsg').hidden = false;
-  $('lockmsg').textContent = 'ব্রাউজার মাউস আটকাতে দেয়নি। Esc চাপার পর ব্রাউজার প্রায় এক সেকেন্ড অপেক্ষা করে: আবার ক্লিক করুন।';
+  $('lockmsg').textContent = tr('ব্রাউজার মাউস আটকাতে দেয়নি। Esc চাপার পর ব্রাউজার প্রায় এক সেকেন্ড অপেক্ষা করে: আবার ক্লিক করুন।', 'The browser would not lock the mouse. After Esc it waits about a second: click again.');
 }
 // Ctrl+W closes a tab before the page hears it. Only a page in fullscreen that holds the keyboard (Keyboard Lock,
 // Chrome and Edge) gets those keys, so play goes fullscreen when the setting is on. Elsewhere a leave-page prompt is the fallback.
@@ -114,26 +114,40 @@ $('diff').onclick = e => { const d = e.target.dataset.d; if (!d) return; __set_d
 for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === diff);
 const LEVEL_ORDER = [['tutorial', ''], ['yard', '১'], ['slum', '২'], ['street', '৩'], ['dhawa', '৪'], ['station', '৫'], ['roof', '৬'], ['depot', '৭'], ['train', '৮'], ['bomb', '৯'], ['gulshan', '১০'], ['shahbag', '১১']];
 function mapUI() {
-  for (const id of ['map', 'map2']) $(id).innerHTML = LEVEL_ORDER.map(([k, n]) => `<button data-m="${k}" aria-pressed="${k === levelId}">${n ? n + '. ' : ''}${k === 'dhawa' ? 'বস লড়াই: ধাওয়া' : LEVELS[k].name}</button>`).join('');
+  for (const id of ['map', 'map2']) $(id).innerHTML = LEVEL_ORDER.map(([k, n]) => `<button data-m="${k}" aria-pressed="${k === levelId}">${n ? (OPT.lang === 'en' ? enNum(n) : n) + '. ' : ''}${OPT.lang === 'en' && LEVEL_EN[k] ? LEVEL_EN[k] : k === 'dhawa' ? 'বস লড়াই: ধাওয়া' : LEVELS[k].name}</button>`).join('');
 }
 // Dhawa is a driving chase with its own engine, so it lives on its own page next to this one
 for (const id of ['map', 'map2']) $(id).onclick = e => { const m = e.target.dataset.m; if (m === 'dhawa') { leaving = true; location.href = 'dhawa/index.html'; return; } if (!m || m === levelId) return; buildLevel(m); mapUI(); save(); };
 mapUI();
 
-$('sens').value = sens; $('sensv').textContent = bn(sens.toFixed(2));
+$('sens').value = sens; $('sensv').textContent = numL(sens.toFixed(2));
 function optUI() {
-  for (const el of document.querySelectorAll('.vol')) { el.value = OPT.vol; el.nextElementSibling.textContent = bn(Math.round(OPT.vol * 100)) + '%'; }
+  for (const el of document.querySelectorAll('.vol')) { el.value = OPT.vol; el.nextElementSibling.textContent = numL(Math.round(OPT.vol * 100)) + '%'; }
   for (const g of document.querySelectorAll('.fxseg')) for (const b of g.children) b.setAttribute('aria-pressed', (b.dataset.f === '1') === OPT.fx);
   for (const g of document.querySelectorAll('.fullseg')) for (const b of g.children) b.setAttribute('aria-pressed', (b.dataset.f === '1') === OPT.full);
+  for (const g of document.querySelectorAll('.modeseg')) for (const b of g.children) b.setAttribute('aria-pressed', (b.dataset.x === '1') === OPT.explore);
 }
 function setVol(v) { OPT.vol = v; if (ac && master) master.gain.setTargetAtTime(.75 * v, ac.currentTime, .03); optUI(); save(); }
 for (const el of document.querySelectorAll('.vol')) el.oninput = e => setVol(+e.target.value);
 for (const g of document.querySelectorAll('.fxseg')) g.onclick = e => { e.stopPropagation(); const f = e.target.dataset.f; if (!f) return; OPT.fx = f === '1'; optUI(); save(); };
 for (const g of document.querySelectorAll('.fullseg')) g.onclick = e => { const f = e.target.dataset.f; if (!f) return; OPT.full = f === '1'; optUI(); save(); };
+for (const g of document.querySelectorAll('.modeseg')) g.onclick = e => { const x = e.target.dataset.x; if (!x) return; OPT.explore = x === '1'; optUI(); save(); }; // fight, or explore with no enemies
+for (const g of document.querySelectorAll('.langseg')) g.onclick = e => { const l = e.target.dataset.l; if (!l) return; OPT.lang = l; langUI(); save(); };
+// the menus in Bangla or English: every element marked data-en keeps its Bangla and swaps in the English; the intro and the key list come from MENU_EN
+function langUI() {
+  const en = OPT.lang === 'en'; document.documentElement.lang = en ? 'en' : 'bn';
+  for (const el of document.querySelectorAll('[data-en]')) { if (el.dataset.bn == null) el.dataset.bn = el.innerHTML; el.innerHTML = en ? el.dataset.en : el.dataset.bn; }
+  for (const [id, k] of [['intro', 'intro'], ['keys', 'keys']]) { const el = $(id); if (!el) continue; if (el.dataset.bn == null) el.dataset.bn = el.innerHTML; el.innerHTML = en ? MENU_EN[k] : el.dataset.bn; }
+  for (const g of document.querySelectorAll('.langseg')) for (const b of g.children) b.setAttribute('aria-pressed', b.dataset.l === OPT.lang);
+  if (!$('go').disabled) $('go').textContent = tr('লড়াইয়ে নামুন', 'Fight');
+  if ($('sensv')) $('sensv').textContent = numL(sens.toFixed(2)); optUI();
+  mapUI();
+}
+langUI(); // a saved choice shows from the first frame
 for (const el of document.querySelectorAll('.opts')) el.onclick = e => e.stopPropagation(); // the pause screen resumes on a click outside its box
 optUI();
-$('sens').oninput = e => { __set_sens(+e.target.value); $('sensv').textContent = bn(sens.toFixed(2)); save(); };
-$('go').textContent = 'লড়াইয়ে নামুন'; $('go').disabled = false;
+$('sens').oninput = e => { __set_sens(+e.target.value); $('sensv').textContent = numL(sens.toFixed(2)); save(); };
+$('go').disabled = false; langUI();
 $('go').onclick = () => {
   initAudio(); $('menu').hidden = true; $('hud').hidden = false; G.mode = 'play'; G.paused = false; startMatch(); lock();
 };

@@ -1,6 +1,6 @@
 import './slowmo.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
-import { $, V, angDiff, bn, clamp, gauss, rand } from '../core/util.js';
+import { $, OPT, V, angDiff, bn, clamp, gauss, rand } from '../core/util.js';
 import { camera, renderer, scene, vmCam, vmScene } from '../core/renderer.js';
 import { flashLight } from '../world/sky.js';
 import { MENUCAM, levelId, solids } from '../levels/builder.js';
@@ -59,7 +59,8 @@ function frame(_t, fixed) {
   if (play) {
     G.time += dt;
     if (G.phase === 'freeze') { G.phaseT -= dt; if (G.phaseT <= 0) { G.phase = 'live'; SFX.beep(990, 1); } }
-    else if (G.phase === 'live') { if (!TUT.on && !MIS.on) G.clock -= dt; tutStep(rdt); if (G.clock <= 0 && !MIS.on) { const a = alive(0), b = alive(1); endRound(a > b ? 0 : b > a ? 1 : -1); } }
+    else if (G.phase === 'live') { if (OPT.explore) { if (P.alive) G.exploreDeadT = 0; else if ((G.exploreDeadT = (G.exploreDeadT || 0) + dt) > 2.5) { G.exploreDeadT = 0; setupRound(); } } // exploring: back at the start a moment after a fall
+      if (!TUT.on && !MIS.on && !OPT.explore) G.clock -= dt; tutStep(rdt); if (G.clock <= 0 && !MIS.on) { const a = alive(0), b = alive(1); endRound(a > b ? 0 : b > a ? 1 : -1); } }
     else if (G.phase === 'end') {
       G.phaseT -= dt;
       if (G.phaseT <= 0) {

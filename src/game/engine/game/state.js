@@ -29,7 +29,7 @@ const DIFF = { easy: { react: .75, err: .07, pause: 1.4 }, normal: { react: .45,
 let diff = 'normal', sens = 1, kit = { primary: 'carbine', secondary: 'pistol' };
 const kcam = true; // the headshot and knife cams always play
 try { const s = JSON.parse(localStorage.getItem('saltworks') || '{}'); if (s.diff in DIFF) diff = s.diff; if (s.sens) sens = +s.sens; if (PRIMARIES.includes(s.primary)) kit.primary = s.primary; if (SECONDARIES.includes(s.secondary)) kit.secondary = s.secondary; } catch { }
-const save = () => { try { let o = {}; try { o = JSON.parse(localStorage.getItem('saltworks') || '{}') || {}; } catch { } localStorage.setItem('saltworks', JSON.stringify({ ...o, diff, sens, map: levelId, ...kit, vol: OPT.vol, fx: OPT.fx, full: OPT.full })); } catch { } };
+const save = () => { try { let o = {}; try { o = JSON.parse(localStorage.getItem('saltworks') || '{}') || {}; } catch { } localStorage.setItem('saltworks', JSON.stringify({ ...o, diff, sens, map: levelId, ...kit, vol: OPT.vol, fx: OPT.fx, full: OPT.full, explore: OPT.explore, lang: OPT.lang })); } catch { } };
 const G = { mode: 'menu', paused: false, round: 0, score: [0, 0], phase: 'freeze', phaseT: 0, clock: 115, time: 0 };
 const actors = [];
 
@@ -253,7 +253,7 @@ function applyRoster(id) {
   let k = 0;
   for (const b of bots) {
     b.zone = null; b.errK = b.dmgK = 1; b.caught = false;
-    b.benched = (id === 'tutorial' && b.team === 0) || (!!LEVELS[id].mission && b.team === 0) || (b.boss && !TRAIN_ID[id]);
+    b.benched = (OPT.explore && G.mode === 'play') || (id === 'tutorial' && b.team === 0) || (!!LEVELS[id].mission && b.team === 0) || (b.boss && !TRAIN_ID[id]);
     b.dummy = id === 'tutorial' && b.team === 1 && !b.benched;
     b.name = b.dummy ? `নিশানা ${bn(++k)}` : b.name0;
     if (b.benched) { b.alive = false; b.root.visible = false; }

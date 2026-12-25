@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { host } from '../../host.js';
-import { $, V, bn } from '../core/util.js';
+import { $, V, bn, tr } from '../core/util.js';
 import { CROWD_SRC, __set_CROWD_SRC } from '../levels/builder.js';
 import { makeFlash } from '../fx/vehicleDamage.js';
 import { MODELS, PRIMARIES } from '../weapons/models.js';
@@ -16,13 +16,13 @@ async function loadModel() {
   const el = null; // the soldiers are a real file now (public/soldiers.glb), no longer base64 inside the page
   let buf;
   if (el && el.textContent.trim().length > 1000) {
-    $('go').textContent = 'সৈন্যরা লোড হচ্ছে…';
+    $('go').textContent = tr('সৈন্যরা লোড হচ্ছে…', 'Loading the soldiers…');
     const bin = atob(el.textContent.replace(/\s+/g, '')); buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     buf = buf.buffer;
   } else {
     const res = await fetch(host.soldiersUrl); const total = +res.headers.get('content-length') || 0;
     const rd = res.body.getReader(), chunks = []; let got = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; $('go').textContent = `সৈন্যরা লোড হচ্ছে… ${bn(total ? Math.round(got / total * 100) + '%' : (got / 1e6).toFixed(1) + ' MB')}`; }
+    for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; { const amt = total ? Math.round(got / total * 100) + '%' : (got / 1e6).toFixed(1) + ' MB'; $('go').textContent = tr(`সৈন্যরা লোড হচ্ছে… ${bn(amt)}`, `Loading the soldiers… ${amt}`); } }
     buf = await new Blob(chunks).arrayBuffer();
   }
   return loader.parseAsync(buf, '');

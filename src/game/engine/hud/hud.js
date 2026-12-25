@@ -1,11 +1,12 @@
 import '../game/rounds.js'; // keeps the original order: the part before this one runs first
-import { $, bn, clamp } from '../core/util.js';
+import { $, OPT, bn, clamp } from '../core/util.js';
 import { DECK, levelId, solids } from '../levels/builder.js';
 import { MIS, misHud } from '../levels/train/mission.js';
 import { LEVELS } from '../levels/index.js';
 import { PRIMARIES, SECONDARIES, WEAPONS } from '../weapons/models.js';
 import { TEAM } from '../actors/characters.js';
 import { G, P, W, actors, bots, curId, inPlay } from '../game/state.js';
+import { TUT } from '../game/tutorial.js';
 import { closeBuy, equip, keys, specI } from '../game/player.js';
 
 /* ---------------- HUD ---------------- */
@@ -45,7 +46,7 @@ function updateHUD(hs) {
   $('sw').textContent = bn(G.score[0]); $('sr').textContent = bn(G.score[1]);
   dots($('dw'), 0); dots($('dr'), 1);
   const t = G.phase === 'freeze' ? G.phaseT : Math.max(0, G.clock);
-  $('clock').textContent = bn(`${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);
+  $('clock').textContent = OPT.explore && !MIS.on && !TUT.on ? 'ঘুরে দেখা' : bn(`${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`);
   $('hpb').textContent = bn(Math.max(0, Math.ceil(P.hp))); $('hpb').classList.toggle('low', P.hp < 30);
   $('arb').textContent = bn(Math.ceil(P.armor));
   const id = curId(), w = WEAPONS[id];
