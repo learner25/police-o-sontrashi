@@ -112,7 +112,7 @@ $('pause').onclick = e => { if (e.target === $('pause')) lock(); };
 $('again').onclick = () => { $('end').hidden = true; closeBuy(false); G.mode = 'play'; G.paused = false; startMatch(); lock(); };
 $('diff').onclick = e => { const d = e.target.dataset.d; if (!d) return; __set_diff(d); for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === d); save(); };
 for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === diff);
-const LEVEL_ORDER = [['tutorial', ''], ['yard', '১'], ['slum', '২'], ['street', '৩'], ['dhawa', '৪'], ['station', '৫'], ['roof', '৬'], ['depot', '৭'], ['train', '৮'], ['bomb', '৯']];
+const LEVEL_ORDER = [['tutorial', ''], ['yard', '১'], ['slum', '২'], ['street', '৩'], ['dhawa', '৪'], ['station', '৫'], ['roof', '৬'], ['depot', '৭'], ['train', '৮'], ['bomb', '৯'], ['gulshan', '১০']];
 function mapUI() {
   for (const id of ['map', 'map2']) $(id).innerHTML = LEVEL_ORDER.map(([k, n]) => `<button data-m="${k}" aria-pressed="${k === levelId}">${n ? n + '. ' : ''}${k === 'dhawa' ? 'বস লড়াই: ধাওয়া' : LEVELS[k].name}</button>`).join('');
 }

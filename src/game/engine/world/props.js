@@ -72,7 +72,7 @@ function rickshaw(M, R, x, z, ry) {
   g.add(Mesh(new THREE.PlaneGeometry(.9, .42), art, 0, .74, .73));
   place(g, x, z, ry, 1.25, 2.35, 1.9, 'c-veh', .35, 'rickshaw', M.seat);
 }
-function cng(M, x, z, ry) {
+function cng(M, x, z, ry, dyn = true) {
   // a Bajaj three-wheeler: green tub with a pointed nose, the rear seat in a steel cage, a canvas hood over all
   const X = vx(), g = new THREE.Group(), R = seeded(Math.round(x * 97 + z * 131 + 3));
   const tub = [[-1.4, .26], [-1.5, .52], [-1.45, .86], [-1.25, 1.0], [-.9, 1.03], [1.12, 1.0], [1.2, .8], [1.18, .26], ...arch(.7, .3, .34, .26), ...arch(-1.25, .28, .32, .26)];
@@ -92,7 +92,7 @@ function cng(M, x, z, ry) {
   g.add(Mesh(new THREE.PlaneGeometry(.4, .15), plateMat(R, 'থ'), 0, .55, 1.205));
   box_(g, 1.2, .05, .05, M.chrome, 0, .98, 1.18); box_(g, 1.1, .08, .08, X.trim, 0, .3, 1.2);
   wheel(g, M, .28, .14, 0, .28, -1.25); wheel(g, M, .28, .14, -.6, .28, .7); wheel(g, M, .28, .14, .6, .28, .7);
-  place(g, x, z, ry, 1.45, 2.95, 1.9, 'c-veh', .6, 'cng', M.cngG);
+  place(g, x, z, ry, 1.45, 2.95, 1.9, 'c-veh', dyn ? .6 : 0, 'cng', M.cngG);
 }
 function busV(M, R, x, z, ry, dyn = true) {
   const X = vx(), g = new THREE.Group(), k = Math.floor(R() * 3);
@@ -145,7 +145,7 @@ function truck(M, R, x, z, ry) {
   for (const [wx, wz] of [[-1.05, -2.6], [1.05, -2.6], [-1.05, 2.1], [1.05, 2.1], [-.72, 2.1], [.72, 2.1]]) wheel(g, M, .48, .3, wx, .48, wz);
   place(g, x, z, ry, 2.45, 7.3, 2.7, 'c-veh', 2, 'truck', M.truckCab);
 }
-function car(M, x, z, ry) {
+function car(M, x, z, ry, dyn = true) {
   // a saloon in the shape of the Toyotas that fill Dhaka: a body cut from its side outline, a narrower glasshouse on top
   const X = vx(), g = new THREE.Group(), R = seeded(Math.round(x * 97 + z * 131 + 7));
   const paints = M.carPaints || [M.car], paint = paints[Math.floor(R() * paints.length)];
@@ -167,7 +167,7 @@ function car(M, x, z, ry) {
   box_(g, 1.86, .2, .2, X.trim, 0, .42, -2.21); box_(g, 1.86, .2, .2, X.trim, 0, .45, 2.21); box_(g, .9, .13, .05, X.trim, 0, .63, -2.22);
   g.add(Mesh(new THREE.PlaneGeometry(.44, .15), plateMat(R, pickR(R, ['গ', 'ঘ', 'খ', 'চ'])), 0, .42, -2.315, 0, Math.PI), Mesh(new THREE.PlaneGeometry(.44, .15), plateMat(R, 'গ'), 0, .62, 2.3));
   for (const [wx, wz] of [[-.8, -1.35], [.8, -1.35], [-.8, 1.35], [.8, 1.35]]) wheel(g, M, .33, .22, wx, .33, wz);
-  place(g, x, z, ry, 1.8, 4.5, 1.45, 'c-veh', 1, 'car', paint);
+  place(g, x, z, ry, 1.8, 4.5, 1.45, 'c-veh', dyn ? 1 : 0, 'car', paint);
 }
 function handcart(M, R, x, z, ry) {
   const g = new THREE.Group();
@@ -218,4 +218,4 @@ function skyline(M, R, rMin, rMax, n, skip) {
 // both halves of a point-symmetric map: f(s) is called with s = 1 and s = -1; multiply coordinates by s
 const sym = f => { f(1); f(-1); };
 
-export { bnNum, bricks, busV, car, clothesLine, cng, drums, garbage, handcart, pole, rickshaw, skyline, sym, truck, vx, wireBundle };
+export { arch, bnNum, box_, bricks, busV, car, clothesLine, cng, drums, garbage, handcart, plateMat, pole, rickshaw, sideBody, skyline, sym, truck, vx, wheel, wireBundle };

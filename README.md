@@ -5,7 +5,8 @@ WebGL 2 fallback), as a Vite + React + React Three Fiber project.
 
 Levels: প্রশিক্ষণ (training), ১ লবণ কারখানা (salt yard), ২ বস্তি (slum), ৩ রাস্তা (street, with the metro over
 the road), ৪ ধাওয়া (Dhawa, the boss chase, on its own page), ৫ কমলাপুর রেলস্টেশন, ৬ স্টেশনের ছাদ,
-৭ কন্টেইনার ডিপো, ৮ গতি (Motku Baker's trains) and ৯ বোমা (the bomb stage on its own).
+৭ কন্টেইনার ডিপো, ৮ গতি (Motku Baker's trains), ৯ বোমা (the bomb stage on its own) and
+১০ গুলশানের যানজট (a traffic jam on Gulshan Avenue).
 
 ## Run it
 
@@ -17,7 +18,7 @@ npm run preview   # serve dist/
 ```
 
 Any page can open straight on a map with `?map=<id>` (`tutorial`, `yard`, `slum`, `street`, `station`,
-`roof`, `depot`, `train`, `bomb`).
+`roof`, `depot`, `train`, `bomb`, `gulshan`).
 
 ## How it is put together
 
