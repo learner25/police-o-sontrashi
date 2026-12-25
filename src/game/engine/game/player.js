@@ -2,8 +2,9 @@ import './combat.js'; // keeps the original order: the part before this one runs
 import { $, V, angDiff, clamp, gauss, rand } from '../core/util.js';
 import { camera } from '../core/renderer.js';
 import { flashLight } from '../world/sky.js';
-import { DECK, SLICK, baseY, solids } from '../levels/builder.js';
+import { DECK, SLICK, baseY, levelId, solids } from '../levels/builder.js';
 import { misFlightRoll } from '../levels/train/mission.js';
+import { LEVELS } from '../levels/index.js';
 import { ac, bus, nz } from '../audio/sfx.js';
 import { SFX } from '../levels/street/metro.js';
 import { impact, tracer } from '../fx/effects.js';
@@ -65,9 +66,9 @@ function updatePlayer(dt) {
     if (keys.KeyW) wish.add(f); if (keys.KeyS) wish.sub(f); if (keys.KeyD) wish.add(r); if (keys.KeyA) wish.sub(r);
     if (wish.lengthSq()) wish.normalize().multiplyScalar(sp);
   }
-  const k = Math.min(1, (P.onGround ? (SLICK && SLICK(P.pos.x, P.pos.z) ? 2.4 : 11) : 1.8) * dt);
+  const k = Math.min(1, (P.onGround ? (SLICK && SLICK(P.pos.x, P.pos.z) ? 2.4 : 11) : LEVELS[levelId].airK || 1.8) * dt); // airK: more steering in the air (Gulshan, to land on a car roof)
   P.vel.x += (wish.x - P.vel.x) * k; P.vel.z += (wish.z - P.vel.z) * k;
-  if (canMove && keys.Space && P.onGround) { P.vel.y = 5.4; P.onGround = false; }
+  if (canMove && keys.Space && P.onGround) { P.vel.y = LEVELS[levelId].jumpV || 5.4; P.onGround = false; } // a level may jump higher (Gulshan: onto the cars)
   P.vel.y -= 18 * dt;
   const h = 1.8 - .5 * P.crouch, R = .32;
   const nx = P.pos.x + P.vel.x * dt; if (!solidHit(nx, P.pos.z, P.pos.y, h, R)) P.pos.x = nx; else P.vel.x = 0;

@@ -20,6 +20,7 @@ const gulshanLevel = {
   tip: 'গুলশান এভিনিউতে ভয়াবহ যানজট · আটকে থাকা গাড়ির ফাঁকে ফাঁকে লড়াই',
   civNames: ['অফিসযাত্রী', 'গাড়িচালক', 'ফুল বিক্রেতা', 'পত্রিকা হকার', 'দারোয়ান', 'পথচারী', 'অফিসযাত্রী', 'বাদাম বিক্রেতা'],
   tailGlow: 6, // brake lights on all round the jam
+  jumpV: 7.8, airK: 5, // a higher jump here (1.7 m against 0.8 m elsewhere) and more steering in the air, enough to get up on a car, an SUV or a microbus; buses stay out of reach
   spawn: STD_SPAWN,
   routes: [
     [[-6, 30], [-11.8, 28.5], [-11.8, 20.5], [-24.5, 20.5], [-24.5, 10], [-24.5, 0], [-24.5, -10], [-24.5, -20.5], [-11.8, -20.5], [-11.8, -28.5], [-5, -31]],
