@@ -2,6 +2,7 @@ import '../hud/hud.js'; // keeps the original order: the part before this one ru
 import { $, LEVEL_EN, MENU_EN, OPT, enNum, numL, tr } from '../core/util.js';
 import { renderer } from '../core/renderer.js';
 import { levelId } from '../levels/builder.js';
+import { hosDive } from '../levels/hostage/kit.js';
 import { LEVELS, buildLevel } from '../levels/index.js';
 import { ac, initAudio, master } from '../audio/sfx.js';
 import { SFX } from '../levels/street/metro.js';
@@ -102,6 +103,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit3') switchTo('melee');
   if (e.code === 'KeyQ') { const id = curId(); if (WEAPONS[id].optic) toggleOptic(id); else switchTo(W.last); }
   if (e.code === 'KeyB') openBuy();
+  if (e.code === 'KeyF' && LEVELS[levelId] && LEVELS[levelId].hostage) hosDive(); // the John Woo dive (hostage maps)
   if (e.code === 'KeyV') { __set_TP(!TP); if (TP) TUT.f.tp1 = true; else if (TUT.f.tp1) TUT.f.tp2 = true; toast(TP ? 'তৃতীয় ব্যক্তির দৃশ্য · V চাপলে ফিরে যাবেন' : 'প্রথম ব্যক্তির দৃশ্য'); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -112,7 +114,7 @@ $('pause').onclick = e => { if (e.target === $('pause')) lock(); };
 $('again').onclick = () => { $('end').hidden = true; closeBuy(false); G.mode = 'play'; G.paused = false; startMatch(); lock(); };
 $('diff').onclick = e => { const d = e.target.dataset.d; if (!d) return; __set_diff(d); for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === d); save(); };
 for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === diff);
-const LEVEL_ORDER = [['tutorial', ''], ['yard', '১'], ['slum', '২'], ['street', '৩'], ['dhawa', '৪'], ['station', '৫'], ['roof', '৬'], ['depot', '৭'], ['train', '৮'], ['bomb', '৯'], ['gulshan', '১০'], ['shahbag', '১১']];
+const LEVEL_ORDER = [['tutorial', ''], ['yard', '১'], ['slum', '২'], ['street', '৩'], ['dhawa', '৪'], ['station', '৫'], ['roof', '৬'], ['depot', '৭'], ['train', '৮'], ['bomb', '৯'], ['gulshan', '১০'], ['shahbag', '১১'], ['church', '১২'], ['mosque', '১৩']];
 function mapUI() {
   for (const id of ['map', 'map2']) $(id).innerHTML = LEVEL_ORDER.map(([k, n]) => `<button data-m="${k}" aria-pressed="${k === levelId}">${n ? (OPT.lang === 'en' ? enNum(n) : n) + '. ' : ''}${OPT.lang === 'en' && LEVEL_EN[k] ? LEVEL_EN[k] : k === 'dhawa' ? 'বস লড়াই: ধাওয়া' : LEVELS[k].name}</button>`).join('');
 }

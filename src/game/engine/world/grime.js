@@ -30,6 +30,8 @@ const MESS = {
     mix: { paper: .3, bag: .2, bottle: .2, can: .14, brick: .02, card: .08, leaf: .06 } },
   shahbag: { seed: 113, patches: { oil: 14, tire: 14, dust: 22, dirt: 18, paan: 22, trash: 10 }, litter: 820, heaps: 3, heap: 'trash', grime: .6,
     mix: { paper: .4, bag: .14, bottle: .22, can: .08, brick: .02, card: .08, leaf: .06 } },
+  church: { seed: 123, patches: { dust: 10, dirt: 8, oil: 3 }, litter: 90, heaps: 0, heap: 'trash', grime: .18, mix: { paper: .5, leaf: .3, bottle: .1, card: .1 } },
+  mosque: { seed: 133, patches: { dust: 10, dirt: 8, oil: 3 }, litter: 80, heaps: 0, heap: 'trash', grime: .18, mix: { paper: .4, leaf: .35, bottle: .1, bag: .15 } },
 };
 // the train: a little litter in the coaches (nothing on the roofs, which move)
 for (const id of ['train', 'bomb']) Object.defineProperty(MESS, id, { get: () => TRN.mode === 'roof' ? { seed: 89, patches: {}, litter: 0, heaps: 0, heap: 'trash', grime: .3, mix: { paper: 1 } }

@@ -7,6 +7,7 @@ import { MENUCAM, levelId, solids } from '../levels/builder.js';
 import { TRN } from '../levels/train/coach.js';
 import { FC, MIS, fcFoeShot, misEnter } from '../levels/train/mission.js';
 import { PROT, protSound } from '../levels/shahbag/kit.js';
+import { BRK, DIVE, HOS, RAP, hosBreach, hosDive, hosEnter } from '../levels/hostage/kit.js';
 import { LEVELS, buildLevel } from '../levels/index.js';
 import { los, rayWorld } from '../physics/rays.js';
 import { ac, listenerPos } from '../audio/sfx.js';
@@ -60,7 +61,7 @@ function frame(_t, fixed) {
     G.time += dt;
     if (G.phase === 'freeze') { G.phaseT -= dt; if (G.phaseT <= 0) { G.phase = 'live'; SFX.beep(990, 1); } }
     else if (G.phase === 'live') { if (OPT.explore) { if (P.alive) G.exploreDeadT = 0; else if ((G.exploreDeadT = (G.exploreDeadT || 0) + dt) > 2.5) { G.exploreDeadT = 0; setupRound(); } } // exploring: back at the start a moment after a fall
-      if (!TUT.on && !MIS.on && !OPT.explore) G.clock -= dt; tutStep(rdt); if (G.clock <= 0 && !MIS.on) { const a = alive(0), b = alive(1); endRound(a > b ? 0 : b > a ? 1 : -1); } }
+      if (!TUT.on && !MIS.on && !HOS.on && !OPT.explore) G.clock -= dt; tutStep(rdt); if (G.clock <= 0 && !MIS.on && !HOS.on) { const a = alive(0), b = alive(1); endRound(a > b ? 0 : b > a ? 1 : -1); } }
     else if (G.phase === 'end') {
       G.phaseT -= dt;
       if (G.phaseT <= 0) {
@@ -189,7 +190,7 @@ function frame(_t, fixed) {
   if (G.mode === 'play' && P.alive) { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
 }
 // R3F's useFrame calls frame() every frame (src/game/GameCanvas.jsx)
-window.__game = { MET, MIS, TRN, BAKER, misEnter, startFlightCam, FC, fcFoeShot, FEATH, G, P, bots, W, camera, THREE, step: n => { for (let i = 0; i < n; i++) frame(0, 1 / 60); }, fx: { civs, TUT, TUT_STEPS, wear, applyRoster, startMatch, SM, KC_: () => KC, damage, actors, setupRound, hitPane, gShards, flyers, posterBy, whirls, decals, gustAt, windAt, kickFlyers, vehicles, panes, cloths, chunks, shards, solids, buildLevel, impact, rayWorld, bulletPath, WEAPONS, thrown, throwKnife, switchTo, KC, VM, shells, dusts, shouts, shout, equip } };
+window.__game = { HOS, BRK, RAP, DIVE, hosEnter, hosBreach, hosDive, MET, MIS, TRN, BAKER, misEnter, startFlightCam, FC, fcFoeShot, FEATH, G, P, bots, W, camera, THREE, step: n => { for (let i = 0; i < n; i++) frame(0, 1 / 60); }, fx: { civs, TUT, TUT_STEPS, wear, applyRoster, startMatch, SM, KC_: () => KC, damage, actors, setupRound, hitPane, gShards, flyers, posterBy, whirls, decals, gustAt, windAt, kickFlyers, vehicles, panes, cloths, chunks, shards, solids, buildLevel, impact, rayWorld, bulletPath, WEAPONS, thrown, throwKnife, switchTo, KC, VM, shells, dusts, shouts, shout, equip } };
 
 function __set_vmKick(v) { return (vmKick = v); } // lets other modules assign this module's vmKick
 function __set_vmFlashT(v) { return (vmFlashT = v); } // lets other modules assign this module's vmFlashT

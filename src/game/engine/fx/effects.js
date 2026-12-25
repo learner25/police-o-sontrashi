@@ -88,6 +88,7 @@ function burst(p, n, kind, dir, spd = 2.5) {
   }
 }
 function impact(hit, dir, w, src) {
+  if (hit.box && hit.box.nomark) return; // hostage maps: the altar wall, the mihrab, the pulpit
   const d = decals[decalI++ % decals.length]; if (d.parent !== scene) scene.add(d); d.visible = true;
   d.position.copy(hit.p).addScaledVector(hit.n, .012); d.lookAt(d.position.clone().add(hit.n)); d.rotateZ(rand(0, 6));
   const soft = hit.box && hit.box.m === 'seat'; // the train's chair cushions

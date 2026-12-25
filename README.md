@@ -6,7 +6,10 @@ WebGL 2 fallback), as a Vite + React + React Three Fiber project.
 Levels: প্রশিক্ষণ (training), ১ লবণ কারখানা (salt yard), ২ বস্তি (slum), ৩ রাস্তা (street, with the metro over
 the road), ৪ ধাওয়া (Dhawa, the boss chase, on its own page), ৫ কমলাপুর রেলস্টেশন, ৬ স্টেশনের ছাদ,
 ৭ কন্টেইনার ডিপো, ৮ গতি (Motku Baker's trains), ৯ বোমা (the bomb stage on its own),
-১০ গুলশানের যানজট (a traffic jam on Gulshan Avenue) and ১১ শাহবাগ চত্বর (a protest sit-in at the Shahbag junction).
+১০ গুলশানের যানজট (a traffic jam on Gulshan Avenue), ১১ শাহবাগ চত্বর (a protest sit-in at the Shahbag junction),
+১২ রথ (a hostage rescue in an old church) and ১৩ চেতনা (a hostage rescue in a neighbourhood mosque). The two hostage
+levels are missions in three stages, shot like a John Woo film: dual pistols, a slow-motion dive on F, doves, and
+fittings (chandeliers, fans, pews, lamps, clocks) that break apart under Rapier physics (`@dimforge/rapier3d-compat`).
 
 ## Run it
 
@@ -18,7 +21,7 @@ npm run preview   # serve dist/
 ```
 
 Any page can open straight on a map with `?map=<id>` (`tutorial`, `yard`, `slum`, `street`, `station`,
-`roof`, `depot`, `train`, `bomb`, `gulshan`).
+`roof`, `depot`, `train`, `bomb`, `gulshan`, `shahbag`, `church`, `mosque`).
 
 ## How it is put together
 

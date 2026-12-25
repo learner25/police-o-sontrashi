@@ -6,6 +6,7 @@ import { scene } from '../core/renderer.js';
 import { ROAM, SPAWN, levelId } from '../levels/builder.js';
 import { BNF } from '../world/dhakaTextures.js';
 import { PROT, PROT_SLOGANS, shahbagMats } from '../levels/shahbag/kit.js';
+import { HOS, hosCivTick, hosHurt } from '../levels/hostage/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { findPath, freeAt } from '../ai/navgrid.js';
 import { listenerPos } from '../audio/sfx.js';
@@ -17,7 +18,7 @@ import { flashHit } from '../game/player.js';
 import { SM } from '../game/slowmo.js';
 
 /* ---------------- frightened people: civilians who run to and fro, and flee from gunfire (not in training or the salt yard) ---------------- */
-const CIV_N = { slum: 9, street: 10, station: 10, depot: 6, gulshan: 8, shahbag: 24 }; // Shahbag: the protesters in the square
+const CIV_N = { slum: 9, street: 10, station: 10, depot: 6, gulshan: 8, shahbag: 24, church: 8, mosque: 9 }; // Shahbag: the protesters in the square
 const civMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .95 });
 const CIV_TOP = [0xf1ede2, 0x8fb7d9, 0xc94f3d, 0x5d8a4f, 0xe0b24a, 0x6c4f86, 0xd77fa1, 0x3f6f8f, 0xe7d3b0, 0x2f7a6a].map(civMat);
 const CIV_LOW = [0x2f4a3a, 0x3a3f5c, 0x5b3b2a, 0x262626, 0x6a5a3a, 0x7a2236, 0x46506a].map(civMat);
@@ -38,14 +39,14 @@ class Civ {
     // on a protest level (Shahbag): a spot in the crowd to come back to, a placard for every third, a fist for the rest
     this.idx = i; this.role = i % 3 === 0 ? 0 : 1; this.fistSide = i % 2 ? 1 : -1; this.home = null; this.sign = null;
   }
-  chest() { return V(this.pos.x, 1.2, this.pos.z); }
-  head() { return V(this.pos.x + Math.sin(this.yaw) * .05, this.headY, this.pos.z + Math.cos(this.yaw) * .05); }
-  topY() { return 1.42; }
+  chest() { return V(this.pos.x, 1.2 - (this.drop || 0), this.pos.z); } // drop: how far down a kneeling or seated hostage sits
+  head() { return V(this.pos.x + Math.sin(this.yaw) * .05, this.headY - (this.drop || 0), this.pos.z + Math.cos(this.yaw) * .05); }
+  topY() { return 1.42 - (this.drop || 0); }
   spawn() {
     const L = LEVELS[levelId], hs = L.protest && L.civSpots; let x, z;
     if (hs) { const h = hs[this.idx % hs.length]; [x, z] = freeAt(h[0], h[1]) ? h : civSpot(); this.home = [x, z]; } else { [x, z] = civSpot(); this.home = null; }
     civSign(this);
-    Object.assign(this, { alive: true, hp: 40, path: [], pathI: 0, wait: rand(0, 2), fear: 0, speed: 0, runW: 0, deathT: 0, stuckT: 0 });
+    Object.assign(this, { alive: true, hp: 40, path: [], pathI: 0, wait: rand(0, 2), fear: 0, speed: 0, runW: 0, deathT: 0, stuckT: 0, hostage: 0, pose: null, drop: 0 });
     this.pos.set(x, 0, z); this.lastPos.copy(this.pos); this.yaw = rand(0, 6.28); this.root.visible = true; this.inner.rotation.set(0, 0, 0); this.inner.position.set(0, 0, 0); this.inner.scale.set(1, 1, 1);
   }
   // somewhere else to run to; when scared, the farthest of a few spots away from the danger
@@ -60,7 +61,7 @@ class Civ {
     this.path = findPath(this.pos.x, this.pos.z, best[0], best[1]); this.pathI = 0;
   }
   scare(src) {
-    if (!this.alive) return;
+    if (!this.alive || (this.hostage === 1 && HOS.on)) return;
     const fresh = this.fear <= 0; this.fear = rand(4, 7); this.wait = 0;
     if (fresh || Math.random() < .3) this.pickGoal(src);
     if (G.time - this.screamT > 3 && Math.random() < .5) { this.screamT = G.time; SFX.scream(this.pos.clone().setY(1.5), this.kind === 'woman'); shout(this); }
@@ -68,6 +69,7 @@ class Civ {
   }
   update(dt) {
     if (!this.root.visible) return;
+    if (this.hostage && hosCivTick(this, dt)) return; // hostage maps: held, sat or running out
     if (this.sign) this.sign.visible = this.alive && this.fear <= 0 && !!this.home && this.role === 0; // a placard is dropped when they run
     if (!this.alive) {
       if (this.deathT < 1) { this.deathT = Math.min(1, this.deathT + dt * 2.4); const e = this.deathT * this.deathT; this.inner.rotation.x = -Math.PI / 2 * e; this.inner.position.y = .08 * e; }
@@ -109,7 +111,11 @@ class Civ {
       const A = this.arms[a];
       if (!A.side) { A.up.getWorldPosition(_ca); this.root.worldToLocal(_ca); A.side = _ca.x >= 0 ? 1 : -1; }
       const sd = A.side, ph = Math.sin(t + a * Math.PI);
-      if (scared && speed > .5 && this.panic) { // running helplessly, arms flung up and flailing
+      if (this.pose === 'kneel' || this.pose === 'seat') { // a hostage: hands on the head
+        _cu.set(sd * .7, .7, .05); _cl.set(-sd * .85, .4, -.05);
+      } else if (this.pose === 'up') { // held up as a shield: hands raised
+        _cu.set(sd * .95, .25 + .05 * ph, .1); _cl.set(sd * .12, 1, .08);
+      } else if (scared && speed > .5 && this.panic) { // running helplessly, arms flung up and flailing
         _cu.set(sd * .45, .85, .15 + ph * .35); _cl.set(sd * (.25 + .2 * ph), .9, .3 - ph * .3);
       } else if (scared && speed > .5) { // running with both hands clamped over the head
         _cu.set(sd * .7, .7, .05); _cl.set(-sd * .85, .4, -.05);
@@ -197,6 +203,7 @@ function updateShouts(dt) {
 }
 function scareCivs(p, r) { for (const c of civs) if (c.alive && c.root.visible && c.pos.distanceTo(p) < r) c.scare(p); }
 function hurtCiv(v, dmg, src, part) {
+  if (v.hostage && HOS.on) return hosHurt(v, dmg, src, part);
   v.hp -= dmg * (part === 'head' ? 3 : 1);
   burst(v.chest(), 6, 'blood', V(0, 0, 0), 1.4); v.scare(src.pos);
   if (v.hp > 0) return;
@@ -208,4 +215,4 @@ function hurtCiv(v, dmg, src, part) {
 }
 placeCivs();
 
-export { aimBone, civs, hurtCiv, placeCivs, scareCivs, shout, shouts, updateCivs };
+export { CIV_NAMES, _cw, aimBone, civs, hurtCiv, placeCivs, scareCivs, shout, shouts, updateCivs };

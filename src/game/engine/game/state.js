@@ -6,6 +6,7 @@ import { boxGeo } from '../world/textures.js';
 import { LAIM, ROAM, ROUTES0, levelId } from '../levels/builder.js';
 import { stdc } from '../world/dhakaTextures.js';
 import { MIS, TRAIN_ID, misFlightRoll } from '../levels/train/mission.js';
+import { HOS_BOSS, HOS_GANG } from '../levels/hostage/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { los } from '../physics/rays.js';
 import { findPath, freeAt } from '../ai/navgrid.js';
@@ -246,6 +247,16 @@ const BAKER = new Bot(1, 'মটকু বাকের', 'man', 0);
   m.scale.set(1.3, 1.06, 1.34); B.headY = 1.66; B.boss = true;
   bots.push(B);
 }
+// the hostage maps (১২ রথ, ১৩ চেতনা): two more of the gang, and the two hostage-takers; benched everywhere else
+for (const [nm, lane] of [['গাট্টু', 0], ['লালু', 2]]) { const b = new Bot(1, nm, 'man', lane); b.hosOnly = true; bots.push(b); HOS_GANG.push(b); }
+{
+  const mk = (key, nm, shirt, cap) => {
+    const B = new Bot(1, nm, 'man', 1), m = B.model, top = stdc(shirt, { roughness: .85 });
+    m.traverse(o => { if (o.isMesh && o.material === TEAM[1].top) o.material = top; });
+    B.helmet.material = stdc(cap, { roughness: .9 }); m.scale.set(1.12, 1.04, 1.12); B.headY = 1.63; B.hosOnly = true; B.hosBoss = key; bots.push(B); HOS_BOSS[key] = B;
+  };
+  mk('church', 'বিচ্ছু', 0x1c1c1e, 0x101010); mk('mosque', 'শকুন', 0x4a5a2a, 0x7a1b14);
+}
 for (const b of bots) b.name0 = b.name;
 const inPlay = a => !a.benched;
 // who takes the field on each map
@@ -253,7 +264,7 @@ function applyRoster(id) {
   let k = 0;
   for (const b of bots) {
     b.zone = null; b.errK = b.dmgK = 1; b.caught = false;
-    b.benched = (OPT.explore && G.mode === 'play') || (id === 'tutorial' && b.team === 0) || (!!LEVELS[id].mission && b.team === 0) || (b.boss && !TRAIN_ID[id]);
+    b.benched = (OPT.explore && G.mode === 'play') || (id === 'tutorial' && b.team === 0) || (!!LEVELS[id].mission && b.team === 0) || (b.boss && !TRAIN_ID[id]) || !!b.hosOnly || !!LEVELS[id].hostage; // hostage maps call their men themselves
     b.dummy = id === 'tutorial' && b.team === 1 && !b.benched;
     b.name = b.dummy ? `নিশানা ${bn(++k)}` : b.name0;
     if (b.benched) { b.alive = false; b.root.visible = false; }

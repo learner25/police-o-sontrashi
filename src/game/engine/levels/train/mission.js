@@ -445,4 +445,4 @@ function misHud() {
   else { $('clock').textContent = `${bn(MIS.i + 1)}/${bn(MIS_ST.length)}`; $('clock').style.color = ''; }
 }
 
-export { FC, MIS, TRAIN_ID, fcFoeShot, misBossDown, misEnter, misFlightRoll, misHide, misHud };
+export { FC, MIS, TRAIN_ID, fcFoeShot, misBossDown, misEnter, misFlightRoll, misHide, misHud, misUI };

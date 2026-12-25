@@ -1,4 +1,4 @@
-import '../shahbag/kit.js'; // keeps the original order: the part before this one runs first
+import '../hostage/kit.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
 import { V } from '../../core/util.js';
 import { MAT } from '../../world/textures.js';

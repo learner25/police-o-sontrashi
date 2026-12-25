@@ -221,4 +221,4 @@ function pigeonPerch(g) {
   g.perch = pr; pr.used = g; g.age = 0;
 }
 
-export { PIGEON, makePigeons, roofAC, roofGazi, roofLoft, roofMast, roofMats, roofSandbags, roofStairs, scarePigeons, updatePigeons };
+export { PIGEON, _pgT, makePigeons, pigeonFlap, pigeonGeo, pigeonSteer, roofAC, roofGazi, roofLoft, roofMast, roofMats, roofSandbags, roofStairs, scarePigeons, updatePigeons };

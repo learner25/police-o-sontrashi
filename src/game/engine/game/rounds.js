@@ -3,6 +3,7 @@ import { $, OPT, bn, irand } from '../core/util.js';
 import { SPAWN, levelId } from '../levels/builder.js';
 import { TRN } from '../levels/train/coach.js';
 import { MIS, misHide } from '../levels/train/mission.js';
+import { HOS, hosCheck, hosStart } from '../levels/hostage/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { SFX } from '../levels/street/metro.js';
 import { decals } from '../fx/effects.js';
@@ -48,6 +49,9 @@ function startMatch() {
   TUT.on = !OPT.explore && !!LEVELS[levelId].tutorial; TUT.i = 0; TUT.f = {}; TUT.done = false; TUT.okT = 0; $('tut').hidden = !TUT.on;
   G.score = [0, 0]; G.round = 0; G.knifeWound = G.knifeKill = false; for (const a of actors) { a.kills = 0; a.deaths = 0; }
   MIS.on = !OPT.explore && !!LEVELS[levelId].mission; TRN.live = MIS.on; // exploring skips the train's mission too
+  if (MIS.ui) MIS.ui.boss.firstChild.textContent = 'মটকু বাকের';
+  HOS.on = !OPT.explore && !!LEVELS[levelId].hostage; if (!HOS.on && HOS.prevSec) { W.secondary = HOS.prevSec; HOS.prevSec = null; }
+  if (HOS.on) { hosStart(); return; }
   if (MIS.on) { MIS.start(); return; }
   misHide();
   nextRound();
@@ -61,6 +65,7 @@ function nextRound() {
 }
 function alive(t) { return actors.filter(a => a.team === t && a.alive).length; }
 function checkRound() {
+  if (HOS.on) return hosCheck();
   if (MIS.on) return MIS.check();
   if (G.phase !== 'live' || TUT.on || OPT.explore) return; // exploring: no rounds to win or lose
   const a = alive(0), b = alive(1);

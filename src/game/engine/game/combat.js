@@ -29,7 +29,7 @@ function trace(shooter, o, d, range) {
     const h = hitActor(a, o, d, best); if (h) { best = h.t; actor = a; part = h.part; }
   }
   for (const a of civs) {
-    if (!a.alive || !a.root.visible) continue;
+    if (!a.alive || !a.root.visible || (a.hostage && !shooter.isPlayer)) continue;
     const h = hitActor(a, o, d, best); if (h) { best = h.t; actor = a; part = h.part; }
   }
   return { t: best, actor, part, wall: actor ? null : w };
