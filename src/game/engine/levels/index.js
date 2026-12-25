@@ -51,7 +51,7 @@ function buildLevel(id) {
   if (!LEVELS[id]) id = 'yard';
   const L = LEVELS[id];
   if (!TRAIN_ID[id]) trStopSound();
-  if (id !== 'street' && id !== 'shahbag') metroStop();
+  if (id !== 'street') metroStop();
   if (dhakaMats.m && !dhakaMats.m.font && fontReady()) dhakaMats.m = null;
   if (shahbagMats.m && !shahbagMats.m.font && fontReady()) shahbagMats.m = null;
   __set_DECK(L.deck || null); __set_LTICK(L.tick || null); __set_LSHOT(L.shot || null); __set_PUT_Y(0); __set_LIMPACT(L.impact || null); __set_LROUND(L.round || null); __set_SLICK(L.slick || null); __set_LAIM(L.aim || null);

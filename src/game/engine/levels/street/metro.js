@@ -69,7 +69,7 @@ function metroSound() {
     src.connect(lo).connect(gl).connect(g); src.connect(bp).connect(gb).connect(g); g.connect(p).connect(master); src.start();
     MET.snd = { g, p };
   }
-  const t = ac.currentTime, on = MET.on && (levelId === 'street' || levelId === 'shahbag');
+  const t = ac.currentTime, on = MET.on && levelId === 'street';
   if (on) setPos(MET.snd.p, V(MET.x, MET_DECK + 1.5, clamp(listenerPos.z, MET.z - MET.len / 2, MET.z + MET.len / 2)));
   MET.snd.g.gain.setTargetAtTime(on ? 1.3 * SND.k : 0, t, .4);
 }

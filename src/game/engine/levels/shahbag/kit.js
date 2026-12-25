@@ -5,10 +5,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, irand, rand } from '../../core/util.js';
 import { std } from '../../world/textures.js';
 import { CROWD_SRC, level, levelId, pickR } from '../builder.js';
-import { BNF, bambooTex, chataiTex, checkTex, clothTex, ctex, facadeTex, fontReady, plasterTex, signTex, stdc } from '../../world/dhakaTextures.js';
+import { BNF, bambooTex, chataiTex, checkTex, clothTex, ctex, facadeTex, fontReady, hsl, mudTex, plasterTex, signTex, stdc, tarpTex, tinTex } from '../../world/dhakaTextures.js';
 import { glowSign } from '../gulshan/kit.js';
 import { SND, ac, bus, listenerPos, master, noiseBuf, nz, tone } from '../../audio/sfx.js';
-import { metroTick } from '../street/metro.js';
 import { G } from '../../game/state.js';
 import { aimBone, civs, shout } from '../../actors/civilians.js';
 
@@ -45,6 +44,27 @@ function bannerTex(text, bg, fg, w = 1024, h = 176) {
 }
 // the national flag: green with the red disc set a little towards the pole
 const flagTex = () => ctex(300, 180, (g, W, H) => { g.fillStyle = '#006a4e'; g.fillRect(0, 0, W, H); g.fillStyle = '#f42a41'; g.beginPath(); g.arc(W * .45, H / 2, H * .33, 0, 7); g.fill(); });
+// a site hoarding: white sheets on a frame, the project's name, a green band at the foot, spray paint over it all
+function hoardTex(k) {
+  return ctex(512, 256, (g, W, H) => {
+    g.fillStyle = '#eceae2'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d7a45'; g.fillRect(0, H * .8, W, H * .2); g.fillStyle = '#b3202c'; g.fillRect(0, 0, W, 6);
+    g.strokeStyle = '#9b9a92'; g.lineWidth = 3; g.strokeRect(2, 2, W - 4, H - 4);
+    g.fillStyle = '#1b3f8f'; g.textAlign = 'center'; g.font = `700 30px ${BNF}`;
+    g.fillText(['ঢাকা ম্যাস র‍্যাপিড ট্রানজিট', 'মেট্রোরেল নির্মাণ কাজ চলছে', 'সাবধান! নির্মাণ এলাকা'][k], W / 2, H * .3);
+    g.font = `500 22px ${BNF}`; g.fillText(['ডেভেলপমেন্ট প্রকল্প · প্যাকেজ সিপি-০৬', 'সাময়িক অসুবিধার জন্য দুঃখিত', 'অনুমতি ছাড়া প্রবেশ নিষেধ'][k], W / 2, H * .45);
+    g.fillStyle = '#fff'; g.font = `700 26px ${BNF}`; g.fillText('ঢাকা মেট্রো', W / 2, H * .92);
+    for (let i = 0; i < 6; i++) { // spray paint and torn posters
+      g.strokeStyle = ['#111', '#2a4fa0', '#c22', '#1a7a3a'][i % 4]; g.lineWidth = rand(3, 7); g.beginPath(); let x = rand(0, W), y = rand(H * .45, H * .8); g.moveTo(x, y);
+      for (let k2 = 0; k2 < 6; k2++) { x += rand(-30, 40); y += rand(-20, 20); g.quadraticCurveTo(x + rand(-20, 20), y + rand(-25, 25), x, y); } g.stroke();
+    }
+    for (let i = 0; i < 4; i++) { g.fillStyle = hsl(irand(0, 360), 40, rand(55, 80)); const x = rand(0, W - 70), y = rand(H * .5, H * .7); g.fillRect(x, y, 60, 80); g.fillStyle = 'rgba(0,0,0,.5)'; for (let q = 0; q < 4; q++) g.fillRect(x + 6, y + 10 + q * 15, rand(25, 45), 5); }
+  });
+}
+// a kerb painted in blocks (black and white on the pavements; grey and black with a yellow line on the barrier walls)
+function kerbStripeTex(a, b, line) {
+  const t = ctex(256, 64, (g, W, H) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(i * W / 4, 0, W / 4, H); } if (line) { g.fillStyle = line; g.fillRect(0, H * .1, W, H * .12); } });
+  t.wrapS = THREE.RepeatWrapping; return t;
+}
 function shahbagMats() {
   if (shahbagMats.m) return shahbagMats.m;
   const ds = (t, o = {}) => new THREE.MeshStandardMaterial({ map: t, roughness: .85, side: THREE.DoubleSide, ...o });
@@ -63,13 +83,23 @@ function shahbagMats() {
     hospital: std(facadeTex(40, 8, 86)), museum: std(plasterTex(14, 46, 46)), mColumn: stdc(0xc9a27c, { roughness: .8 }),
     signs: { hosp: glowSign('হাসপাতাল · জরুরি বিভাগ', '#ffffff', '#c62828', 1024, 160, 84, .35), museum: glowSign('জাতীয় জাদুঘর', '#5a2a18', '#f3d9a8', 1024, 160, 90, .25),
       park1: glowSign('রমনা পার্ক', '#1d5b3a', '#ffffff', 512, 128, 64, .2), park2: glowSign('সোহরাওয়ার্দী উদ্যান', '#1d5b3a', '#ffffff', 1024, 160, 80, .2),
-      chattar: glowSign('শাহবাগ চত্বর', '#1d6b3f', '#ffffff', 512, 128, 66, .3), metro: glowSign('শাহবাগ  ·  SHAHBAGH', '#0b4ea2', '#ffffff', 1024, 160, 76, .6) },
+      chattar: (() => { const g = glowSign('শাহবাগ চত্বর', '#1d6b3f', '#ffffff', 512, 128, 66, .3); g.side = THREE.FrontSide; return g; })(), metro: glowSign('শাহবাগ  ·  SHAHBAGH', '#0b4ea2', '#ffffff', 1024, 160, 76, .6) },
     stalls: [['শাহবাগ পুষ্প বিতান', '#1d5b3a', '#ffe14d'], ['ফুলের মেলা', '#c2185b', '#ffffff'], ['বকুল ফ্লাওয়ার শপ', '#ffffff', '#b71c1c'], ['গোলাপ বাগান', '#4a148c', '#ffeb3b'],
       ['গরম চা', '#e65100', '#ffffff'], ['ঝালমুড়ি · চানাচুর', '#fbc02d', '#b71c1c'], ['পানি · বিস্কুট', '#0d47a1', '#ffffff'], ['ফুচকা · চটপটি', '#2e7d32', '#ffffff']].map(([t, b, f]) => new THREE.MeshStandardMaterial({ map: signTex(t, b, f), roughness: .6 })),
     station: stdc(0xe9e7e1, { roughness: .6 }), stationDark: stdc(0x2c3a44, { roughness: .2, metalness: .6 }), stationRed: stdc(0xb3202c, { roughness: .5 }),
     crowd: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), font: fontReady(),
     megaphone: stdc(0xf2f2ee, { roughness: .4 }), mat: std(chataiTex(), { roughness: 1 }),
+    // the metro works along the avenue (as in Saimon's photos): hoardings on a concrete base, plastic water barriers, rusty containers, the launching girder
+    hoard: [hoardTex(0), hoardTex(1), hoardTex(2)].map(t => std(t, { roughness: .8 })), jersey: std(kerbStripeTex('#8f8c84', '#1b1b1b', '#e0b313'), { roughness: .9 }),
+    kerb: std(kerbStripeTex('#efefe8', '#151515')), plastic: [0xe8641c, 0xc72a1e].map(c => stdc(c, { roughness: .55 })),
+    rust: std(tinTex(16, 55, 36, 1.4), { roughness: .7, metalness: .3 }), truss: stdc(0xb83a2a, { roughness: .6, metalness: .3 }), blueSteel: stdc(0x1f8fb0, { roughness: .5, metalness: .4 }),
+    pier: stdc(0xc4c3bd, { roughness: .9 }), dirt: std(mudTex(), { roughness: 1 }), brickRed: stdc(0x8a3a2e, { roughness: .9 }), tarpBlue: std(tarpTex('#23306e'), { roughness: .7, side: THREE.DoubleSide }),
+    pinkStone: std(plasterTex(12, 30, 62)), archDark: stdc(0x2a2220, { roughness: 1 }),
+    marble: stdc(0xe6e2d8, { roughness: .5 }), bronze: stdc(0x7a5430, { roughness: .35, metalness: .75 }),
+    plaque: [['শিক্ষা', '#3a2a18', '#e8c98a'], ['ঐক্য', '#3a2a18', '#e8c98a']].map(([t, b, f]) => new THREE.MeshStandardMaterial({ map: signTex(t, b, f, 384, 108, 60), roughness: .4, metalness: .3 })),
   };
+  for (const h of m.hoard) { h.map.wrapS = h.map.wrapT = THREE.RepeatWrapping; h.map.repeat.set(1 / 3.2, 1 / 1.8); }
+  m.jersey.map.repeat.set(1 / 4, 1); m.kerb.map.repeat.set(.5, 1);
   return m;
 }
 // a figure of the packed crowd: x, z, facing ry; o.y raises it (the stage), o.lo = the cheap far figure, o.pose = idle | fist | sign | clap
@@ -193,7 +223,6 @@ function protPose(im, list, t) {
 // a burst of panic: the chant stops for a while; called on every shot heard (L.shot)
 function protFright() { PROT.calm = Math.max(PROT.calm, 9); }
 function protTick(dt) {
-  metroTick(dt);
   PROT.t += dt;
   if (!PROT.made) protMake();
   if (PROT.calm > 0) PROT.calm -= dt;
