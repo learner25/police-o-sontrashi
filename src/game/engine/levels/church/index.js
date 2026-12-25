@@ -2,17 +2,18 @@ import '../shahbag/index.js'; // keeps the original order: the part before this 
 import * as THREE from 'three/webgpu';
 import { V } from '../../core/util.js';
 import { boxGeo } from '../../world/textures.js';
-import { Mesh, bake, box, floorPlanes, level, pickR, put, seeded, solid, solids, tplane } from '../builder.js';
+import { Mesh, bake, box, floorPlanes, level, pickR, put, seeded, solid, tplane } from '../builder.js';
 import { dhakaMats } from '../../world/dhakaTextures.js';
 import { car } from '../../world/props.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gTree, gulshanMats, microbus } from '../gulshan/kit.js';
-import { brkClear, brkHitDecal, brkReset, hosAim, hosCandleStand, hosChair, hosChandelier, hosClock, hosDoveRM, hosDovesReset, hosFan, hosHallDoves, hosHymnBoard, hosMats, hosPew, hosSconce, hosSpeaker, hosStandFan, hosTick, hosVase, hosYardDoves } from '../hostage/kit.js';
+import { brkClear, brkHitDecal, brkReset, hosAim, hosCandleStand, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosHymnBoard, hosMats, hosPew, hosPipe, hosRail, hosSconce, hosSpeaker, hosStandFan, hosTick, hosVase, hosYardDoves } from '../hostage/kit.js';
 import { addPane } from '../../physics/glass.js';
 
 /* ---- রথ, level ১২: a hostage crisis in an old church in Dhaka. The gang has taken the compound; worshippers and staff are held
    in the pews. Stage one is the courtyard, stage two the nave (the doors go in, the world slows, the doves burst out), stage three
-   the boss, বিচ্ছু, with a hostage held in front of him by the vestry door. Not point-symmetric: it is a mission, not a 4v4 map ---- */
+   the boss, বিচ্ছু, with a hostage held in front of him by the vestry door. The church has two floors: galleries over both
+   aisles and a loft over the door, reached by stairs beside the door, where the gang posts gunmen behind breakable railings. Not point-symmetric: it is a mission, not a 4v4 map ---- */
 const churchLevel = {
   name: 'রথ', sky: ['#7a9fc8', '#f2d5a8'], fog: [0xd9c7a6, 30, 150], sun: [0xffd8a6, 3.0], hemi: [0xe6e0d6, 0x6d5c48, 1.55],
   sunPos: [-40, 24, -6], sunDisc: 0xffe0b0,
@@ -23,7 +24,7 @@ const churchLevel = {
   routes: [[[0, 30], [0, 14]], [[-6, 28], [-6, 12]], [[6, 28], [6, 12]]],
   menu: t => [V(-9 + Math.sin(t * .5) * 2.5, 3.4, -24 + Math.cos(t * .4) * 3), V(1, 2.2, -2)],
   hostage: {
-    intro: 'গির্জায় জিম্মি সংকট · উঠান, প্রার্থনাঘর, তারপর বিচ্ছু · F চাপলে ঝাঁপ',
+    intro: 'গির্জায় জিম্মি সংকট · উঠান, দোতলা প্রার্থনাঘর, তারপর বিচ্ছু · F চাপলে ঝাঁপ',
     boss: 'church', bossHP: 260, exit: [0, 33.5], door: [0, 7.4],
     thanks: ['ধন্যবাদ!', 'ঈশ্বর আপনার মঙ্গল করুন!', 'বাঁচালেন!', 'বাঁচলাম!', 'ধন্যবাদ, পুলিশ ভাই!'],
     taunts: ['আর এক পা এগোলে এর মাথা উড়িয়ে দেব!', 'বন্দুক ফেল! নইলে একজনকেও জ্যান্ত বেরোতে দেব না!', 'পুলিশ ডেকে লাভ নেই, এই গির্জা এখন বিচ্ছুর!', 'গুলি করবি? কর! আগে এর গায়ে লাগবে!'],
@@ -37,22 +38,23 @@ const churchLevel = {
         lines: [['কন্ট্রোল রুম', 'সন্ত্রাসীরা গির্জা দখল করেছে, ভেতরে জিম্মি! নুসরাত আর রফিক আপনার সঙ্গে। আগে উঠান খালি করুন।', 5]],
         door: true, doorObj: ['প্রার্থনাঘরের দরজায় যান', 'দরজার কাছে গিয়ে E চাপুন · ভেতরে জিম্মি, সাবধানে গুলি'],
         doorLine: ['কন্ট্রোল রুম', 'উঠান পরিষ্কার। ভেতরে পাঁচ-ছয়জন জিম্মি আছেন। দরজা ভেঙে ঢুকুন, জিম্মিদের গায়ে যেন গুলি না লাগে!', 5] },
-      { id: 'nave', title: 'প্রার্থনাঘর', player: [0, 8.6, 0], doorOpen: true, obj: ['প্রার্থনাঘরের সন্ত্রাসীদের থামান', 'জিম্মিরা বেঞ্চে বসে · তাদের গায়ে গুলি নয় · F চাপলে ঝাঁপ'],
+      { id: 'nave', title: 'প্রার্থনাঘর', player: [0, 8.6, 0], doorOpen: true, obj: ['প্রার্থনাঘরের সন্ত্রাসীদের থামান', 'জিম্মিরা বেঞ্চে বসে · ওপরের গ্যালারিতেও বন্দুকধারী · F চাপলে ঝাঁপ'],
         allies: [[-1, 4.2, [-1.4, 2.6, 1.4, 5.4]], [1, 4.2, [-1.4, 2.6, 1.4, 5.4]]],
-        foes: [[0.5, -5, [-1, -7.5, 1, -2]], [-7, -9, [-10, -9.5, -2, -8.5]], [7, -9, [2, -9.5, 10, -8.5]], [-4, -22, [-9, -23, -1, -21]], [3.2, -22.5, [1, -23, 9, -21], 'shotgun']],
+        foes: [[0.5, -5, [-1, -7.5, 1, -2]], [-7, -9, [-10, -9.5, -2, -8.5]], [7, -9, [2, -9.5, 10, -8.5]], [-4, -22, [-9, -23, -1, -21]], [3.2, -22.5, [1, -23, 9, -21], 'shotgun'],
+          hosGal(-6, -13, 'carbine'), hosGal(6, -5, 'smg'), hosGal(2.6, 2.95, 'carbine')],
         civ0: 0, hostages: [[-2.6, -11.04, Math.PI, 'seat'], [3.5, -11.04, Math.PI, 'seat'], [-7.6, -13.04, Math.PI, 'seat'], [6.9, -15.04, Math.PI, 'seat'], [-3.4, -17.04, Math.PI, 'seat'], [0.6, -9.2, 0, 'kneel']],
-        lines: [['নুসরাত', 'আমরা দরজায় আছি, পেছন সামলাচ্ছি। আপনি এগোন!', 3.4]],
+        lines: [['নুসরাত', 'আমরা দরজায় আছি, পেছন সামলাচ্ছি। আপনি এগোন!', 3.4], ['কন্ট্রোল রুম', 'সাবধান! ওপরের গ্যালারিতেও লোক আছে, দুই পাশে আর দরজার ওপরে।', 4]],
         clearLine: 'প্রার্থনাঘর পরিষ্কার! জিম্মিদের বাঁধন খুলে দিন, ওরা নিজেরাই দরজা দিয়ে বেরিয়ে যাবে।' },
       { id: 'boss', title: 'বিচ্ছু', player: [0, -6, Math.PI * 0], doorOpen: true, obj: ['বিচ্ছুকে থামান', 'ও একজন জিম্মিকে সামনে ধরে আছে · মাথায় নিখুঁত গুলি · F চাপলে ঝাঁপ'],
         allies: [[-.5, 1, [-1.4, -2, 1.4, 4]], [.5, 2.6, [-1.4, -2, 1.4, 4]]],
         leader: [8.3, -22.5, [7.8, -23.2, 9.2, -21.8], 'smg'], leaderZone2: [-9, -25, 9, -20],
-        foes: [[-6.5, -22.5, [-9, -23.4, -3, -20.5]], [-3, -22.8, [-4.5, -23.4, -1.5, -20.5]]],
+        foes: [[-6.5, -22.5, [-9, -23.4, -3, -20.5]], [-3, -22.8, [-4.5, -23.4, -1.5, -20.5]], hosGal(-6, -19, 'kestrel'), hosGal(6, -17.5, 'carbine')],
         civ0: 6, hostages: [[8.3, -22, Math.PI, 'up'], [10.2, -25.8, -Math.PI / 2, 'kneel']], shield: 0,
         lines: [['বিচ্ছু', 'থাম! আর এক পা এগোলেই এর খুলি উড়িয়ে দেব!', 3.6], ['কন্ট্রোল রুম', 'ওর মাথা দেখা যাচ্ছে। নিখুঁত গুলি চাই, জিম্মির গায়ে যেন না লাগে!', 4]],
         clearLine: 'বিচ্ছু শেষ! বাকি জিম্মিদের মুক্ত করুন।' },
     ],
   },
-  impact: (hit, dir, w, src) => brkHitDecal(hit, dir, w, src),
+  impact: (hit, dir, w, src) => { brkHitDecal(hit, dir, w, src); hosChips(hit, dir, w); },
   tick: dt => { hosTick(dt); hosYardDoves(dt, 0, 21, 6, 11, 11, 17); },
   shot: p => { scarePigeons(p, 40); },
   aim: (b, t, eye) => hosAim(b, t, eye),
@@ -91,23 +93,31 @@ const churchLevel = {
     put(tplane(22, 38), H.floorChk, 0, .013, -13, -Math.PI / 2);
     // front wall with the doorway
     box(-6.375, ZF, 9.25, .5, HT, H.plaster); box(6.375, ZF, 9.25, .5, HT, H.plaster); box(0, ZF, 3.5, .5, HT - 4.2, H.plaster, 4.2);
-    // the side walls: low wall, piers between the windows, the wall above them
+    // the side walls: two rows of arched windows, one under the galleries and one above them; the vestry doorway in the east wall
+    const LOW = 1.2, W1 = 3.6, B2 = 5.6, W2 = 7.8, VZ0 = -23.6, VZ1 = -21.4;
     for (const sx of [-1, 1]) {
-      box(sx * WX, -13, .5, 38.5, 2.2, H.plaster);
-      box(sx * WX, -13, .5, 38.5, HT - 5.6, H.plaster, 5.6);
+      if (sx < 0) box(-WX, -13, .5, 38.5, LOW, H.plaster);
+      else { box(WX, (ZB - .25 + VZ0) / 2, .5, VZ0 - ZB + .25, LOW, H.plaster); box(WX, (VZ1 + ZF + .25) / 2, .5, ZF + .25 - VZ1, LOW, H.plaster); }
+      box(sx * WX, -13, .5, 38.5, B2 - W1, H.plaster, W1); box(sx * WX, -13, .5, 38.5, HT - W2, H.plaster, W2);
       const edges = [ZB - .25]; for (const wz of WINZ) edges.push(wz - .7, wz + .7); edges.push(ZF + .25);
-      for (let k = 0; k < edges.length; k += 2) { const z0 = edges[k], z1 = edges[k + 1]; if (z1 - z0 > .05) box(sx * WX, (z0 + z1) / 2, .5, z1 - z0, 3.4, H.plaster, 2.2); }
-      for (const wz of WINZ) {
-        const pn = addPane(level, new THREE.PlaneGeometry(1.4, 3.4), V(sx * WX, 3.9, wz), new THREE.Euler(0, sx * Math.PI / 2, 0), 3, null);
-        pn.m.material = pn.mat0 = H.stained[Math.abs(Math.round(wz * 7 + sx * 3)) % 4];
-        put(new THREE.TorusGeometry(.7, .06, 6, 16, Math.PI), H.whiteWash, sx * (WX - .27), 5.6, wz, 0, Math.PI / 2, 0);
-        for (const ss of [-1, 1]) PIGEON.perches.push({ p: V(sx * (WX + .3), 2.24, wz + ss * .3), used: null });
+      for (let k = 0; k < edges.length; k += 2) {
+        const z0 = edges[k], z1 = edges[k + 1]; if (z1 - z0 < .05) continue;
+        for (const [y0, y1] of [[LOW, W1], [B2, W2]]) {
+          if (sx > 0 && y0 === LOW && z0 < VZ0 && z1 > VZ1) { box(WX, (z0 + VZ0) / 2, .5, VZ0 - z0, y1 - y0, H.plaster, y0); box(WX, (VZ1 + z1) / 2, .5, z1 - VZ1, y1 - y0, H.plaster, y0); box(WX, -22.5, .5, VZ1 - VZ0, y1 - 2.4, H.plaster, 2.4); }
+          else box(sx * WX, (z0 + z1) / 2, .5, z1 - z0, y1 - y0, H.plaster, y0);
+        }
       }
+      for (const wz of WINZ) for (const [yc, hh, top] of [[(LOW + W1) / 2, W1 - LOW, W1], [(B2 + W2) / 2, W2 - B2, W2]]) {
+        const pn = addPane(level, new THREE.PlaneGeometry(1.4, hh), V(sx * WX, yc, wz), new THREE.Euler(0, sx * Math.PI / 2, 0), 3, null);
+        pn.m.material = pn.mat0 = H.stained[Math.abs(Math.round(wz * 7 + sx * 3 + top)) % 4];
+        put(new THREE.TorusGeometry(.7, .06, 6, 16, Math.PI), H.whiteWash, sx * (WX - .27), top, wz, 0, Math.PI / 2, 0);
+      }
+      for (const wz of WINZ) for (const ss of [-1, 1]) PIGEON.perches.push({ p: V(sx * (WX + .3), LOW + .04, wz + ss * .3), used: null });
     }
     // the back wall, its middle (behind the altar and the cross) never takes a mark
     box(-6.6, ZB, 9.3, .5, HT, H.plaster); box(6.6, ZB, 9.3, .5, HT, H.plaster); box(0, ZB, 3.9, .5, HT, H.plaster).nomark = true;
     // the vestry door in the east wall near the front, a small room behind it
-    { const e = solids.find(b => b.min.x > 10.9 && b.min.y === 0 && b.max.y === 2.2); if (e) { const zs = [e.min.z, e.max.z]; solids.splice(solids.indexOf(e), 1); solid(WX, (zs[0] + -23.6) / 2, .5, -23.6 - zs[0], 2.2, 0, 'wall').mat = H.plaster; solid(WX, (zs[1] + -21.4) / 2, .5, zs[1] + 21.4, 2.2, 0, 'wall').mat = H.plaster; }
+    {
       put(boxGeo(.52, 2.4, 2.2), H.door, WX + .02, 1.2, -22.5); // the doorway itself, drawn dark beyond
       box(14.25, -27.75, 6, .4, 3.2, H.plasterBlue); box(14.25, -17.25, 6, .4, 3.2, H.plasterBlue); box(17.25, -22.5, .4, 10.9, 3.2, H.plasterBlue); put(boxGeo(6.4, .2, 11), M.roofTin, 14.3, 3.3, -22.5); }
     // the roof: ceiling boards and beams inside, a pitched tiled roof outside
@@ -129,10 +139,45 @@ const churchLevel = {
     { const g = new THREE.Group(); g.add(Mesh(boxGeo(3.2, 1.0, 1.1), H.marble, 0, .5, 0)); g.add(Mesh(boxGeo(3.4, .04, 1.3), H.cloth, 0, 1.02, 0)); g.add(Mesh(boxGeo(3.42, .5, .02), H.cloth, 0, .78, .66)); g.position.set(0, .35, -29.6); bake(g); solid(0, -29.6, 3.4, 1.3, 1.37, 0, 'wall').nomark = true; }
     put(boxGeo(.22, 2.4, .1), H.woodDark, 0, 6.1, ZB + .32); put(boxGeo(1.3, .22, .1), H.woodDark, 0, 6.6, ZB + .32);
     for (const sx of [-1, 1]) { box(sx * 5.3, -24.3, 8, .3, .95, H.woodDark, 0, 'crate'); for (let k = 0; k < 10; k++) put(new THREE.CylinderGeometry(.03, .03, .8, 6), H.brass, sx * (1.5 + k * .85), .45, -24.3); }
-    // the choir loft over the entrance (no stairs: nobody fights up there)
-    put(boxGeo(21.8, .3, 3.2), H.woodDark, 0, 4.55, 4.1); solid(0, 4.1, 21.8, 3.2, .3, 4.4, 'roof');
-    put(boxGeo(21.8, .9, .08), H.woodDark, 0, 5.1, 2.55);
-    for (let k = 0; k < 22; k++) put(boxGeo(.05, .8, .05), H.brass, -10.5 + k, 5.1, 2.5);
+    // ---- the upper floor: galleries over both side aisles and the choir loft over the door, all one U at 4.7 m, stairs up from
+    // beside the door on both sides. The gang posts men up here; the railings are cover that splinters and breaks ----
+    const GY = 4.4, GT = 4.7, GZ0 = -24, GZ1 = 2.5, GE = 5.45;
+    for (const sx of [-1, 1]) { // the side galleries, their edge beam resting on the columns
+      put(boxGeo(5.6, .3, GZ1 - GZ0), H.woodDark, sx * 8.2, GY + .15, (GZ0 + GZ1) / 2); solid(sx * 8.2, (GZ0 + GZ1) / 2, 5.6, GZ1 - GZ0, .3, GY, 'roof').mat = H.woodDark;
+      put(tplane(5.6, GZ1 - GZ0), H.woodLight, sx * 8.2, GT + .004, (GZ0 + GZ1) / 2, -Math.PI / 2);
+      put(boxGeo(.32, .55, GZ1 - GZ0 + .3), H.whiteWash, sx * GE, GY - .1, (GZ0 + GZ1) / 2);
+    }
+    // the loft: a strip across the front, the middle and both corners run back to the front wall; the stairwells between
+    for (const [x, z, w, d] of [[0, 3.5, 21.8, 2], [0, 5.125, 7.2, 1.25], [-9.95, 5.125, 1.9, 1.25], [9.95, 5.125, 1.9, 1.25]]) {
+      put(boxGeo(w, .3, d), H.woodDark, x, GY + .15, z); solid(x, z, w, d, .3, GY, 'roof').mat = H.woodDark; put(tplane(w, d), H.woodLight, x, GT + .004, z, -Math.PI / 2);
+    }
+    put(boxGeo(21.8, .55, .32), H.whiteWash, 0, GY - .1, GZ1 + .1);
+    // two flights of stairs along the front wall, from beside the door up to the loft's corners
+    const NS = 16, RISE = GT / NS, RUN = .33;
+    for (const sx of [-1, 1]) {
+      for (let k = 0; k < NS; k++) box(sx * (3.7 + RUN * (k + .5)), 5.175, RUN, 1.15, RISE * (k + 1), k % 2 ? H.woodDark : H.wood, 0, 'crate');
+      // the stairwell's rail on the loft, and a handrail down the open side of the flight
+      solid(sx * 6.3, 4.5, 5.4, .1, .9, GT, 'wall').mat = H.woodDark; put(boxGeo(5.4, .08, .1), H.woodDark, sx * 6.3, GT + .86, 4.5);
+      for (let k = 0; k < 15; k++) put(new THREE.CylinderGeometry(.025, .03, .9, 6), H.woodLight, sx * (3.8 + k * .36), GT + .45, 4.5);
+      const hr = new THREE.Group(), L = Math.hypot(NS * RUN, GT); hr.add(Mesh(boxGeo(L, .07, .07), H.woodDark, 0, 0, 0)); hr.position.set(sx * (3.7 + NS * RUN / 2), GT / 2 + .9, 4.62); hr.rotation.z = sx * Math.atan2(GT, NS * RUN); bake(hr);
+      for (let k = 0; k < NS; k += 2) put(new THREE.CylinderGeometry(.022, .022, .9, 6), H.woodLight, sx * (3.7 + RUN * (k + .5)), RISE * (k + 1) + .45, 4.62);
+    }
+    // the railings along the gallery edges (breakable cover), panel by panel
+    for (const sx of [-1, 1]) {
+      const n = 12, L = (GZ1 - GZ0) / n; for (let k = 0; k < n; k++) hosRail(H, sx * (GE + .05), GZ0 + L * (k + .5), L, Math.PI / 2, GT);
+      for (let k = 0; k < 2; k++) hosRail(H, sx * (GE + .1 + 2.75 * (k + .5)), GZ0 + .07, 2.75, 0, GT);
+    }
+    for (let k = 0; k < 5; k++) hosRail(H, -GE + 2.18 * (k + .5), GZ1 + .1, 2.18, 0, GT);
+    // the organ on the loft: a wooden case, its pipes standing on top
+    put(boxGeo(6.4, 1.0, .62), H.woodDark, 0, GT + .5, 5.4); solid(0, 5.4, 6.4, .62, 1.0, GT, 'crate').mat = H.woodDark;
+    put(boxGeo(1.8, .06, .4), H.white || H.whiteWash, 0, GT + .82, 5.0); put(boxGeo(1.9, .5, .3), H.woodDark, 0, GT + .55, 4.95);
+    for (let k = 0; k < 13; k++) hosPipe(H, -3 + k * .5, 5.5, 1.1 + (6 - Math.abs(k - 6)) * .25, GT + 1.0);
+    // up on the galleries: plastic chairs in rows, a standing fan; under them, small fans in the low ceiling
+    for (const sx of [-1, 1]) {
+      for (const z of [-20, -14, -8, -2]) for (let k = 0; k < 3; k++) hosChair(H, sx * (8.4 + k * .6), z, sx > 0 ? -Math.PI / 2 : Math.PI / 2, k + (z | 0), GT);
+      hosStandFan(H, sx * 10.4, -11, sx > 0 ? -Math.PI / 2 : Math.PI / 2, GT);
+      for (const z of [-1.5, -7.5, -13.5, -19.5]) hosFan(H, sx * 8.2, GY - .32, z, 10 + R() * 3, .28);
+    }
     // columns down the nave
     const COLZ = [3.2, -3, -9, -15, -21];
     for (const sx of [-1, 1]) for (const z of COLZ) { box(sx * 5.1, z, .6, .6, HT, H.whiteWash); put(boxGeo(.8, .3, .8), H.whiteWash, sx * 5.1, .15, z); put(boxGeo(.8, .3, .8), H.whiteWash, sx * 5.1, HT - .4, z); }

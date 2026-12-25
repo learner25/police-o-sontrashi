@@ -9,7 +9,9 @@ the road), ৪ ধাওয়া (Dhawa, the boss chase, on its own page), ৫ 
 ১০ গুলশানের যানজট (a traffic jam on Gulshan Avenue), ১১ শাহবাগ চত্বর (a protest sit-in at the Shahbag junction),
 ১২ রথ (a hostage rescue in an old church) and ১৩ চেতনা (a hostage rescue in a neighbourhood mosque). The two hostage
 levels are missions in three stages, shot like a John Woo film: dual pistols, a slow-motion dive on F, doves, and
-fittings (chandeliers, fans, pews, lamps, clocks) that break apart under Rapier physics (`@dimforge/rapier3d-compat`).
+fittings (chandeliers, fans, pews, lamps, clocks, gallery railings) that break apart under NVIDIA PhysX 5 (`physx-js-webidl`, its
+WebAssembly build), with Rapier (`@dimforge/rapier3d-compat`) as the backup if PhysX cannot load. Both halls have two floors:
+galleries reached by stairs beside the door, where the gang posts gunmen.
 
 ## Run it
 

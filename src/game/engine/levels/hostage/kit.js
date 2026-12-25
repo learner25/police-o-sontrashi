@@ -10,6 +10,7 @@ import { MIS, misHide, misUI } from '../train/mission.js';
 import { LEVELS } from '../index.js';
 import { OFF, findPath, freeAt, nearestFree, rebuildGrid } from '../../ai/navgrid.js';
 import { SFX } from '../street/metro.js';
+import pxWasmUrl from 'physx-js-webidl/physx-js-webidl.wasm?url'; // PhysX's WebAssembly file, served from the build
 import { burst, decalI, decals } from '../../fx/effects.js';
 import { _tc, chunks, shards, shotPower, spawnBit } from '../../physics/debris.js';
 import { spawnDust } from '../../fx/wind.js';
@@ -18,7 +19,7 @@ import { WEAPONS } from '../../weapons/models.js';
 import { after } from '../../weapons/shells.js';
 import { KC, _up } from '../../cams/bulletCam.js';
 import { TK_MAX } from '../../weapons/knife.js';
-import { G, P, W, bots, toast } from '../../game/state.js';
+import { DIFF, G, P, W, bots, diff, toast } from '../../game/state.js';
 import { CIV_NAMES, _cw, aimBone, civs, shout } from '../../actors/civilians.js';
 import { PM } from '../../actors/playerBody.js';
 import { damage } from '../../game/combat.js';
@@ -29,33 +30,82 @@ import { SM, startSlowmo } from '../../game/slowmo.js';
 /* ==== Hostage levels kit (১২ রথ in a church, ১৩ চেতনা in a mosque) ====
    A hostage rescue in three stages on each map, shot like a John Woo film: dual pistols in hand, a dive (F) that drops the world
    into slow motion, doves bursting up when the shooting starts, and the hall's fittings (chandeliers, fans, lamps, pews, clocks,
-   speakers, windows) breaking apart and tumbling under Rapier physics. Holy books, the altar and its cross, the mihrab and the
+   speakers, windows, gallery railings) breaking apart and tumbling under NVIDIA PhysX (Rapier if PhysX cannot load). Holy books, the altar and its cross, the mihrab and the
    pulpit are never damaged: they carry no collision of their own and the walls behind them take no marks. The gunmen are the
    game's usual gang; they belong to no faith. */
 
-/* ---- Rapier (rigid bodies for broken fittings), loaded the first time a hostage map is built; a small built-in fallback runs
-   until it arrives or if it cannot load ---- */
-const RAP = { mod: null, loading: false, failed: false, world: null, gen: -1 };
-// (the single-page version loads it from a CDN; here it is the npm package, split into its own chunk and fetched on first use)
+/* ---- physics for broken fittings and bodies: NVIDIA PhysX 5 (its WebAssembly build, physx-js-webidl), loaded the first time a
+   hostage map is built. If PhysX cannot load, Rapier takes over; if neither can, a small built-in fallback runs. Both engines sit
+   behind the same few calls (a world of fixed boxes, dynamic boxes, step, remove), so the rest of the kit does not care which ---- */
+const RAP = { mod: null, kind: '', loading: false, failed: false, world: null, gen: -1, pxs: null };
+// (the single-page version loads PhysX and Rapier from a CDN; here they are npm packages, each in its own chunk, fetched on first use)
 function rapLoad() {
   if (RAP.mod || RAP.loading || RAP.failed) return;
   RAP.loading = true;
-  const src = globalThis.__RAPIER ? Promise.resolve(globalThis.__RAPIER) : import('@dimforge/rapier3d-compat');
-  src.then(async m => { const R = m.init ? m : m.default; await R.init(); RAP.mod = R; RAP.loading = false; })
+  const rapier = () => (globalThis.__RAPIER ? Promise.resolve(globalThis.__RAPIER) : import('@dimforge/rapier3d-compat'))
+    .then(async m => { const R = m.init ? m : m.default; await R.init(); RAP.mod = R; RAP.kind = 'rapier'; RAP.loading = false; });
+  const physx = globalThis.__PHYSX ? Promise.resolve(globalThis.__PHYSX)
+    : import('physx-js-webidl').then(m => m.default({ locateFile: () => pxWasmUrl }));
+  physx.then(X => { if (!X || !X.PxTopLevelFunctions) throw new Error('no PhysX'); RAP.mod = X; RAP.kind = 'physx'; RAP.loading = false; })
+    .catch(e => { console.warn('physx', e); return rapier(); })
     .catch(e => { console.warn('rapier', e); RAP.failed = true; RAP.loading = false; });
 }
-// the world for this build of the map: the floor, and every wall, column and pew as a fixed box
+// PhysX behind Rapier's names: a body answers translation(), rotation(), linvel(), setTranslation(), applyImpulse()
+class PxBody {
+  constructor(a, S) { this.a = a; this.S = S; }
+  translation() { const p = this.a.getGlobalPose().get_p(); return { x: p.get_x(), y: p.get_y(), z: p.get_z() }; }
+  rotation() { const q = this.a.getGlobalPose().get_q(); return { x: q.get_x(), y: q.get_y(), z: q.get_z(), w: q.get_w() }; }
+  linvel() { const v = this.a.getLinearVelocity(); return { x: v.get_x(), y: v.get_y(), z: v.get_z() }; }
+  setTranslation(t) { const S = this.S, q = this.a.getGlobalPose().get_q(), tr = S.tr(t.x, t.y, t.z, { x: q.get_x(), y: q.get_y(), z: q.get_z(), w: q.get_w() }); this.a.setGlobalPose(tr, true); S.X.destroy(tr); }
+  applyImpulse(i) { const v = this.S.vec(i.x, i.y, i.z); this.a.addForce(v, this.S.X.PxForceModeEnum.eIMPULSE, true); }
+}
+function pxSDK() {
+  if (RAP.pxs) return RAP.pxs;
+  const X = RAP.mod, T = X.PxTopLevelFunctions.prototype, tol = new X.PxTolerancesScale();
+  const fnd = T.CreateFoundation(X.PHYSICS_VERSION, new X.PxDefaultAllocator(), new X.PxDefaultErrorCallback());
+  const S = RAP.pxs = { X, T, tol, phys: T.CreatePhysics(X.PHYSICS_VERSION, fnd, tol), disp: T.DefaultCpuDispatcherCreate(0), mats: {},
+    flags: new X.PxShapeFlags(X.PxShapeFlagEnum.eSCENE_QUERY_SHAPE | X.PxShapeFlagEnum.eSIMULATION_SHAPE), fd: new X.PxFilterData(1, 1, 0, 0), v: new X.PxVec3(), q: new X.PxQuat(0, 0, 0, 1) };
+  S.vec = (x, y, z) => { S.v.set_x(x); S.v.set_y(y); S.v.set_z(z); return S.v; };
+  S.tr = (x, y, z, q) => { const v = new X.PxVec3(x, y, z); if (q) { S.q.set_x(q.x); S.q.set_y(q.y); S.q.set_z(q.z); S.q.set_w(q.w); } else { S.q.set_x(0); S.q.set_y(0); S.q.set_z(0); S.q.set_w(1); } const t = new X.PxTransform(v, S.q); X.destroy(v); return t; };
+  S.mat = (fr, bo) => { const k = fr + ',' + bo; return S.mats[k] || (S.mats[k] = S.phys.createMaterial(fr, fr * .85, bo)); };
+  S.shape = (hx, hy, hz, fr, bo) => { const g = new X.PxBoxGeometry(hx, hy, hz), sh = S.phys.createShape(g, S.mat(fr, bo), true, S.flags); sh.setSimulationFilterData(S.fd); X.destroy(g); return sh; };
+  return S;
+}
+function pxWorld() {
+  const S = pxSDK(), X = S.X, sd = new X.PxSceneDesc(S.tol);
+  sd.set_gravity(S.vec(0, -9.81, 0)); sd.set_cpuDispatcher(S.disp); sd.set_filterShader(S.T.DefaultFilterShader()); sd.get_flags().raise(X.PxSceneFlagEnum.eENABLE_CCD);
+  const scene = S.phys.createScene(sd), actors = new Set(); X.destroy(sd);
+  const add = a => { scene.addActor(a); actors.add(a); return a; }, drop = a => { if (actors.delete(a)) { scene.removeActor(a); a.release(); } };
+  return {
+    kind: 'physx', timestep: 1 / 60,
+    fixed(hx, hy, hz, x, y, z, fr = .7) { const t = S.tr(x, y, z), a = S.phys.createRigidStatic(t), sh = S.shape(hx, hy, hz, fr, 0); a.attachShape(sh); sh.release(); X.destroy(t); return add(a); },
+    body(d) {
+      const o = d.o, q = o.quaternion, t = S.tr(o.position.x, o.position.y, o.position.z, q), a = S.phys.createRigidDynamic(t), sh = S.shape(d.hx, d.hy, d.hz, .65, d.bounce);
+      a.attachShape(sh); sh.release(); X.destroy(t);
+      X.PxRigidBodyExt.prototype.setMassAndUpdateInertia(a, d.mass);
+      a.setLinearDamping(.05); a.setAngularDamping(.25); if (d.small) a.setRigidBodyFlag(X.PxRigidBodyFlagEnum.eENABLE_CCD, true);
+      add(a); a.setLinearVelocity(S.vec(d.v.x, d.v.y, d.v.z), true); a.setAngularVelocity(S.vec(d.w.x, d.w.y, d.w.z), true);
+      return new PxBody(a, S);
+    },
+    step() { scene.simulate(this.timestep); scene.fetchResults(true); },
+    removeRigidBody(b) { drop(b.a); },
+    removeCollider(a) { drop(a); },
+    free() { for (const a of actors) { scene.removeActor(a); a.release(); } actors.clear(); scene.release(); },
+  };
+}
+// the world for this build of the map: the floor, and every wall, column, gallery and pew as a fixed box
 function rapWorld() {
   if (!RAP.mod) return null;
   if (RAP.world && RAP.gen === BRK.gen) return RAP.world;
   if (RAP.world) { try { RAP.world.free(); } catch { } RAP.world = null; }
-  const R = RAP.mod, w = new R.World({ x: 0, y: -9.81, z: 0 });
-  w.createCollider(R.ColliderDesc.cuboid(90, .5, 90).setTranslation(0, -.5, 0).setFriction(.85));
+  const px = RAP.kind === 'physx', R = RAP.mod, w = px ? pxWorld() : new R.World({ x: 0, y: -9.81, z: 0 });
+  const fix = (hx, hy, hz, x, y, z, fr) => px ? w.fixed(hx, hy, hz, x, y, z, fr) : w.createCollider(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(fr));
+  fix(90, .5, 90, 0, -.5, 0, .85);
   for (const b of solids) {
     if (b.ghost || (b.brk && !b.brk.keep)) continue;
     const hx = (b.max.x - b.min.x) / 2, hy = (b.max.y - b.min.y) / 2, hz = (b.max.z - b.min.z) / 2;
     if (hx < .03 || hy < .03 || hz < .03) continue;
-    const c = w.createCollider(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(b.min.x + hx, b.min.y + hy, b.min.z + hz).setFriction(.7));
+    const c = fix(hx, hy, hz, b.min.x + hx, b.min.y + hy, b.min.z + hz, .7);
     if (b.brk) b.brk.col = c;
   }
   RAP.world = w; RAP.gen = BRK.gen;
@@ -64,6 +114,7 @@ function rapWorld() {
 }
 function rapBody(d) {
   const R = RAP.mod, w = RAP.world; if (!R || !w || d.body) return;
+  if (RAP.kind === 'physx') { d.body = w.body(d); return; }
   const o = d.o, q = o.quaternion;
   const bd = R.RigidBodyDesc.dynamic().setTranslation(o.position.x, o.position.y, o.position.z).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
     .setLinvel(d.v.x, d.v.y, d.v.z).setAngvel({ x: d.w.x, y: d.w.y, z: d.w.z }).setLinearDamping(.05).setAngularDamping(.25);
@@ -101,11 +152,11 @@ function brkProp(g, o) {
 // something loose in the world: o is a mesh or group already in the level, half sizes hx hy hz
 function brkDyn(o, hx, hy, hz, mass, v, w, opt = {}) {
   if (BRK.dyn.length > 140) { // the oldest piece goes
-    const k = BRK.dyn.findIndex(d => !d.heavy); const d = BRK.dyn.splice(k < 0 ? 0 : k, 1)[0];
+    const k = BRK.dyn.findIndex(d => !d.heavy && !d.rd); const d = BRK.dyn.splice(k < 0 ? 0 : k, 1)[0];
     if (d.body && RAP.world) try { RAP.world.removeRigidBody(d.body); } catch { }
     if (d.own && d.o.parent) d.o.parent.remove(d.o); else d.o.visible = false;
   }
-  const d = { o, hx, hy, hz, mass, v: v.clone(), w: w.clone(), body: null, life: 0, own: !!opt.own, heavy: !!opt.heavy, small: !!opt.small, bounce: opt.bounce ?? .2, p: opt.p || null, hit: new Set(), snd: 0, rest: 0, fade: opt.fade || 0 };
+  const d = { o, hx, hy, hz, mass, v: v.clone(), w: w.clone(), body: null, life: 0, own: !!opt.own, heavy: !!opt.heavy, small: !!opt.small, bounce: opt.bounce ?? .2, p: opt.p || null, rd: opt.rd || null, hit: new Set(), snd: 0, rest: 0, fade: opt.fade || 0 };
   BRK.dyn.push(d);
   if (RAP.mod && rapWorld()) rapBody(d);
   return d;
@@ -139,6 +190,7 @@ function brkImpact(hit, dir, w, src) {
   if (p.metal) burst(hit.p, 8, 'spark', hit.n, 4.5);
   if (p.glass && Math.random() < .7) { SFX.crack(hit.p); for (let i = 0; i < 6; i++) { const s = rand(.012, .03); spawnBit(shards, hit.p, V(dir.x * rand(.5, 2) + gauss(), rand(.2, 1.4), dir.z * rand(.5, 2) + gauss()), s, s, 1, _tc.set(0xfff4dc), rand(5, 8)); } }
   if (p.kind === 'pew') return pewHit(p, hit, dir, pw);
+  if (p.kind === 'rail') { if (p.hp <= 0) brkScatter(p, hit.p, dir, pw); else { SFX.thump(hit.p, .25); for (let i = 0; i < 4; i++) spawnBit(chunks, hit.p, V(gauss() + dir.x * 2, rand(.5, 2), gauss() + dir.z * 2), .03, .02, .12, _tc.setHex(0x5a3820), rand(8, 12), null); } return; }
   if (p.hp <= 0) brkBreak(p, hit.p, dir, pw);
 }
 function brkRemoveSolid(p) {
@@ -240,12 +292,153 @@ function brkTick(dt) {
     }
     // landing sounds
     if (d.v.y < -3) d.snd = 1;
-    else if (d.snd && Math.abs(d.v.y) < 1) { d.snd = 0; if (d.glassy) { SFX.glass(d.o.position); d.glassy = false; brkFrags(d.o.position, 10, [hosMats().crystal], .1, V(0, 1, 0), 1.2, 2); } else if (d.heavy || d.mass > 3) { SFX.thump(d.o.position, clamp(d.mass / 30, .3, 1)); burst(d.o.position.clone().setY(.05), 5, 'dust', V(0, 1, 0), 1.4); } }
+    else if (d.snd && Math.abs(d.v.y) < 1) { d.snd = 0; if (d.heavy || d.rd) brkSmashNear(d.o.position, d.rd ? 1 : 1.4, d.rd ? 8 : 14); if (d.glassy) { SFX.glass(d.o.position); d.glassy = false; brkFrags(d.o.position, 10, [hosMats().crystal], .1, V(0, 1, 0), 1.2, 2); } else if (d.heavy || d.mass > 3) { SFX.thump(d.o.position, clamp(d.mass / 30, .3, 1)); burst(d.o.position.clone().setY(.05), 5, 'dust', V(0, 1, 0), 1.4); } }
     if (d.fade && d.life > 9) { // small pieces sink away after a while
       d.o.position.y -= dt * .05; if (d.body) d.body.setTranslation({ x: d.o.position.x, y: d.o.position.y, z: d.o.position.z }, false);
       if (d.life > 12) { if (d.body && RAP.world) try { RAP.world.removeRigidBody(d.body); } catch { } if (d.own && d.o.parent) d.o.parent.remove(d.o); BRK.dyn.splice(k, 1); }
     }
+    if (d.rd) { const b = d.rd; if (b.alive || b.rdD !== d) continue; b.root.quaternion.copy(d.o.quaternion); b.root.position.copy(_bw.set(0, -.92, 0).applyQuaternion(d.o.quaternion).add(d.o.position)); }
   }
+}
+// a breakable that comes apart into all its pieces (a gallery railing: the balusters and rails fly)
+function brkScatter(p, at, dir, pw) {
+  if (p.state === 2) return; p.state = 2; brkRemoveSolid(p);
+  const g = p.g; g.updateMatrixWorld(true);
+  for (const k of g.children.filter(c => c.isMesh && c.visible)) {
+    const c = brkDetach(k), bb = new THREE.Box3().setFromBufferAttribute(k.geometry.attributes.position), sz = bb.getSize(V());
+    brkDyn(c, Math.max(.025, sz.x / 2), Math.max(.025, sz.y / 2), Math.max(.025, sz.z / 2), Math.max(.4, sz.x * sz.y * sz.z * 600), dir.clone().multiplyScalar(pw * rand(.8, 1.8)).add(V(gauss() * .8, rand(.6, 2.2), gauss() * .8)), V(gauss() * 5, gauss() * 5, gauss() * 5), { own: true, bounce: .3 });
+  }
+  for (let i = 0; i < 12; i++) spawnBit(chunks, at, V(gauss() * 1.5 + dir.x * 2.5, rand(.8, 3), gauss() * 1.5 + dir.z * 2.5), .04, .025, .16, _tc.setHex(0x5a3820), rand(8, 12), null);
+  SFX.thump(at, .8);
+}
+// something heavy lands: pews under it split, chairs and stands go over
+function brkSmashNear(at, r, pw) {
+  const dir = V(gauss(), 0, gauss()).normalize();
+  for (const p of BRK.list) {
+    if (p.state === 2 || !p.sol || p.sol.max.y < at.y - 1.6 || p.sol.min.y > at.y + .6) continue;
+    const cx = clamp(at.x, p.sol.min.x, p.sol.max.x), cz = clamp(at.z, p.sol.min.z, p.sol.max.z);
+    if ((at.x - cx) ** 2 + (at.z - cz) ** 2 > r * r) continue;
+    if (p.kind === 'pew') { p.hp -= pw; pewHit(p, { p: at.clone() }, dir, 2); }
+    else if (p.kind === 'rail') brkScatter(p, at.clone(), dir, 2);
+    else if (!p.hang) { p.hp = 0; brkBreak(p, at.clone(), dir, 2); }
+  }
+}
+// a bullet that lands next to a loose piece knocks it about (the round itself only hits walls and fittings)
+function brkKick(at, dir, pw) {
+  for (const d of BRK.dyn) {
+    if (d.rd) continue;
+    const r = Math.max(d.hx, d.hy, d.hz) + .3; if (d.o.position.distanceToSquared(at) > r * r) continue;
+    const k = Math.min(pw * 1.4, 5);
+    if (d.body) d.body.applyImpulse({ x: dir.x * k * d.mass, y: (.6 + Math.random()) * d.mass, z: dir.z * k * d.mass }, true);
+    else { d.v.addScaledVector(dir, k); d.v.y += 1.2; }
+  }
+}
+// chips off a wall or a column that bounce on the floor (PhysX), and loose pieces kicked by the shot
+function hosChips(hit, dir, w) {
+  if (!hit || !hit.p) return;
+  if (dir) brkKick(hit.p, dir, shotPower(w));
+  const b = hit.box; if (!b || b === 'floor' || b.brk || b.nomark || b.ghost) return;
+  if (Math.random() > .4 || BRK.dyn.length > 105) return;
+  const at = hit.p.clone().addScaledVector(hit.n, .04);
+  brkFrags(at, Math.random() < .5 ? 1 : 2, [b.mat && b.mat.isMaterial ? b.mat : hosMats().plaster], .05, hit.n, .7, .5);
+}
+// a dead gunman goes down as a rigid body, thrown away from whoever shot him; off a gallery he goes over the rail
+function hosRagdoll(b) {
+  const src = b.hitBy && b.hitBy.pos ? b.hitBy.pos : P.pos;
+  const dir = V(b.pos.x - src.x, 0, b.pos.z - src.z); if (dir.lengthSq() < 1e-4) dir.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)).negate(); dir.normalize();
+  let over = false;
+  if (b.post) { // up on the gallery: most of them go over the rail, smashing it
+    const out = V(b.post.out[0], 0, b.post.out[1]);
+    over = Math.random() < .7 || b.post.dist < .35;
+    if (over) {
+      dir.copy(out);
+      const front = b.pos.clone().addScaledVector(out, .7); let best = null, bd = 1.4;
+      for (const p of BRK.list) if (p.kind === 'rail' && p.state !== 2 && p.sol) { const cx = clamp(front.x, p.sol.min.x, p.sol.max.x), cz = clamp(front.z, p.sol.min.z, p.sol.max.z), dd = Math.hypot(front.x - cx, front.z - cz); if (dd < bd) { bd = dd; best = p; } }
+      if (best) brkScatter(best, V(front.x, b.pos.y + .8, front.z), out, 3);
+      if (SM.t <= 0) { SM.dur = 1.5; SM.lo = .3; SM.t = SM.dur; } // his fall plays out slowly
+    } else dir.copy(out).negate();
+  }
+  if (!RAP.mod) { if (over) b.fall = { vy: 1.5, out: dir.clone() }; return; } // no physics engine: the usual fall (and a plain drop off the gallery)
+  b.deathT = 1; b.inner.rotation.set(0, 0, 0); b.inner.position.set(0, 0, 0);
+  const o = new THREE.Object3D(); o.position.set(b.pos.x, b.pos.y + .95, b.pos.z); o.rotation.set(0, b.yaw, 0); o.updateMatrix();
+  const v = over ? dir.clone().multiplyScalar(2).add(V(0, 2.2, 0)) : dir.clone().multiplyScalar(b.post ? 1.2 : rand(1.6, 3.2)).add(V(0, b.post ? .4 : rand(.5, 1.5), 0));
+  const k = over ? 3.2 : rand(2.4, 4), w = V(dir.z * k, gauss() * .6, -dir.x * k);
+  const d = brkDyn(o, .23, .9, .15, 70, v, w, { rd: b, bounce: .05 });
+  b.rdD = d;
+}
+function hosUnrag(b) {
+  b.fall = null;
+  for (let k = BRK.dyn.length - 1; k >= 0; k--) if (BRK.dyn[k].rd === b) { const d = BRK.dyn[k]; if (d.body && RAP.world) try { RAP.world.removeRigidBody(d.body); } catch { } BRK.dyn.splice(k, 1); }
+  b.rdD = null; b.root.rotation.set(0, 0, 0);
+}
+// without a physics engine, a gunman shot off the gallery still drops to the floor
+function hosFallTick(b, dt) {
+  const f = b.fall; f.vy -= 18 * dt; b.pos.x += f.out.x * 1.6 * dt; b.pos.z += f.out.z * 1.6 * dt; b.pos.y += f.vy * dt;
+  if (b.pos.y <= 0) { b.pos.y = 0; b.fall = null; SFX.thud(b.pos.clone()); burst(b.pos.clone().setY(.05), 6, 'dust', V(0, 1, 0), 1.5); brkSmashNear(b.pos, 1, 8); }
+  b.root.position.copy(b.pos);
+}
+// a stage's spot for a gunman up on a gallery: g gives the gallery's floor height, its inner edge on the sides (x = ±ex, from z0 to z1)
+// and the edge of the stretch over the door (z = rz, out to x = ±rx). Defaults: রথ's galleries
+const HOS_GAL_CHURCH = { y: 4.7, ex: 5.5, z0: -23.4, z1: 2.1, rz: 2.6, rx: 5 }, HOS_GAL_MOSQUE = { y: 4.0, ex: 9.85, z0: -23.4, z1: -.4, rz: .25, rx: 9.2 };
+function hosGal(x, z, wid, g = HOS_GAL_CHURCH) {
+  const sx = Math.sign(x) || 1;
+  return [x, z, null, wid, z > g.rz - .2 ? { y: g.y, box: [-g.rx, g.rz + .3, g.rx, g.rz + .8], yaw: Math.PI, ax: [1, 0], out: [0, -1], edge: g.rz }
+    : { y: g.y, box: [sx > 0 ? g.ex + .35 : -g.ex - 1.1, g.z0, sx > 0 ? g.ex + 1.1 : -g.ex - .35, g.z1], yaw: -sx * Math.PI / 2, ax: [0, 1], out: [-sx, 0], edge: sx * g.ex }];
+}
+// a gunman posted up on a gallery: he holds his stretch of it, steps along it and shoots down into the hall
+function hosPostTick(b, dt) {
+  const po = b.post, live = G.phase === 'live' && G.mode === 'play';
+  let want = b.yaw, sp = 0;
+  if (live) {
+    b.percT -= dt; if (b.percT <= 0) { b.percT = .12; b.perceive(); }
+    if (b.reloadT > 0) { b.reloadT -= dt; if (b.reloadT <= 0) b.mag = b.wep.mag; }
+    const t = b.target, w = b.wep;
+    if (t && t.alive) {
+      want = Math.atan2(t.pos.x - b.pos.x, t.pos.z - b.pos.z); b.reactT -= dt; b.trackT += dt;
+      b.strafeT -= dt; if (b.strafeT <= 0) { b.strafeT = rand(.7, 1.6); b.strafe = [-1, 0, 0, 1][irand(0, 3)]; }
+      if (b.strafe) sp = 1.9 * b.strafe;
+      if (b.reloadT <= 0 && b.reactT <= 0 && Math.abs(angDiff(b.yaw, want)) < .2) {
+        b.fireCD -= dt;
+        if (b.fireCD <= 0) {
+          if (b.mag <= 0) { b.reloadT = w.reload; SFX.reload(w.slot === 'secondary' ? 'pistol' : 'rifle', w.reload, b.pos.clone().setY(b.pos.y + 1.2)); }
+          else {
+            b.shoot(); b.mag--; if (w.pump) SFX.pump(.35);
+            if (--b.burstN <= 0) { b.burstN = irand(...w.bot.burst); b.fireCD = Math.max(w.bot.rate, rand(.3, .7) * DIFF[diff].pause); } else b.fireCD = w.bot.rate;
+          }
+        }
+      }
+    } else {
+      if (t) b.target = null;
+      want = b.lastKnown && G.time - b.lastSeen < 7 ? Math.atan2(b.lastKnown.x - b.pos.x, b.lastKnown.z - b.pos.z) : po.yaw;
+      if (b.mag < w.mag * .4 && b.reloadT <= 0) b.reloadT = w.reload;
+    }
+  }
+  if (sp) {
+    const [x0, z0, x1, z1] = po.box, nx = b.pos.x + po.ax[0] * sp * dt, nz = b.pos.z + po.ax[1] * sp * dt;
+    if (nx < x0 || nx > x1 || nz < z0 || nz > z1) b.strafe = -b.strafe; else { b.pos.x = nx; b.pos.z = nz; }
+  }
+  po.dist = Math.abs(po.out[0] ? b.pos.x - po.edge : b.pos.z - po.edge);
+  b.yaw += clamp(angDiff(b.yaw, want), -9 * dt, 9 * dt);
+  b.runW += ((sp ? .55 : 0) - b.runW) * Math.min(1, dt * 8);
+  b.idle.setEffectiveWeight(1 - b.runW); b.run.setEffectiveWeight(b.runW); b.run.timeScale = .7; b.mixer.update(dt);
+  b.root.position.copy(b.pos); b.root.rotation.y = b.yaw;
+}
+// a stretch of gallery railing: newels, rails and turned balusters; low cover that splinters, then breaks apart
+function hosRail(M, x, z, L, ry, y0) {
+  const g = new THREE.Group(), H2 = .425;
+  g.add(Mesh(boxGeo(L, .09, .14), M.woodDark, 0, H2 - .045, 0));
+  g.add(Mesh(boxGeo(L, .07, .1), M.woodDark, 0, -H2 + .1, 0));
+  const n = Math.max(3, Math.round(L / .34));
+  for (let i = 0; i < n; i++) g.add(Mesh(new THREE.CylinderGeometry(.03, .04, .66, 7), M.woodLight || M.wood, -L / 2 + (i + .5) * L / n, -.02, 0));
+  g.add(Mesh(boxGeo(.1, .85, .1), M.woodDark, -L / 2 + .05, 0, 0));
+  return brkProp(g, { x, y: y0 + H2, z, ry, kind: 'rail', hp: 5, mass: 14, size: [L, .85, .14], keep: true, m: 'crate', mat: M.wood, name: 'রেলিং' });
+}
+// an organ pipe standing on its case: rings with sparks and topples when shot
+function hosPipe(M, x, z, h, y0) {
+  const g = new THREE.Group();
+  g.add(Mesh(new THREE.CylinderGeometry(.065, .065, h, 12), M.brass, 0, 0, 0));
+  g.add(Mesh(new THREE.BoxGeometry(.09, .05, .02), M.blackP, 0, -h / 2 + .22, .06));
+  return brkProp(g, { x, y: y0 + h / 2, z, kind: 'pipe', hp: 1, mass: 3, size: [.14, h, .14], metal: true, m: 'c-fit', name: 'অর্গানের পাইপ' });
 }
 
 /* ---- materials for both maps ---- */
@@ -384,21 +577,21 @@ function hosSconce(M, x, y, z, ry) {
   return brkProp(g, { x, y, z, ry, kind: 'sconce', hp: .6, mass: .6, size: [.22, .3, .3], frag: { n: 7, mats: [M.crystal, b], s: .07 }, glass: true, bulbs: b, m: 'c-fit' });
 }
 // a plastic chair (knocked about, never broken)
-function hosChair(M, x, z, ry, k = 0) {
+function hosChair(M, x, z, ry, k = 0, y0 = 0) {
   const g = new THREE.Group(), c = M.chairs[k % M.chairs.length];
   g.add(Mesh(boxGeo(.44, .04, .42), c, 0, -.02, 0)); g.add(Mesh(boxGeo(.44, .42, .04), c, 0, .2, -.2, -.12));
   for (const [lx, lz] of [[-.19, -.18], [.19, -.18], [-.19, .18], [.19, .18]]) g.add(Mesh(new THREE.CylinderGeometry(.018, .022, .44, 6), c, lx, -.25, lz));
-  return brkProp(g, { x, y: .46, z, ry, kind: 'chair', hp: 1, mass: 2.5, size: [.46, .9, .46], m: 'crate' });
+  return brkProp(g, { x, y: y0 + .46, z, ry, kind: 'chair', hp: 1, mass: 2.5, size: [.46, .9, .46], m: 'crate' });
 }
 // a standing fan on a pole
-function hosStandFan(M, x, z, ry) {
+function hosStandFan(M, x, z, ry, y0 = 0) {
   const g = new THREE.Group(), bl = new THREE.Group();
   g.add(Mesh(new THREE.CylinderGeometry(.2, .24, .05, 14), M.blackP, 0, -.66, 0)); g.add(Mesh(new THREE.CylinderGeometry(.025, .025, 1.1, 8), M.steel, 0, -.1, 0));
   g.add(Mesh(new THREE.CylinderGeometry(.08, .08, .16, 10), M.blackP, 0, .5, -.02, Math.PI / 2));
   g.add(Mesh(new THREE.TorusGeometry(.26, .008, 4, 24), M.steel, 0, .5, .08));
   for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; bl.add(Mesh(boxGeo(.2, .1, .01), M.blue, Math.cos(a) * .13, Math.sin(a) * .13, 0, 0, 0, a)); }
   bl.position.set(0, .5, .07); bl.rotation.x = Math.PI / 2; g.add(bl);
-  return brkProp(g, { x, y: .68, z, ry, kind: 'standfan', hp: 1.2, mass: 4, size: [.5, 1.36, .4], spin: 22, blades: bl, metal: true, m: 'c-fit' });
+  return brkProp(g, { x, y: y0 + .68, z, ry, kind: 'standfan', hp: 1.2, mass: 4, size: [.5, 1.36, .4], spin: 22, blades: bl, metal: true, m: 'c-fit' });
 }
 // a hymn-number board on the wall (church)
 function hosHymnBoard(M, x, y, z, ry) {
@@ -532,11 +725,15 @@ function hosFade(fn) {
   setTimeout(() => { if (HOS.on) fn(); HOS.busy = false; MIS.ui.fade.style.opacity = 0; }, 480);
 }
 function hosZone(x0, z0, x1, z1) { const l = []; for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z += 1.5) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x += 1.5) if (freeAt(x, z)) l.push([x, z]); return l.length ? l : null; }
-function hosHideAll() { for (const b of bots) { b.benched = true; b.alive = false; b.caught = false; b.root.visible = false; if (b.flash) b.flash.visible = false; } }
+function hosHideAll() { for (const b of bots) { hosUnrag(b); b.post = null; b.wasAlive = false; b.benched = true; b.alive = false; b.caught = false; b.root.visible = false; if (b.flash) b.flash.visible = false; } }
 function hosSpawn(b, s, team) {
-  const [x, z, rect, wid] = s, [i, j] = nearestFree(x, z), cx = i - OFF + .5, cz = j - OFF + .5;
-  b.benched = false; b.reset(cx, cz, Math.atan2(P.pos.x - cx, P.pos.z - cz), wid || pickR(Math.random, ['carbine', 'kestrel', 'smg', 'shotgun', 'carbine', 'smg']));
+  const [x, z, rect, wid, post] = s; hosUnrag(b);
+  let cx = x, cz = z; if (!post) { const [i, j] = nearestFree(x, z); cx = i - OFF + .5; cz = j - OFF + .5; }
+  b.benched = false; b.reset(cx, cz, post ? post.yaw : Math.atan2(P.pos.x - cx, P.pos.z - cz), wid || pickR(Math.random, ['carbine', 'kestrel', 'smg', 'shotgun', 'carbine', 'smg']));
+  b.post = post ? Object.assign({}, post) : null; b.wasAlive = true; b.hitBy = null;
+  if (post) { b.pos.y = post.y; b.root.position.copy(b.pos); }
   b.home = [cx, cz]; b.route = []; b.zone = rect ? hosZone(...rect) : null; b.roam = null; b.counted = false; b.downT = 0; b.alertT = -9; b.errK = team ? 1.7 : 1.2; b.dmgK = team ? .5 : .6; // the gang shoots wide here: it is a film shoot-out, you against five
+  if (post) { b.errK = 2.4; b.dmgK = .36; } // from up on a gallery they shoot down, wider still
   b.root.visible = true; return b;
 }
 function hosPlayer(x, z, yaw, keep) {
@@ -692,6 +889,7 @@ function hosTick(dt) {
   if (!HOS.on || G.mode !== 'play' || !MIS.ui) return;
   const u = MIS.ui, H = hosL(); if (!H) return;
   const st = H.stages[HOS.i];
+  for (const b of bots) { if (b.wasAlive && !b.alive && !b.benched && b.root.visible) hosRagdoll(b); b.wasAlive = b.alive; if (b.fall) hosFallTick(b, dt); }
   HOS.t += dt; HOS.hintT -= dt;
   if (HOS.lineT > 0) { HOS.lineT -= dt; if (HOS.lineT <= 0) u.sub.style.opacity = 0; }
   else if (HOS.lines.length) { const [w, s, d] = HOS.lines.shift(); u.who.textContent = w; u.say.textContent = s; u.sub.style.opacity = 1; HOS.lineT = d; SFX.beep(w === 'কন্ট্রোল রুম' ? 1180 : 520, 1); }
@@ -743,4 +941,4 @@ function hosTick(dt) {
   if (st.tick) st.tick(dt);
 }
 
-export { BRK, DIVE, HOS, HOS_BOSS, HOS_GANG, RAP, brkClear, brkHitDecal, brkReset, hosAC, hosAim, hosBreach, hosCandleStand, hosChair, hosChandelier, hosCheck, hosCivTick, hosClock, hosDive, hosDoveRM, hosDovesReset, hosEnter, hosFan, hosHallDoves, hosHurt, hosHymnBoard, hosJug, hosMats, hosPew, hosSconce, hosShoeRack, hosSpeaker, hosStandFan, hosStart, hosTick, hosTube, hosVase, hosYardDoves };
+export { BRK, DIVE, HOS, HOS_BOSS, HOS_GAL_MOSQUE, HOS_GANG, RAP, brkClear, brkHitDecal, brkReset, hosAC, hosAim, hosBreach, hosCandleStand, hosChair, hosChandelier, hosCheck, hosChips, hosCivTick, hosClock, hosDive, hosDoveRM, hosDovesReset, hosEnter, hosFan, hosGal, hosHallDoves, hosHurt, hosHymnBoard, hosJug, hosMats, hosPew, hosPipe, hosPostTick, hosRail, hosSconce, hosShoeRack, hosSpeaker, hosStandFan, hosStart, hosTick, hosTube, hosVase, hosYardDoves };

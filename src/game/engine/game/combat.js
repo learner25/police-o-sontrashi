@@ -41,6 +41,7 @@ function hearShot(src) {
 }
 function damage(v, dmg, src, part, wname, absorb = .45) {
   if (!v.alive) return;
+  v.hitBy = src; // who hit last (the hostage maps throw a body away from him)
   if (v.isCiv) return hurtCiv(v, dmg, src, part);
   if (src.isPlayer) { TUT.f.hit = true; }
   if (v.armor > 0 && part !== 'legs') { const ab = dmg * absorb; v.armor = Math.max(0, v.armor - ab * .8); dmg -= ab; }

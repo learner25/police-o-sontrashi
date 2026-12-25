@@ -6,7 +6,7 @@ import { boxGeo } from '../world/textures.js';
 import { LAIM, ROAM, ROUTES0, levelId } from '../levels/builder.js';
 import { stdc } from '../world/dhakaTextures.js';
 import { MIS, TRAIN_ID, misFlightRoll } from '../levels/train/mission.js';
-import { HOS_BOSS, HOS_GANG } from '../levels/hostage/kit.js';
+import { HOS_BOSS, HOS_GANG, hosPostTick } from '../levels/hostage/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { los } from '../physics/rays.js';
 import { findPath, freeAt } from '../ai/navgrid.js';
@@ -69,8 +69,8 @@ class Bot {
     this.root = new THREE.Group(); this.inner = new THREE.Group(); this.root.add(this.inner); this.inner.add(this.model); scene.add(this.root);
     this.pos = V(); this.headY = kind === 'man' ? 1.57 : 1.52;
   }
-  chest() { return V(this.pos.x, 1.25, this.pos.z); }
-  head() { return V(this.pos.x + Math.sin(this.yaw) * .05, this.headY, this.pos.z + Math.cos(this.yaw) * .05); }
+  chest() { return V(this.pos.x, this.pos.y + 1.25, this.pos.z); }
+  head() { return V(this.pos.x + Math.sin(this.yaw) * .05, this.pos.y + this.headY, this.pos.z + Math.cos(this.yaw) * .05); }
   topY() { return 1.42; }
   reset(x, z, yaw, wid = 'carbine') {
     Object.assign(this, { yaw, hp: 100, armor: 100, alive: true, path: [], pathI: 0, routeI: 0, target: null, lastKnown: null, lastSeen: -9, alertT: -9, mag: 30, reloadT: 0, fireCD: 0,
@@ -84,7 +84,7 @@ class Bot {
   }
   goTo(x, z) { this.path = findPath(this.pos.x, this.pos.z, x, z); this.pathI = 0; }
   perceive() {
-    const eye = V(this.pos.x, this.headY - .05, this.pos.z); let best = null, bd = 1e9;
+    const eye = V(this.pos.x, this.pos.y + this.headY - .05, this.pos.z); let best = null, bd = 1e9;
     for (const a of actors) {
       if (!a.alive || a.team === this.team) continue;
       const c = a.chest(), dx = c.x - eye.x, dz = c.z - eye.z, d = Math.hypot(dx, dz);
@@ -101,7 +101,7 @@ class Bot {
     } else this.target = null;
   }
   shoot() {
-    const t = this.target, w = this.wep, B = w.bot, eye = V(this.pos.x, this.headY - .05, this.pos.z);
+    const t = this.target, w = this.wep, B = w.bot, eye = V(this.pos.x, this.pos.y + this.headY - .05, this.pos.z);
     const aimAt = (LAIM && LAIM(this, t, eye)) || (Math.random() < (w.bolt ? .22 : w.scope ? .16 : .12) ? t.head() : t.chest());
     const base = aimAt.sub(eye).normalize();
     const err = DIFF[diff].err * B.err * (this.trackT < .6 ? 1.7 : 1) * (this.strafe ? 1.25 : 1) * (this.errK || 1);
@@ -164,6 +164,7 @@ class Bot {
       this.idle.setEffectiveWeight(1); this.run.setEffectiveWeight(0); this.mixer.update(dt);
       this.root.position.copy(this.pos); this.root.rotation.y = this.yaw; return;
     }
+    if (this.post) return hosPostTick(this, dt); // a gunman posted up on a gallery (রথ)
     const live = G.phase === 'live' && G.mode === 'play';
     let mx = 0, mz = 0, speed = 0, want = this.yaw;
     if (live) {
@@ -219,7 +220,7 @@ class Bot {
       this.stuckT += dt;
       if (this.stuckT > 1.5) { if (this.pos.distanceTo(this.lastPos) < .4) this.goalKey = ''; this.lastPos.copy(this.pos); this.stuckT = 0; }
     }
-    for (const o of actors) if (o !== this && o.alive && !o.isPlayer) {
+    for (const o of actors) if (o !== this && o.alive && !o.isPlayer && Math.abs((o.pos.y || 0) - this.pos.y) < 1) {
       const dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z, d = Math.hypot(dx, dz);
       if (d < .6 && d > 1e-3) { const px = this.pos.x + dx / d * (.6 - d) * .5, pz = this.pos.z + dz / d * (.6 - d) * .5; if (freeAt(px, pz)) { this.pos.x = px; this.pos.z = pz; } }
     }
@@ -247,8 +248,8 @@ const BAKER = new Bot(1, 'মটকু বাকের', 'man', 0);
   m.scale.set(1.3, 1.06, 1.34); B.headY = 1.66; B.boss = true;
   bots.push(B);
 }
-// the hostage maps (১২ রথ, ১৩ চেতনা): two more of the gang, and the two hostage-takers; benched everywhere else
-for (const [nm, lane] of [['গাট্টু', 0], ['লালু', 2]]) { const b = new Bot(1, nm, 'man', lane); b.hosOnly = true; bots.push(b); HOS_GANG.push(b); }
+// the hostage maps (১২ রথ, ১৩ চেতনা): five more of the gang, and the two hostage-takers; benched everywhere else
+for (const [nm, lane] of [['গাট্টু', 0], ['লালু', 2], ['বল্টু', 1], ['পটলা', 0], ['ছক্কু', 2]]) { const b = new Bot(1, nm, 'man', lane); b.hosOnly = true; bots.push(b); HOS_GANG.push(b); }
 {
   const mk = (key, nm, shirt, cap) => {
     const B = new Bot(1, nm, 'man', 1), m = B.model, top = stdc(shirt, { roughness: .85 });
@@ -276,4 +277,4 @@ function __set_diff(v) { return (diff = v); } // lets other modules assign this 
 function __set_sens(v) { return (sens = v); } // lets other modules assign this module's sens
 function __set_scP(v) { return (scP = v); } // lets other modules assign this module's scP
 function __set_scY(v) { return (scY = v); } // lets other modules assign this module's scY
-export { BAKER, G, P, W, __set_diff, __set_scP, __set_scY, __set_sens, actors, applyRoster, bots, curId, diff, inPlay, kcam, kit, save, scP, scY, sens, setOptic, toast, toggleOptic };
+export { BAKER, DIFF, G, P, W, __set_diff, __set_scP, __set_scY, __set_sens, actors, applyRoster, bots, curId, diff, inPlay, kcam, kit, save, scP, scY, sens, setOptic, toast, toggleOptic };
