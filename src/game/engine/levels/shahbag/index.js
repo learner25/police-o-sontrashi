@@ -16,10 +16,10 @@ import { addCloth } from '../../physics/cloth.js';
    park railing and the museum's pink stone behind. A stage in the middle; the police have closed every road mouth and the crowd
    presses up behind the barriers. The fight happens among the protesters ---- */
 const shahbagLevel = {
-  name: 'শাহবাগ চত্বর', sky: ['#aeb9c3', '#e2e0d8'], fog: [0xd2d3cf, 30, 150], sun: [0xfff3e0, 2.0], hemi: [0xdfe4e8, 0x6b6656, 1.65],
+  name: 'হাদি চত্বর, শাহবাগ', sky: ['#aeb9c3', '#e2e0d8'], fog: [0xd2d3cf, 30, 150], sun: [0xfff3e0, 2.0], hemi: [0xdfe4e8, 0x6b6656, 1.65],
   sunPos: [-22, 62, 30], sunDisc: 0xf4f1ea, // a grey, hazy sky, as in the photos
-  endWin: 'পুলিশের জয়! শাহবাগ চত্বর সন্ত্রাসীমুক্ত', endLose: 'সন্ত্রাসীরা শাহবাগ চত্বরে তাণ্ডব চালিয়েছে',
-  tip: 'শাহবাগ চত্বরে অবস্থান কর্মসূচি · বিক্ষোভকারীদের মাঝে লড়াই, নিরীহ মানুষের গায়ে গুলি নয়',
+  endWin: 'পুলিশের জয়! হাদি চত্বর সন্ত্রাসীমুক্ত', endLose: 'সন্ত্রাসীরা হাদি চত্বরে তাণ্ডব চালিয়েছে',
+  tip: 'হাদি চত্বর, শাহবাগ · অবস্থান কর্মসূচি · বিক্ষোভকারীদের মাঝে লড়াই, নিরীহ মানুষের গায়ে গুলি নয়',
   civNames: ['বিক্ষোভকারী', 'ছাত্র', 'ছাত্রী', 'বিক্ষোভকারী', 'শ্রমিক', 'সাংবাদিক', 'শিক্ষক', 'বিক্ষোভকারী', 'চা-ওয়ালা', 'ফুল বিক্রেতা', 'ছাত্র', 'বিক্ষোভকারী'],
   protest: true,
   // where the protesters in the square stand when nobody is shooting (they come back here after they run)
@@ -210,6 +210,22 @@ const shahbagLevel = {
         put(new THREE.TorusGeometry(.38, .05, 8, 24), S.bronze, x, 4.45, 0, 0, Math.PI / 2, 0);
       }
     }
+    // ---- হাদি চত্বর (Hadi Chattar, Saimon's name for the square): the junction is paved as a round plaza with a black and white kerb ring,
+    //      a name arch over the avenue on each side and two name pillars on the plaza (place-name signs only: no portraits, no party material) ----
+    put(new THREE.CircleGeometry(7.6, 48), G.paver, 0, .013, 0, -Math.PI / 2);
+    put(new THREE.RingGeometry(7.6, 7.85, 48), S.kerbRing, 0, .016, 0, -Math.PI / 2);
+    put(new THREE.RingGeometry(3.9, 4.05, 40), S.kerbRing, 0, .016, 0, -Math.PI / 2);
+    for (const s of [1, -1]) {
+      // the arch: two steel posts on the road edges, a green board with the square's name, readable from both sides
+      for (const x of [-6.9, 9.7]) { put(new THREE.CylinderGeometry(.16, .2, 6.6, 10), G.steel, x * s, 3.3, 10.4 * s); solid(x * s, 10.4 * s, .4, .4, 6.6, 0, 'c-pole'); }
+      put(boxGeo(17, .25, .3), G.steel, 1.4 * s, 6.65, 10.4 * s);
+      put(new THREE.BoxGeometry(11, 1.4, .18), S.signs.hadiArch, 1.4 * s, 5.75, 10.4 * s, 0, s > 0 ? Math.PI : 0, 0);
+      // a name pillar on the plaza: a white column, the name on two faces near the top, a lamp on it
+      const px = 5.4 * s, pz = 5.4 * s;
+      box(px, pz, .9, .9, 4.2, S.marble, 0, 'wall'); put(boxGeo(1.3, .3, 1.3), S.marble, px, .15, pz); put(boxGeo(1.1, .2, 1.1), S.bronze, px, 4.3, pz);
+      for (const [ox, oz, ry] of [[0, .46, 0], [0, -.46, Math.PI], [.46, 0, Math.PI / 2], [-.46, 0, -Math.PI / 2]]) put(new THREE.PlaneGeometry(.86, .5), S.signs.hadiSmall, px + ox, 3.6, pz + oz, 0, ry, 0);
+      put(new THREE.SphereGeometry(.22, 12, 8), G.light, px, 4.62, pz);
+    }
     // ---- the stage in the middle of the junction: a platform with speaker stacks, a banner overhead, the speakers on it ----
     box(0, 0, 7.2, 3.2, 1.2, S.stageTop, 0, 'wall');
     for (const s of [1, -1]) {
@@ -217,7 +233,7 @@ const shahbagLevel = {
       box(4.25 * s, 0, 1.0, 1.0, 2.5, S.black, 0, 'c-tin');
       for (const y of [.6, 1.4, 2.1]) put(new THREE.CircleGeometry(.3, 14), S.grille, 4.25 * s, y, .51, 0, 0, 0), put(new THREE.CircleGeometry(.3, 14), S.grille, 4.25 * s, y, -.51, 0, Math.PI, 0);
       put(new THREE.CylinderGeometry(.06, .06, 5.6, 8), S.bamboo, 3.5 * s, 2.8, 0); solid(3.5 * s, 0, .12, .12, 5.6, 0, 'c-pole');
-      put(new THREE.PlaneGeometry(7, 1.05), S.stageBan, 0, 4.7, .03 * s, 0, s > 0 ? 0 : Math.PI, 0);
+      put(new THREE.PlaneGeometry(7, 1.05), S.stageBanHadi, 0, 4.7, .03 * s, 0, s > 0 ? 0 : Math.PI, 0);
     }
     put(boxGeo(7.6, .06, 3.6), S.canopy[2], 0, 5.3, 0);
     for (const [x, z, ry, mega] of [[0, .3, 0, true], [-1.6, -.4, Math.PI, false], [1.4, .5, .2, false], [-2.6, .4, -.3, false], [2.6, -.5, Math.PI + .3, false]]) protAdd(x, z, ry, { y: 1.2, pose: mega ? 'idle' : 'fist', mega });

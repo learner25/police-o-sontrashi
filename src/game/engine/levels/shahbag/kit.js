@@ -73,6 +73,8 @@ function shahbagMats() {
     banners: [['আমাদের দাবি মানতে হবে', '#f4f1e8', '#b3120c'], ['ন্যায়বিচার চাই · নিরাপদ জীবন চাই', '#c62828', '#ffffff'], ['শিক্ষার্থীদের অবস্থান কর্মসূচি', '#ffffff', '#0d3b8a'],
       ['দ্রব্যমূল্য কমাও · কর্মসংস্থান দাও', '#ffd84a', '#111111'], ['রাজপথ ছাড়ব না', '#1b5e20', '#ffffff'], ['মানুষের নিরাপত্তা চাই', '#f4f1e8', '#111111']].map(([t, b, f]) => ds(bannerTex(t, b, f), { roughness: .95 })),
     stageBan: ds(bannerTex('শাহবাগ চত্বর · গণ অবস্থান', '#b71c1c', '#ffffff', 1024, 160), { roughness: .9 }),
+    stageBanHadi: ds(bannerTex('হাদি চত্বর · গণ অবস্থান', '#b71c1c', '#ffffff', 1024, 160), { roughness: .9 }),
+    kerbRing: std(ctex(512, 512, (g, W, H) => { for (let k = 0; k < 96; k++) { g.fillStyle = k % 2 ? '#151515' : '#efefe8'; g.beginPath(); g.moveTo(W / 2, H / 2); g.arc(W / 2, H / 2, W, k / 96 * Math.PI * 2, (k + 1) / 96 * Math.PI * 2); g.fill(); } })), // painted kerb blocks round the plaza
     flag: ds(flagTex(), { roughness: .95 }),
     stick: stdc(0x8a6a44, { roughness: .9 }), bamboo: std(bambooTex()),
     black: stdc(0x161718, { roughness: .6 }), grille: stdc(0x2b2d2f, { roughness: .9 }),
@@ -83,7 +85,9 @@ function shahbagMats() {
     hospital: std(facadeTex(40, 8, 86)), museum: std(plasterTex(14, 46, 46)), mColumn: stdc(0xc9a27c, { roughness: .8 }),
     signs: { hosp: glowSign('হাসপাতাল · জরুরি বিভাগ', '#ffffff', '#c62828', 1024, 160, 84, .35), museum: glowSign('জাতীয় জাদুঘর', '#5a2a18', '#f3d9a8', 1024, 160, 90, .25),
       park1: glowSign('রমনা পার্ক', '#1d5b3a', '#ffffff', 512, 128, 64, .2), park2: glowSign('সোহরাওয়ার্দী উদ্যান', '#1d5b3a', '#ffffff', 1024, 160, 80, .2),
-      chattar: (() => { const g = glowSign('শাহবাগ চত্বর', '#1d6b3f', '#ffffff', 512, 128, 66, .3); g.side = THREE.FrontSide; return g; })(), metro: glowSign('শাহবাগ  ·  SHAHBAGH', '#0b4ea2', '#ffffff', 1024, 160, 76, .6) },
+      chattar: (() => { const g = glowSign('হাদি চত্বর · শাহবাগ', '#1d6b3f', '#ffffff', 512, 128, 60, .3); g.side = THREE.FrontSide; return g; })(),
+      hadiArch: (() => { const g = glowSign('হাদি চত্বর', '#0d4f2e', '#ffffff', 1024, 130, 96, .5); g.side = THREE.FrontSide; return g; })(), // the square's name on its arches
+      hadiSmall: glowSign('হাদি চত্বর', '#0d4f2e', '#ffffff', 512, 300, 110, .4), metro: glowSign('শাহবাগ  ·  SHAHBAGH', '#0b4ea2', '#ffffff', 1024, 160, 76, .6) },
     stalls: [['শাহবাগ পুষ্প বিতান', '#1d5b3a', '#ffe14d'], ['ফুলের মেলা', '#c2185b', '#ffffff'], ['বকুল ফ্লাওয়ার শপ', '#ffffff', '#b71c1c'], ['গোলাপ বাগান', '#4a148c', '#ffeb3b'],
       ['গরম চা', '#e65100', '#ffffff'], ['ঝালমুড়ি · চানাচুর', '#fbc02d', '#b71c1c'], ['পানি · বিস্কুট', '#0d47a1', '#ffffff'], ['ফুচকা · চটপটি', '#2e7d32', '#ffffff']].map(([t, b, f]) => new THREE.MeshStandardMaterial({ map: signTex(t, b, f), roughness: .6 })),
     station: stdc(0xe9e7e1, { roughness: .6 }), stationDark: stdc(0x2c3a44, { roughness: .2, metalness: .6 }), stationRed: stdc(0xb3202c, { roughness: .5 }),
