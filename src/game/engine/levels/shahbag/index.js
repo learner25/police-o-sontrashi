@@ -249,18 +249,29 @@ const shahbagLevel = {
       for (const [x, z] of [[-38.5, -5.5], [-39.5, -1.5], [-38.2, 5.2], [-42, 2.6], [-44, -4]]) flagPole(x * s, z * s, rand(4.2, 5.4), false);
     }
 
-    // ---- the stage in the middle of the junction: a platform with speaker stacks, a banner overhead, the speakers on it ----
-    box(0, 0, 7.2, 3.2, 1.2, S.stageTop, 0, 'wall');
+    // ---- the landmark of হাদি চত্বর (Saimon asked for one in place of the tower in his photo; this is the game's own design, not a copy):
+    //      a stepped round marble base, three tall white blades leaning in to meet at the top, a red sun held between them, green bands
+    //      at their feet; the protest leaders stand on the steps with a megaphone, speaker stacks either side ----
+    put(new THREE.CylinderGeometry(2.6, 2.7, .3, 40), S.marble, 0, .15, 0); put(new THREE.CylinderGeometry(2.0, 2.1, .3, 40), S.marble, 0, .45, 0);
+    solid(0, 0, 3.6, 3.6, .6, 0, 'wall').mat = S.marble; solid(0, 0, 1.7, 1.7, 10.5, 0, 'wall').mat = S.marble;
+    for (let k = 0; k < 3; k++) {
+      const a = k / 3 * Math.PI * 2 + Math.PI / 6, r0 = 1.15, bx = Math.cos(a) * r0, bz = Math.sin(a) * r0;
+      const blade = new THREE.Group(); blade.position.set(bx, .6, bz); blade.rotation.set(0, -a + Math.PI / 2, 0);
+      const lean = new THREE.Group(); lean.rotation.x = -.105; blade.add(lean);
+      lean.add(Mesh(boxGeo(.95, 9.8, .22), S.marble, 0, 4.9, 0), Mesh(boxGeo(.97, .9, .24), G.green, 0, .45, 0), Mesh(boxGeo(.97, .12, .24), S.bronze, 0, 9.85, 0));
+      blade.updateMatrixWorld(true);
+      blade.traverse(o => { if (o.isMesh) { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); put(g, o.material, 0, 0, 0); } });
+    }
+    put(new THREE.SphereGeometry(.62, 24, 16), G.red, 0, 6.9, 0);
+    put(new THREE.TorusGeometry(.78, .05, 8, 32), S.bronze, 0, 6.9, 0, Math.PI / 2, 0, 0);
+    for (const f of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) put(new THREE.PlaneGeometry(1.2, .34), S.signs.hadiSmall, Math.sin(f) * 2.02, .45, Math.cos(f) * 2.02, 0, f, 0);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; put(new THREE.SphereGeometry(.09, 8, 6), G.light, Math.cos(a) * 2.55, .34, Math.sin(a) * 2.55); }
     for (const s of [1, -1]) {
-      put(new THREE.PlaneGeometry(7.2, 1.15), S.stageCloth, 0, .6, 1.62 * s, 0, s > 0 ? 0 : Math.PI, 0);
       box(4.25 * s, 0, 1.0, 1.0, 2.5, S.black, 0, 'c-tin');
       for (const y of [.6, 1.4, 2.1]) put(new THREE.CircleGeometry(.3, 14), S.grille, 4.25 * s, y, .51, 0, 0, 0), put(new THREE.CircleGeometry(.3, 14), S.grille, 4.25 * s, y, -.51, 0, Math.PI, 0);
-      put(new THREE.CylinderGeometry(.06, .06, 5.6, 8), S.bamboo, 3.5 * s, 2.8, 0); solid(3.5 * s, 0, .12, .12, 5.6, 0, 'c-pole');
-      put(new THREE.PlaneGeometry(7, 1.05), S.stageBanHadi, 0, 4.7, .03 * s, 0, s > 0 ? 0 : Math.PI, 0);
     }
-    put(boxGeo(7.6, .06, 3.6), S.canopy[2], 0, 5.3, 0);
-    for (const [x, z, ry, mega] of [[0, .3, 0, true], [-1.6, -.4, Math.PI, false], [1.4, .5, .2, false], [-2.6, .4, -.3, false], [2.6, -.5, Math.PI + .3, false]]) protAdd(x, z, ry, { y: 1.2, pose: mega ? 'idle' : 'fist', mega });
-    flagPole(-3.2, -1.2, 3.4, false);
+    for (const [x, z, ry, mega] of [[0, 2.15, 0, true], [-1.5, 1.55, -.6, false], [1.5, 1.55, .6, false], [0, -2.15, Math.PI, false], [-1.6, -1.45, Math.PI + .7, false]]) protAdd(x, z, ry, { y: .6, pose: mega ? 'idle' : 'fist', mega });
+    flagPole(-2.6, -2.4, 3.6, false); flagPole(2.6, 2.4, 3.6, false);
 
     // ---- the junction's name sign, and the city round about ----
     for (const s of [1, -1]) { put(new THREE.BoxGeometry(3.2, .8, .05), S.signs.chattar, 11.6 * s, 3.4, 9.1 * s); // a thin board: the name reads right from both sides
