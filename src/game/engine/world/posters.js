@@ -181,7 +181,7 @@ function cellGeo(k, w, h, land) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * cw) / S, 1 - (y + (1 - uv.getY(i)) * ch) / S);
   return g;
 }
-const PST = { train: { dens: 0, paint: 0, seed: 1 }, bomb: { dens: 0, paint: 0, seed: 1 }, tutorial: { dens: .12, paint: .2, seed: 3 }, yard: { dens: .35, paint: .3, seed: 5 }, slum: { dens: 1, paint: .45, seed: 9 }, street: { dens: 1.2, paint: .4, seed: 13 }, station: { dens: .9, paint: .35, seed: 17 }, roof: { dens: .5, paint: .4, seed: 21 }, depot: { dens: .4, paint: .3, seed: 25 }, gulshan: { dens: .25, paint: .15, seed: 29 } };
+const PST = { train: { dens: 0, paint: 0, seed: 1 }, bomb: { dens: 0, paint: 0, seed: 1 }, tutorial: { dens: .12, paint: .2, seed: 3 }, yard: { dens: .35, paint: .3, seed: 5 }, slum: { dens: 1, paint: .45, seed: 9 }, street: { dens: 1.2, paint: .4, seed: 13 }, station: { dens: .9, paint: .35, seed: 17 }, roof: { dens: .5, paint: .4, seed: 21 }, depot: { dens: .4, paint: .3, seed: 25 }, gulshan: { dens: .25, paint: .15, seed: 29 }, shahbag: { dens: .7, paint: .45, seed: 31 } };
 const posterBy = new Map();
 function posterUp(id) {
   posterBy.clear();
@@ -189,7 +189,7 @@ function posterUp(id) {
   const free = (x, z) => Math.abs(x) < 36.8 && Math.abs(z) < 36.8 && !inSolid(x, z, 0);
   const tint = () => M.m[R() < .45 ? 0 : R() < .65 ? 1 : 2];
   for (const b of solids) {
-    if (b.min.y > .05 || b.veh || !(b.m === 'wall' || b.m === 'c-tin' || b.m === 'barrier')) continue;
+    if (b.min.y > .05 || b.veh || b.ghost || !(b.m === 'wall' || b.m === 'c-tin' || b.m === 'barrier')) continue;
     const H = b.max.y - b.min.y; if (H < 1.7) continue;
     const w = b.max.x - b.min.x, d = b.max.z - b.min.z;
     const fs = [[b.min.x, b.max.z, b.max.x, b.max.z, 0, 1, w, 0], [b.min.x, b.min.z, b.max.x, b.min.z, 0, -1, w, Math.PI], [b.max.x, b.min.z, b.max.x, b.max.z, 1, 0, d, Math.PI / 2], [b.min.x, b.min.z, b.min.x, b.max.z, -1, 0, d, -Math.PI / 2]];

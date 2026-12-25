@@ -1,4 +1,4 @@
-import './gulshan/index.js'; // keeps the original order: the part before this one runs first
+import './shahbag/index.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
 import { scene } from '../core/renderer.js';
 import { hemi, makeEnv, skyGeo, sun, sunDisc } from '../world/sky.js';
@@ -7,6 +7,7 @@ import { dhakaMats, fontReady } from '../world/dhakaTextures.js';
 import { vx } from '../world/props.js';
 import { trStopSound } from './train/scenery.js';
 import { TRAIN_ID } from './train/mission.js';
+import { shahbagMats } from './shahbag/kit.js';
 import { tutorialLevel } from './tutorial/index.js';
 import { yardLevel } from './yard/index.js';
 import { slumLevel } from './slum/index.js';
@@ -16,6 +17,7 @@ import { roofLevel } from './roof/index.js';
 import { depotLevel } from './depot/index.js';
 import { trainLevel } from './train/index.js';
 import { gulshanLevel } from './gulshan/index.js';
+import { shahbagLevel } from './shahbag/index.js';
 import { rebuildGrid } from '../ai/navgrid.js';
 import { metroStop } from './street/metro.js';
 import { decals } from '../fx/effects.js';
@@ -32,6 +34,7 @@ const LEVELS = {
   depot: depotLevel,
   train: trainLevel,
   gulshan: gulshanLevel,
+  shahbag: shahbagLevel,
 };
 
 // level ৯, বোমা: গতি's last stage on its own, the bomb somewhere in Baker's train and three minutes on the clock
@@ -48,8 +51,9 @@ function buildLevel(id) {
   if (!LEVELS[id]) id = 'yard';
   const L = LEVELS[id];
   if (!TRAIN_ID[id]) trStopSound();
-  if (id !== 'street') metroStop();
+  if (id !== 'street' && id !== 'shahbag') metroStop();
   if (dhakaMats.m && !dhakaMats.m.font && fontReady()) dhakaMats.m = null;
+  if (shahbagMats.m && !shahbagMats.m.font && fontReady()) shahbagMats.m = null;
   __set_DECK(L.deck || null); __set_LTICK(L.tick || null); __set_LSHOT(L.shot || null); __set_PUT_Y(0); __set_LIMPACT(L.impact || null); __set_LROUND(L.round || null); __set_SLICK(L.slick || null); __set_LAIM(L.aim || null);
   clearLevel(); L.build(); messUp(id); flushLevel(); vx().tail.emissiveIntensity = L.tailGlow || 1; // Gulshan's jam glows with brake lights
   for (const d of decals) d.visible = false;

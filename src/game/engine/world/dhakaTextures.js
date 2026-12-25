@@ -182,4 +182,4 @@ function dhakaMats() {
 }
 function fontReady() { try { return document.fonts.check(`700 40px 'Hind Siliguri'`, 'অ'); } catch { return true; } }
 
-export { BNF, ctex, dhakaMats, facadeTex, fontReady, hsl, plasterTex, signTex, stdc, tinTex };
+export { BNF, bambooTex, chataiTex, checkTex, clothTex, ctex, dhakaMats, facadeTex, fontReady, hsl, plasterTex, signTex, stdc, tinTex };

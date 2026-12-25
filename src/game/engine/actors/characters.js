@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { host } from '../../host.js';
 import { $, V, bn } from '../core/util.js';
+import { CROWD_SRC, __set_CROWD_SRC } from '../levels/builder.js';
 import { makeFlash } from '../fx/vehicleDamage.js';
 import { MODELS, PRIMARIES } from '../weapons/models.js';
 
@@ -29,6 +30,7 @@ async function loadModel() {
 const gltf = await loadModel();
 const SRC = { man: gltf.scene.getObjectByName('Man_Rigged'), woman: gltf.scene.getObjectByName('Woman_Rigged') };
 const clip = n => gltf.animations.find(a => a.name === n);
+__set_CROWD_SRC({ SRC, clip });
 const TEAM = [
   { name: 'পুলিশ', winTxt: 'পুলিশ রাউন্ড জিতেছে', top: new THREE.MeshStandardMaterial({ color: 0x41607d, roughness: .9 }), pants: new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: .9 }), gear: new THREE.MeshStandardMaterial({ color: 0x27323c, roughness: .7 }) },
   { name: 'সন্ত্রাসী', winTxt: 'সন্ত্রাসীরা রাউন্ড জিতেছে', top: new THREE.MeshStandardMaterial({ color: 0x9c5a2e, roughness: .9 }), pants: new THREE.MeshStandardMaterial({ color: 0x4b4232, roughness: .9 }), gear: new THREE.MeshStandardMaterial({ color: 0x3d3526, roughness: .7 }) },

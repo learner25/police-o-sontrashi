@@ -5,8 +5,8 @@ WebGL 2 fallback), as a Vite + React + React Three Fiber project.
 
 Levels: প্রশিক্ষণ (training), ১ লবণ কারখানা (salt yard), ২ বস্তি (slum), ৩ রাস্তা (street, with the metro over
 the road), ৪ ধাওয়া (Dhawa, the boss chase, on its own page), ৫ কমলাপুর রেলস্টেশন, ৬ স্টেশনের ছাদ,
-৭ কন্টেইনার ডিপো, ৮ গতি (Motku Baker's trains), ৯ বোমা (the bomb stage on its own) and
-১০ গুলশানের যানজট (a traffic jam on Gulshan Avenue).
+৭ কন্টেইনার ডিপো, ৮ গতি (Motku Baker's trains), ৯ বোমা (the bomb stage on its own),
+১০ গুলশানের যানজট (a traffic jam on Gulshan Avenue) and ১১ শাহবাগ চত্বর (a protest sit-in at the Shahbag junction).
 
 ## Run it
 

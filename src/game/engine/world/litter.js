@@ -17,7 +17,7 @@ const FLY_T = {
   packet: { n: 20, drag: 1.9, sink: .9, th: .86, rate: .8, flut: .8, spin: 8, rise: .2 },
   poly: { n: 18, drag: 3.4, sink: .2, th: .6, rate: 1.4, flut: 1.1, spin: 2.6, rise: 1.6 },
 };
-const FLY_N = { train: { paper: 0, packet: 0, poly: 0 }, bomb: { paper: 0, packet: 0, poly: 0 }, tutorial: { paper: 5, packet: 3, poly: 2 }, yard: { paper: 14, packet: 9, poly: 7 }, slum: { paper: 18, packet: 16, poly: 16 }, street: { paper: 24, packet: 16, poly: 12 }, station: { paper: 22, packet: 14, poly: 10 }, roof: { paper: 12, packet: 8, poly: 10 }, depot: { paper: 16, packet: 12, poly: 10 }, gulshan: { paper: 12, packet: 8, poly: 6 } };
+const FLY_N = { train: { paper: 0, packet: 0, poly: 0 }, bomb: { paper: 0, packet: 0, poly: 0 }, tutorial: { paper: 5, packet: 3, poly: 2 }, yard: { paper: 14, packet: 9, poly: 7 }, slum: { paper: 18, packet: 16, poly: 16 }, street: { paper: 24, packet: 16, poly: 12 }, station: { paper: 22, packet: 14, poly: 10 }, roof: { paper: 12, packet: 8, poly: 10 }, depot: { paper: 16, packet: 12, poly: 10 }, gulshan: { paper: 12, packet: 8, poly: 6 }, shahbag: { paper: 26, packet: 10, poly: 8 } };
 const newsTex = ctex(128, 168, (g, W, H) => {
   g.fillStyle = '#efeadf'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#1c1c1c'; g.font = `700 19px ${BNF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('দৈনিক খবর', W / 2, 13, W - 12);

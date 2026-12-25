@@ -6,6 +6,7 @@ import { flashLight } from '../world/sky.js';
 import { MENUCAM, levelId, solids } from '../levels/builder.js';
 import { TRN } from '../levels/train/coach.js';
 import { FC, MIS, fcFoeShot, misEnter } from '../levels/train/mission.js';
+import { PROT, protSound } from '../levels/shahbag/kit.js';
 import { LEVELS, buildLevel } from '../levels/index.js';
 import { los, rayWorld } from '../physics/rays.js';
 import { ac, listenerPos } from '../audio/sfx.js';
@@ -178,6 +179,7 @@ function frame(_t, fixed) {
   }
   // fx
   if (G.mode !== 'play' || !G.paused) { updateShells(dt); updateBullets(dt); updatePhysics(dt); if (G.mode === 'play') updateThrownAll(dt); }
+  if (PROT.snd && (G.paused || G.mode !== 'play' || levelId !== 'shahbag')) protSound(0); // the square falls silent when paused or left
   for (const m of tracers) if (m.visible) { m.life -= dt; m.material.opacity = Math.max(0, m.life / .07) * .9; if (m.life <= 0) m.visible = false; }
   for (const m of parts) if (m.visible) { m.life -= dt; if (m.life <= 0) { m.visible = false; continue; } m.vel.y -= 9 * dt; m.position.addScaledVector(m.vel, dt); m.scale.setScalar(m.s * (m.life / m.max)); }
   if (fixed) return;

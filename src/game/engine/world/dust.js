@@ -12,7 +12,7 @@ import { setFlyers, updateFlyers } from './litter.js';
 import { WHIRL_RATE, __set_whirlRate, updateWhirls, whirlRate, whirls } from './dustDevils.js';
 
 /* ---- dust in the air: sunlit motes round the camera, and gusts of grit blowing along the ground ---- */
-const AIR = { train: [0xf6ead0, .35, 0, 0xcfbf9f], bomb: [0xf6ead0, .35, 0, 0xcfbf9f], yard: [0xf7e4c0, .9, .9, 0xdcc6a0], slum: [0xecd9b4, .8, .7, 0xc4ae88], street: [0xf0e4cc, 1, 1.2, 0xcbbfa6], station: [0xefe3c9, .85, .8, 0xc8baa0], roof: [0xffd2a8, .7, .6, 0xd9a27a], depot: [0xf3c69a, .75, .8, 0xbfa58a], gulshan: [0xffe0b8, .7, .5, 0xd2b796], tutorial: [0xf7e4c0, .45, .3, 0xdcc6a0], boss: [0xe8d6b0, 1, .8, 0xbfa98a] };
+const AIR = { train: [0xf6ead0, .35, 0, 0xcfbf9f], bomb: [0xf6ead0, .35, 0, 0xcfbf9f], yard: [0xf7e4c0, .9, .9, 0xdcc6a0], slum: [0xecd9b4, .8, .7, 0xc4ae88], street: [0xf0e4cc, 1, 1.2, 0xcbbfa6], station: [0xefe3c9, .85, .8, 0xc8baa0], roof: [0xffd2a8, .7, .6, 0xd9a27a], depot: [0xf3c69a, .75, .8, 0xbfa58a], gulshan: [0xffe0b8, .7, .5, 0xd2b796], shahbag: [0xffe2bc, .85, .7, 0xd6bc98], tutorial: [0xf7e4c0, .45, .3, 0xdcc6a0], boss: [0xe8d6b0, 1, .8, 0xbfa98a] };
 const MOTES = 900, MBOX = 18;
 const moteTex = ctex(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
 const motes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: moteTex, color: 0xf7e4c0, transparent: true, opacity: .78, depthWrite: false }), MOTES);

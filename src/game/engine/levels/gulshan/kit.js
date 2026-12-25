@@ -188,4 +188,4 @@ function gulTick(dt) {
   else SFX.horn(at, rand(380, 470), r < .2 ? .9 : rand(.12, .3)); // mostly short beeps, now and then someone leans on it
 }
 
-export { GUL, decker, gLamp, gSignal, gTree, gulTick, gulshanMats, microbus, suv };
+export { GUL, decker, gLamp, gSignal, gTree, glowSign, gulTick, gulshanMats, microbus, suv };

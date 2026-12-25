@@ -21,6 +21,7 @@ const solids = [];
 // a roof level (Kamalapur's roof): DECK(x, z) says where there is roof underfoot; anywhere else the ground is ROOF_DROP below
 const ROOF_DROP = -9;
 let DECK = null, LTICK = null, LSHOT = null, PUT_Y = 0;
+let CROWD_SRC = null; // the soldiers' man and woman models, once loaded: Shahbag bakes its packed crowd from them
 // per-level hooks added for the container depot: every bullet impact, the start of each round, slippery ground underfoot
 let LIMPACT = null, LROUND = null, SLICK = null, LAIM = null;
 const baseY = (x, z) => !DECK || DECK(x, z) ? 0 : ROOF_DROP;
@@ -90,6 +91,7 @@ function __set_DECK(v) { return (DECK = v); } // lets other modules assign this 
 function __set_LTICK(v) { return (LTICK = v); } // lets other modules assign this module's LTICK
 function __set_LSHOT(v) { return (LSHOT = v); } // lets other modules assign this module's LSHOT
 function __set_PUT_Y(v) { return (PUT_Y = v); } // lets other modules assign this module's PUT_Y
+function __set_CROWD_SRC(v) { return (CROWD_SRC = v); } // lets other modules assign this module's CROWD_SRC
 function __set_LIMPACT(v) { return (LIMPACT = v); } // lets other modules assign this module's LIMPACT
 function __set_LROUND(v) { return (LROUND = v); } // lets other modules assign this module's LROUND
 function __set_SLICK(v) { return (SLICK = v); } // lets other modules assign this module's SLICK
@@ -99,4 +101,4 @@ function __set_ROAM(v) { return (ROAM = v); } // lets other modules assign this 
 function __set_SPAWN(v) { return (SPAWN = v); } // lets other modules assign this module's SPAWN
 function __set_MENUCAM(v) { return (MENUCAM = v); } // lets other modules assign this module's MENUCAM
 function __set_levelId(v) { return (levelId = v); } // lets other modules assign this module's levelId
-export { DECK, LAIM, LIMPACT, LROUND, LSHOT, LTICK, MENUCAM, Mesh, PUT_Y, ROAM, ROOF_DROP, ROUTES0, SLICK, SPAWN, __set_DECK, __set_LAIM, __set_LIMPACT, __set_LROUND, __set_LSHOT, __set_LTICK, __set_MENUCAM, __set_PUT_Y, __set_ROAM, __set_ROUTES0, __set_SLICK, __set_SPAWN, __set_levelId, _e4, _m4, bake, baseY, box, buckets, clearLevel, floorPlanes, flushLevel, glassy, level, levelId, pickR, place, put, seeded, solid, solids, tplane, wire };
+export { CROWD_SRC, DECK, LAIM, LIMPACT, LROUND, LSHOT, LTICK, MENUCAM, Mesh, PUT_Y, ROAM, ROOF_DROP, ROUTES0, SLICK, SPAWN, __set_CROWD_SRC, __set_DECK, __set_LAIM, __set_LIMPACT, __set_LROUND, __set_LSHOT, __set_LTICK, __set_MENUCAM, __set_PUT_Y, __set_ROAM, __set_ROUTES0, __set_SLICK, __set_SPAWN, __set_levelId, _e4, _m4, bake, baseY, box, buckets, clearLevel, floorPlanes, flushLevel, glassy, level, levelId, pickR, place, put, seeded, solid, solids, tplane, wire };
