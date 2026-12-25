@@ -226,6 +226,29 @@ const shahbagLevel = {
       for (const [ox, oz, ry] of [[0, .46, 0], [0, -.46, Math.PI], [.46, 0, Math.PI / 2], [-.46, 0, -Math.PI / 2]]) put(new THREE.PlaneGeometry(.86, .5), S.signs.hadiSmall, px + ox, 3.6, pz + oz, 0, ry, 0);
       put(new THREE.SphereGeometry(.22, 12, 8), G.light, px, 4.62, pz);
     }
+    // ---- from Saimon's photo of the square: clusters of horn loudspeakers on poles round the plaza, a footbridge over the cross road
+    //      on a red steel frame with a tin roof, and many more national flags in the crowd ----
+    const horns = (x, z, ry, h = 6.2) => {
+      put(new THREE.CylinderGeometry(.07, .09, h, 8), G.steel, x, h / 2, z); solid(x, z, .25, .25, h, 0, 'c-pole');
+      put(boxGeo(1.4, .08, .08), G.steel, x, h - .4, z, 0, ry, 0);
+      for (const [o, tilt] of [[-.55, .25], [0, 0], [.55, -.25]]) { const hx = x + Math.cos(ry) * o, hz = z - Math.sin(ry) * o; put(new THREE.CylinderGeometry(.24, .07, .55, 12, 1, true), S.megaphone, hx, h - .55, hz, Math.PI / 2 - .25, ry + tilt, 0); }
+      put(boxGeo(.3, .4, .2), S.black, x, h - 1.4, z);
+    };
+    for (const s of [1, -1]) {
+      horns(-8.6 * s, -6.8 * s, s > 0 ? .4 : Math.PI + .4); horns(8.8 * s, 2.2 * s, s > 0 ? -1.2 : Math.PI - 1.2); horns(-2.6 * s, 9.4 * s, 0, 5.4);
+      // the footbridge: two red steel frames on the pavements, a grey deck with railings, a tin roof on posts
+      const fx = -18.5 * s;
+      for (const z of [-9.6, 9.6]) for (const dx of [-.9, .9]) { put(boxGeo(.3, 5.2, .3), S.truss, fx + dx, 2.6, z); solid(fx + dx, z, .3, .3, 5.2, 0, 'c-pole'); }
+      put(boxGeo(2.4, .35, 20.4), M.concrete, fx, 5.35, 0);
+      for (const dx of [-1.1, 1.1]) { put(boxGeo(.06, 1.0, 20.2), M.chrome, fx + dx, 6.0, 0); for (let z = -9.6; z <= 9.7; z += 2.4) put(boxGeo(.06, 2.4, .06), M.chrome, fx + dx, 6.7, z); }
+      put(boxGeo(2.8, .06, 20.6), M.roofTin, fx, 7.9, 0);
+      for (const z of [-9.6, 9.6]) put(boxGeo(2.4, .5, .35), S.truss, fx, 4.95, z);
+      put(new THREE.PlaneGeometry(6, .7), S.banners[s > 0 ? 4 : 2], fx + 1.25 * s, 4.75, 0, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2, 0);
+      // flags held up all through the crowds at the road mouths
+      for (const [x, z] of [[-5.5, 38], [-1, 39.5], [2.5, 38.2], [6.8, 39.2], [8.8, 41.5], [-3.5, 43], [3.8, 44.5]]) flagPole(x * s, z * s, rand(4.2, 5.4), false);
+      for (const [x, z] of [[-38.5, -5.5], [-39.5, -1.5], [-38.2, 5.2], [-42, 2.6], [-44, -4]]) flagPole(x * s, z * s, rand(4.2, 5.4), false);
+    }
+
     // ---- the stage in the middle of the junction: a platform with speaker stacks, a banner overhead, the speakers on it ----
     box(0, 0, 7.2, 3.2, 1.2, S.stageTop, 0, 'wall');
     for (const s of [1, -1]) {
