@@ -2,6 +2,7 @@ import './mosque/index.js'; // keeps the original order: the part before this on
 import * as THREE from 'three/webgpu';
 import { scene } from '../core/renderer.js';
 import { hemi, makeEnv, skyGeo, sun, sunDisc } from '../world/sky.js';
+import { tgtClear } from '../game/targets.js';
 import { DECK, LAIM, LIMPACT, LROUND, LSHOT, LTICK, MENUCAM, PUT_Y, ROAM, ROUTES0, SLICK, SPAWN, __set_DECK, __set_LAIM, __set_LIMPACT, __set_LROUND, __set_LSHOT, __set_LTICK, __set_MENUCAM, __set_PUT_Y, __set_ROAM, __set_ROUTES0, __set_SLICK, __set_SPAWN, __set_levelId, clearLevel, flushLevel, levelId } from './builder.js';
 import { dhakaMats, fontReady } from '../world/dhakaTextures.js';
 import { vx } from '../world/props.js';
@@ -59,7 +60,7 @@ function buildLevel(id) {
   if (dhakaMats.m && !dhakaMats.m.font && fontReady()) dhakaMats.m = null;
   if (shahbagMats.m && !shahbagMats.m.font && fontReady()) shahbagMats.m = null;
   __set_DECK(L.deck || null); __set_LTICK(L.tick || null); __set_LSHOT(L.shot || null); __set_PUT_Y(0); __set_LIMPACT(L.impact || null); __set_LROUND(L.round || null); __set_SLICK(L.slick || null); __set_LAIM(L.aim || null);
-  clearLevel(); L.build(); messUp(id); flushLevel(); vx().tail.emissiveIntensity = L.tailGlow || 1; // Gulshan's jam glows with brake lights
+  clearLevel(); tgtClear(); L.build(); messUp(id); flushLevel(); vx().tail.emissiveIntensity = L.tailGlow || 1; // Gulshan's jam glows with brake lights
   for (const d of decals) d.visible = false;
   setSky(...L.sky); makeEnv(L.fog[0]); scene.fog.color.setHex(L.fog[0]); scene.fog.near = L.fog[1]; scene.fog.far = L.fog[2];
   sun.color.setHex(L.sun[0]); sun.intensity = L.sun[1]; hemi.color.setHex(L.hemi[0]);

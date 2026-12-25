@@ -1,5 +1,6 @@
 import '../game/rounds.js'; // keeps the original order: the part before this one runs first
 import { $, OPT, bn, clamp } from '../core/util.js';
+import { TGT, tgtRadar } from '../game/targets.js';
 import { DECK, levelId, solids } from '../levels/builder.js';
 import { MIS, misHud } from '../levels/train/mission.js';
 import { LEVELS } from '../levels/index.js';
@@ -22,7 +23,7 @@ function drawRadar() {
   if (DR) { rc.fillStyle = 'rgba(150,180,175,.3)'; for (const [x0, z0, x1, z1] of DR) { rc.beginPath(); [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach(([x, z], i) => { const [u, v] = tp(x, z); i ? rc.lineTo(u, v) : rc.moveTo(u, v); }); rc.fill(); } }
   rc.fillStyle = 'rgba(220,210,190,.35)';
   for (const b of solids) {
-    if (b.min.y > 1) continue;
+    if (b.min.y > 1 || b.tgt) continue;
     rc.beginPath(); [[b.min.x, b.min.z], [b.max.x, b.min.z], [b.max.x, b.max.z], [b.min.x, b.max.z]].forEach(([x, z], i) => { const [u, v] = tp(x, z); i ? rc.lineTo(u, v) : rc.moveTo(u, v); }); rc.fill();
   }
   for (const a of actors) {
@@ -33,6 +34,7 @@ function drawRadar() {
     if (!a.alive) { rc.strokeStyle = rc.fillStyle; rc.lineWidth = 3; rc.beginPath(); rc.moveTo(u - 6, v - 6); rc.lineTo(u + 6, v + 6); rc.moveTo(u + 6, v - 6); rc.lineTo(u - 6, v + 6); rc.stroke(); continue; }
     rc.beginPath(); rc.arc(u, v, 8, 0, 7); rc.fill();
   }
+  if (TGT.on) tgtRadar(rc, tp);
   if (MIS.on && MIS.mark) { const [u, v] = tp(MIS.mark.x, MIS.mark.z); rc.fillStyle = '#ffd24a'; rc.beginPath(); rc.moveTo(u, v - 11); rc.lineTo(u + 9, v); rc.lineTo(u, v + 11); rc.lineTo(u - 9, v); rc.fill(); }
   rc.restore();
   rc.fillStyle = '#fff'; rc.beginPath(); rc.moveTo(c, c - 12); rc.lineTo(c + 8, c + 9); rc.lineTo(c, c + 4); rc.lineTo(c - 8, c + 9); rc.fill();

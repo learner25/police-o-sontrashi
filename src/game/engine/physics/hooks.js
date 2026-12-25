@@ -1,5 +1,6 @@
 import './cloth.js'; // keeps the original order: the part before this one runs first
 import { scene } from '../core/renderer.js';
+import { tgtTick } from '../game/targets.js';
 import { LROUND, LTICK } from '../levels/builder.js';
 import { decals, decayDecals } from '../fx/effects.js';
 import { wear } from '../fx/fracture.js';
@@ -19,7 +20,7 @@ function bulletPath(o, d, res, w, k) {
   if (panes.length) glassHit(o, d, res.t, res.wall && res.wall.box, pw);
   if (k < 3 && cloths.length) clothShot(o, d, res.t, pw);
 }
-function updatePhysics(dt) { updateFeathers(dt); updateOil(dt); wreckSmoke(dt); decayDecals(dt); updateGlassShards(dt); updateVehicles(dt); updateCloth(dt); updatePool(chunks, dt); updatePool(shards, dt); updateDust(dt); updateAir(dt); if (LTICK) LTICK(dt); }
+function updatePhysics(dt) { updateFeathers(dt); updateOil(dt); wreckSmoke(dt); decayDecals(dt); updateGlassShards(dt); updateVehicles(dt); updateCloth(dt); updatePool(chunks, dt); updatePool(shards, dt); updateDust(dt); updateAir(dt); if (LTICK) LTICK(dt); tgtTick(dt); }
 function resetPhysics() {
   for (const g of panes) { g.hp = g.hp0; g.m.visible = true; g.m.material = g.mat0; }
   clearGlass();

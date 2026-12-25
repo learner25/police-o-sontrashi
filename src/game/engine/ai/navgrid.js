@@ -56,4 +56,4 @@ function findPath(sx, sz, tx, tz) {
   return out;
 }
 
-export { OFF, findPath, freeAt, nearestFree, rebuildGrid };
+export { N, OFF, cellOf, findPath, freeAt, grid, lineFree, nearestFree, rebuildGrid };

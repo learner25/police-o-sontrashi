@@ -2,6 +2,7 @@ import '../levels/street/metro.js'; // keeps the original order: the part before
 import * as THREE from 'three/webgpu';
 import { V, clamp, gauss, rand } from '../core/util.js';
 import { scene } from '../core/renderer.js';
+import { tgtHit } from '../game/targets.js';
 import { LIMPACT } from '../levels/builder.js';
 import { ctex } from '../world/dhakaTextures.js';
 import { SFX } from '../levels/street/metro.js';
@@ -88,6 +89,7 @@ function burst(p, n, kind, dir, spd = 2.5) {
   }
 }
 function impact(hit, dir, w, src) {
+  if (hit.box && hit.box.tgt) return tgtHit(hit, dir, w, src); // explore mode's targets
   if (hit.box && hit.box.nomark) return; // hostage maps: the altar wall, the mihrab, the pulpit
   const d = decals[decalI++ % decals.length]; if (d.parent !== scene) scene.add(d); d.visible = true;
   d.position.copy(hit.p).addScaledVector(hit.n, .012); d.lookAt(d.position.clone().add(hit.n)); d.rotateZ(rand(0, 6));

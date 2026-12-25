@@ -2,6 +2,7 @@ import './combat.js'; // keeps the original order: the part before this one runs
 import { $, V, angDiff, clamp, gauss, rand } from '../core/util.js';
 import { camera } from '../core/renderer.js';
 import { flashLight } from '../world/sky.js';
+import { TGT } from './targets.js';
 import { DECK, SLICK, baseY, levelId, solids } from '../levels/builder.js';
 import { misFlightRoll } from '../levels/train/mission.js';
 import { LEVELS } from '../levels/index.js';
@@ -95,7 +96,7 @@ function playerShoot(alt) {
   if (!w.auto && W.fired) return;
   W.fired = true;
   if (W.ammo[id] <= 0) { SFX.empty(); W.cd = .25; if (W.res[id] > 0) startReload(); return; }
-  W.ammo[id]--; W.cd = w.rate;
+  W.ammo[id]--; W.cd = w.rate; TGT.shots++;
   if (W.sinceShot > .35) W.spray = 0;
   const [pp, py] = w.pattern(W.spray); W.spray++; W.sinceShot = 0;
   const hsp = Math.hypot(P.vel.x, P.vel.z);

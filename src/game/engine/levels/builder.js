@@ -1,4 +1,4 @@
-import '../world/textures.js'; // keeps the original order: the part before this one runs first
+import '../game/targets.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V } from '../core/util.js';

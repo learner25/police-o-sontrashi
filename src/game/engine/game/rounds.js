@@ -1,5 +1,6 @@
 import './player.js'; // keeps the original order: the part before this one runs first
 import { $, OPT, bn, irand } from '../core/util.js';
+import { TGT, tgtClear } from './targets.js';
 import { SPAWN, levelId } from '../levels/builder.js';
 import { TRN } from '../levels/train/coach.js';
 import { MIS, misHide } from '../levels/train/mission.js';
@@ -44,9 +45,11 @@ function setupRound() {
   for (const d of decals) d.visible = false;
   clearShells(); resetPhysics();
   G.phase = 'freeze'; G.phaseT = 3; G.clock = 115; __set_specI(0);
+  if (OPT.explore) TGT.want = true; else tgtClear(); // exploring: targets go up on the next tick
 }
 function startMatch() {
   TUT.on = !OPT.explore && !!LEVELS[levelId].tutorial; TUT.i = 0; TUT.f = {}; TUT.done = false; TUT.okT = 0; $('tut').hidden = !TUT.on;
+  TGT.hits = TGT.heads = TGT.shots = TGT.hitShots = 0; TGT.lastShot = -1;
   G.score = [0, 0]; G.round = 0; G.knifeWound = G.knifeKill = false; for (const a of actors) { a.kills = 0; a.deaths = 0; }
   MIS.on = !OPT.explore && !!LEVELS[levelId].mission; TRN.live = MIS.on; // exploring skips the train's mission too
   if (MIS.ui) MIS.ui.boss.firstChild.textContent = 'মটকু বাকের';
@@ -59,7 +62,7 @@ function startMatch() {
 function nextRound() {
   G.round++; setupRound();
   if (TUT.on) { TUT.start = P.pos.clone(); showBanner('প্রশিক্ষণ', 'নিশানাগুলো গুলি ছোড়ে না · ধাপে ধাপে নির্দেশ মানুন', 3); }
-  else if (OPT.explore) showBanner('ঘুরে দেখা', 'কোনো শত্রু নেই · ইচ্ছেমতো ঘুরে দেখুন · অস্ত্র বদলাতে B চাপুন', 3);
+  else if (OPT.explore) showBanner('ঘুরে দেখা', 'কোনো শত্রু নেই · হলুদ চিহ্নে লক্ষ্যবস্তু: স্টিলের নিশানা, বোতল, ঘণ্টা · গুলি করে দেখুন', 3.5);
   else showBanner(`রাউন্ড ${bn(G.round)}`, LEVELS[levelId].tip || 'প্রস্তুত হোন · অস্ত্র বদলাতে B চাপুন', 2.8);
   SFX.beep(660, 3);
 }

@@ -170,4 +170,4 @@ function hitPane(g, p, d, pw) {
   }
 }
 
-export { addPane, clearGlass, gShards, glassHit, hitPane, panes, screenUV, updateGlassShards, vec3, viewportSharedTexture };
+export { addPane, clearGlass, gShards, glassHit, hitPane, panes, screenUV, shatterPane, updateGlassShards, vec3, viewportSharedTexture };
