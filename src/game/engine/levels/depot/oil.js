@@ -4,6 +4,7 @@ import { V, clamp, gauss, rand } from '../../core/util.js';
 import { camera, scene } from '../../core/renderer.js';
 import { envUsers } from '../../world/sky.js';
 import { LSHOT } from '../builder.js';
+import { pxBlast } from '../physx/kit.js';
 import { los } from '../../physics/rays.js';
 import { SFX } from '../street/metro.js';
 import { fxAdd } from '../../fx/effects.js';
@@ -168,6 +169,7 @@ function explodeOil(d) {
   d.state = 2; d.leaks.length = 0;
   const K = d.K, big = K.big, c = V(d.x, d.kind === 'drum' ? .6 : 2.3, d.z), from = V(d.x, d.box.max.y + .3, d.z);
   const src = d.src || ENV_SRC;
+  pxBlast(c, 6.5 * big, 7 * big);
   if (d.kind === 'drum') { drumMatrix(d, false); d.box.max.y = d.box.min.y + .42; }
   if (d.mat) { d.mat.color.setHex(0x17120e); d.mat.roughness = 1; d.fireT = 14; }
   if (d.mesh) { d.mesh.position.y = .12; d.mesh.rotation.z = rand(-.06, .06); d.mesh.rotation.x = rand(-.04, .04); }

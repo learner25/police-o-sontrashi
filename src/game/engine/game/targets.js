@@ -8,6 +8,7 @@ import { SPAWN, levelId, seeded, solid, solids } from '../levels/builder.js';
 import { TR } from '../levels/train/coach.js';
 import { MIS, TRAIN_ID } from '../levels/train/mission.js';
 import { HOS } from '../levels/hostage/kit.js';
+import { PXS } from '../levels/physx/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { N, OFF, cellOf, grid, lineFree, rebuildGrid } from '../ai/navgrid.js';
 import { ac, bus, nz, tone } from '../audio/sfx.js';
@@ -117,6 +118,7 @@ function tgtSpots() {
     cand = [];
     for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) {
       if (!seen[j * N + i] || !clear(i, j, r)) continue;
+      { const x = i - OFF + .5, z = j - OFF + .5; if (PXS.some(b => b.min.y < 1.5 && x > b.min.x - 1 && x < b.max.x + 1 && z > b.min.z - 1 && z < b.max.z + 1)) continue; }
       const x = i - OFF + .5, z = j - OFF + .5; if (Math.hypot(x - sx, z - sz) < 6) continue;
       cand.push({ x, z, i, j });
     }

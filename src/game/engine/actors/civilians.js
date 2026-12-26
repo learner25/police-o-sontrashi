@@ -6,7 +6,7 @@ import { scene } from '../core/renderer.js';
 import { ROAM, SPAWN, levelId } from '../levels/builder.js';
 import { BNF } from '../world/dhakaTextures.js';
 import { PROT, PROT_SLOGANS, shahbagMats } from '../levels/shahbag/kit.js';
-import { HOS, hosCivTick, hosHurt } from '../levels/hostage/kit.js';
+import { HOS, hosCivTick, hosHurt, hosUnrag } from '../levels/hostage/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { findPath, freeAt } from '../ai/navgrid.js';
 import { listenerPos } from '../audio/sfx.js';
@@ -47,7 +47,7 @@ class Civ {
     if (hs) { const h = hs[this.idx % hs.length]; [x, z] = freeAt(h[0], h[1]) ? h : civSpot(); this.home = [x, z]; } else { [x, z] = civSpot(); this.home = null; }
     civSign(this);
     Object.assign(this, { alive: true, hp: 40, path: [], pathI: 0, wait: rand(0, 2), fear: 0, speed: 0, runW: 0, deathT: 0, stuckT: 0, hostage: 0, pose: null, drop: 0 });
-    this.pos.set(x, 0, z); this.lastPos.copy(this.pos); this.yaw = rand(0, 6.28); this.root.visible = true; this.inner.rotation.set(0, 0, 0); this.inner.position.set(0, 0, 0); this.inner.scale.set(1, 1, 1);
+    this.pos.set(x, 0, z); this.lastPos.copy(this.pos); this.yaw = rand(0, 6.28); this.root.visible = true; this.inner.rotation.set(0, 0, 0); this.inner.position.set(0, 0, 0); this.inner.scale.set(1, 1, 1); if (this.rdD) hosUnrag(this); else this.root.rotation.set(0, 0, 0); this.wasAlive = true;
   }
   // somewhere else to run to; when scared, the farthest of a few spots away from the danger
   pickGoal(from) {

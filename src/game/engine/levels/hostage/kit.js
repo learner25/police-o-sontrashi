@@ -7,6 +7,7 @@ import { Mesh, level, levelId, pickR, seeded, solid, solids } from '../builder.j
 import { BNF, ctex, stdc } from '../../world/dhakaTextures.js';
 import { PIGEON, _pgT, pigeonFlap, pigeonGeo, pigeonSteer, scarePigeons, updatePigeons } from '../roof/kit.js';
 import { MIS, misHide, misUI } from '../train/mission.js';
+import { PXS, pxSlow, pxpGround } from '../physx/kit.js';
 import { LEVELS } from '../index.js';
 import { OFF, findPath, freeAt, nearestFree, rebuildGrid } from '../../ai/navgrid.js';
 import { SFX } from '../street/metro.js';
@@ -100,7 +101,7 @@ function rapWorld() {
   if (RAP.world) { try { RAP.world.free(); } catch { } RAP.world = null; }
   const px = RAP.kind === 'physx', R = RAP.mod, w = px ? pxWorld() : new R.World({ x: 0, y: -9.81, z: 0 });
   const fix = (hx, hy, hz, x, y, z, fr) => px ? w.fixed(hx, hy, hz, x, y, z, fr) : w.createCollider(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(fr));
-  fix(90, .5, 90, 0, -.5, 0, .85);
+  pxpGround(fix);
   for (const b of solids) {
     if (b.ghost || (b.brk && !b.brk.keep)) continue;
     const hx = (b.max.x - b.min.x) / 2, hy = (b.max.y - b.min.y) / 2, hz = (b.max.z - b.min.z) / 2;
@@ -194,11 +195,11 @@ function brkImpact(hit, dir, w, src) {
   if (p.hp <= 0) brkBreak(p, hit.p, dir, pw);
 }
 function brkRemoveSolid(p) {
-  if (!p.sol) return; const i = solids.indexOf(p.sol); if (i >= 0) solids.splice(i, 1);
+  if (!p.sol) return; const i = solids.indexOf(p.sol); if (i >= 0) solids.splice(i, 1); const j = PXS.indexOf(p.sol); if (j >= 0) PXS.splice(j, 1);
   if (p.col && RAP.world) { try { RAP.world.removeCollider(p.col, false); } catch { } p.col = null; }
 }
 function brkBreak(p, at, dir, pw) {
-  p.state = 2; brkRemoveSolid(p);
+  p.state = 2; brkRemoveSolid(p); pxSlow(p, at || p.g.position.clone());
   if (p.light) p.flick = .45;
   const g = p.g; g.updateMatrixWorld(true);
   const [w, h, d] = p.size;
@@ -232,7 +233,7 @@ function pewHit(p, hit, dir, pw) {
     if (p.sol) { p.sol.max.y = p.sol.min.y + .52; if (p.col && RAP.world) { try { RAP.world.removeCollider(p.col, false); } catch { } p.col = null; BRK.gen++; } }
   }
   if (p.hp > 0) return;
-  p.state = 2; brkRemoveSolid(p); BRK.gen++;
+  p.state = 2; brkRemoveSolid(p); BRK.gen++; pxSlow(p, hit.p);
   const g = p.g; g.updateMatrixWorld(true);
   const kids = g.children.filter(c => c.isMesh && c.visible && c !== p.back);
   for (const k of kids) {
@@ -248,7 +249,7 @@ function brkReset() {
   for (const p of BRK.list) {
     p.g.visible = true; p.g.position.copy(p.pos0); p.g.quaternion.copy(p.q0); if (p.g.parent !== level) level.add(p.g);
     p.g.traverse(c => { c.visible = true; }); p.hp = p.hp0; p.state = 0; p.sw.set(0, 0, 0); p.sa.set(0, 0, 0); p.src = null; p.flick = 0;
-    if (p.sol) { p.sol.min.copy(p.s0[0]); p.sol.max.copy(p.s0[1]); if (!solids.includes(p.sol)) solids.push(p.sol); }
+    if (p.sol) { p.sol.min.copy(p.s0[0]); p.sol.max.copy(p.s0[1]); const into = p.sol.soft ? PXS : solids; if (!into.includes(p.sol)) into.push(p.sol); }
     if (p.light) p.light.intensity = p.li0;
     if (p.bulbs) p.bulbs.emissiveIntensity = p.bulbs.ei0 ?? p.bulbs.emissiveIntensity;
   }
@@ -302,7 +303,7 @@ function brkTick(dt) {
 }
 // a breakable that comes apart into all its pieces (a gallery railing: the balusters and rails fly)
 function brkScatter(p, at, dir, pw) {
-  if (p.state === 2) return; p.state = 2; brkRemoveSolid(p);
+  if (p.state === 2) return; p.state = 2; brkRemoveSolid(p); pxSlow(p, at);
   const g = p.g; g.updateMatrixWorld(true);
   for (const k of g.children.filter(c => c.isMesh && c.visible)) {
     const c = brkDetach(k), bb = new THREE.Box3().setFromBufferAttribute(k.geometry.attributes.position), sz = bb.getSize(V());
@@ -941,4 +942,4 @@ function hosTick(dt) {
   if (st.tick) st.tick(dt);
 }
 
-export { BRK, DIVE, HOS, HOS_BOSS, HOS_GAL_MOSQUE, HOS_GANG, RAP, brkClear, brkHitDecal, brkProp, brkReset, hosAC, hosAim, hosBreach, hosCandleStand, hosChair, hosChandelier, hosCheck, hosChips, hosCivTick, hosClock, hosDive, hosDoveRM, hosDovesReset, hosEnter, hosFan, hosGal, hosHallDoves, hosHurt, hosHymnBoard, hosJug, hosMats, hosPew, hosPipe, hosPostTick, hosRail, hosSconce, hosShoeRack, hosSpeaker, hosStandFan, hosStart, hosTick, hosTube, hosVase, hosYardDoves };
+export { BRK, DIVE, HOS, HOS_BOSS, HOS_GAL_MOSQUE, HOS_GANG, RAP, brkBreak, brkClear, brkHitDecal, brkImpact, brkKick, brkProp, brkReset, brkTick, hosAC, hosAim, hosBreach, hosCandleStand, hosChair, hosChandelier, hosCheck, hosChips, hosCivTick, hosClock, hosDive, hosDoveRM, hosDovesReset, hosEnter, hosFan, hosGal, hosHallDoves, hosHurt, hosHymnBoard, hosJug, hosMats, hosPew, hosPipe, hosPostTick, hosRagdoll, hosRail, hosSconce, hosShoeRack, hosSpeaker, hosStandFan, hosStart, hosTick, hosTube, hosUnrag, hosVase, hosYardDoves };

@@ -1,6 +1,7 @@
 import '../levels/index.js'; // keeps the original order: the part before this one runs first
 import { V } from '../core/util.js';
 import { DECK, ROOF_DROP, solids } from '../levels/builder.js';
+import { PXS } from '../levels/physx/kit.js';
 
 /* ---------------- ray helpers ---------------- */
 function rayBox(o, d, b, maxT) {
@@ -19,9 +20,10 @@ function raySphere(o, d, c, r) {
   const b = ox * d.x + oy * d.y + oz * d.z, cc = ox * ox + oy * oy + oz * oz - r * r, h = b * b - cc;
   if (h < 0) return -1; const t = -b - Math.sqrt(h); return t > 0 ? t : -1;
 }
-function rayWorld(o, d, maxT) {
+function rayWorld(o, d, maxT, soft) {
   let best = maxT, box = null;
   for (const b of solids) { const t = rayBox(o, d, b, best); if (t >= 0 && t < best) { best = t; box = b; } }
+  if (soft) for (const b of PXS) { const t = rayBox(o, d, b, best); if (t >= 0 && t < best) { best = t; box = b; } } // PhysX props
   if (d.y < -1e-6) { let t = -o.y / d.y; if (DECK && !DECK(o.x + d.x * t, o.z + d.z * t)) t = (ROOF_DROP - o.y) / d.y; if (t < best) { best = t; box = 'floor'; } }
   if (!box) return null;
   const p = o.clone().addScaledVector(d, best);

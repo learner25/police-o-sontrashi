@@ -6,7 +6,7 @@ import { boxGeo } from '../world/textures.js';
 import { LAIM, ROAM, ROUTES0, levelId } from '../levels/builder.js';
 import { stdc } from '../world/dhakaTextures.js';
 import { MIS, TRAIN_ID, misFlightRoll } from '../levels/train/mission.js';
-import { HOS_BOSS, HOS_GANG, hosPostTick } from '../levels/hostage/kit.js';
+import { HOS_BOSS, HOS_GANG, hosPostTick, hosUnrag } from '../levels/hostage/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { los } from '../physics/rays.js';
 import { findPath, freeAt } from '../ai/navgrid.js';
@@ -80,6 +80,7 @@ class Bot {
     for (const id in this.guns) this.guns[id].visible = id === wid;
     this.gun = this.guns[wid]; this.flash = this.gun.flash; this.flash.visible = false;
     this.root.visible = true; this.inner.rotation.set(0, 0, 0); this.inner.position.set(0, 0, 0);
+    if (this.rdD || this.fall) hosUnrag(this); else this.root.rotation.set(0, 0, 0); this.wasAlive = true;
     this.lastPos = this.pos.clone();
   }
   goTo(x, z) { this.path = findPath(this.pos.x, this.pos.z, x, z); this.pathI = 0; }

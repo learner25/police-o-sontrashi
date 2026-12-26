@@ -3,8 +3,11 @@ import * as THREE from 'three/webgpu';
 import { V, clamp, gauss, rand } from '../core/util.js';
 import { scene } from '../core/renderer.js';
 import { tgtHit } from '../game/targets.js';
-import { LIMPACT } from '../levels/builder.js';
+import { LIMPACT, levelId } from '../levels/builder.js';
 import { ctex } from '../world/dhakaTextures.js';
+import { brkKick } from '../levels/hostage/kit.js';
+import { pxpImpact } from '../levels/physx/kit.js';
+import { LEVELS } from '../levels/index.js';
 import { SFX } from '../levels/street/metro.js';
 import { wearDown } from './fracture.js';
 import { wreck } from './vehicleDamage.js';
@@ -91,6 +94,7 @@ function burst(p, n, kind, dir, spd = 2.5) {
 function impact(hit, dir, w, src) {
   if (hit.box && hit.box.tgt) return tgtHit(hit, dir, w, src); // explore mode's targets
   if (hit.box && hit.box.nomark) return; // hostage maps: the altar wall, the mihrab, the pulpit
+  if (hit.box && hit.box.soft) return pxpImpact(hit, dir, w, src); // a PhysX prop
   const d = decals[decalI++ % decals.length]; if (d.parent !== scene) scene.add(d); d.visible = true;
   d.position.copy(hit.p).addScaledVector(hit.n, .012); d.lookAt(d.position.clone().add(hit.n)); d.rotateZ(rand(0, 6));
   const soft = hit.box && hit.box.m === 'seat'; // the train's chair cushions
@@ -108,6 +112,7 @@ function impact(hit, dir, w, src) {
   if (veh) { kickVehicle(veh, hit.p, dir || hit.n.clone().negate(), pw); wreck(veh, hit, dir || hit.n.clone().negate(), pw); if (TUT.on) TUT.f.car = true; }
   else wearDown(hit, dir, pw);
   scareCivs(hit.p, 7);
+  if (!LEVELS[levelId].hostage) brkKick(hit.p, dir || hit.n.clone().negate(), pw); // loose pieces near the hit get knocked about
   if (LIMPACT) LIMPACT(hit, dir, w, src);
 }
 

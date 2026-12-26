@@ -23,7 +23,7 @@ function hitActor(a, o, d, maxT) {
   return part ? { t: best, part } : null;
 }
 function trace(shooter, o, d, range) {
-  const w = rayWorld(o, d, range); let best = w ? w.t : range, actor = null, part = null;
+  const w = rayWorld(o, d, range, true); let best = w ? w.t : range, actor = null, part = null;
   for (const a of actors) {
     if (!a.alive || a.team === shooter.team) continue;
     const h = hitActor(a, o, d, best); if (h) { best = h.t; actor = a; part = h.part; }
