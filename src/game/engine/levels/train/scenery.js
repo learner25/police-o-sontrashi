@@ -115,7 +115,7 @@ function trFillSlot(si, k) {
 // move the country past: the root slides +z with the distance run, and slots that drop off behind are refilled ahead
 function trScroll(dt, force) {
   if (!TRN.kinds) return;
-  TRN.s += TRN.v * dt;
+  TRN.s += TRN.v * TRN.vk * dt;
   if (TRN.s - TRN.base > 6000) { TRN.base = TRN.s; force = true; }
   TRN.scen.position.z = TRN.s - TRN.base;
   const kMin = Math.floor((TRN.s - TR_BEHIND) / TR_SL), kMax = kMin + TR_NS - 1;
@@ -125,7 +125,7 @@ function trScroll(dt, force) {
     if (sl.k !== k || force) { sl.k = k; trFillSlot(si, k); dirty = true; }
   }
   if (dirty) for (const n in TRN.kinds) { const im = TRN.kinds[n].im; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
-  { const st = Math.min(TRN.v * dt, .23); TRN.sph = ((TRN.sph || 0) + st) % .7; if (TRN.bedTex) TRN.bedTex.offset.y = (TRN.bedTex.offset.y + st / 5.6) % 1; for (const b of TRN.beds) if (b.userData.sl) b.userData.sl.position.z = TRN.sph; } // at the train's real speed sleepers 0.7 m apart would strobe and seem to stand still or run backwards, so the bed and its sleepers slide past at most a third of a sleeper a frame
+  { const st = Math.min(TRN.v * TRN.vk * dt, .23); TRN.sph = ((TRN.sph || 0) + st) % .7; if (TRN.bedTex) TRN.bedTex.offset.y = (TRN.bedTex.offset.y + st / 5.6) % 1; for (const b of TRN.beds) if (b.userData.sl) b.userData.sl.position.z = TRN.sph; } // at the train's real speed sleepers 0.7 m apart would strobe and seem to stand still or run backwards, so the bed and its sleepers slide past at most a third of a sleeper a frame
 }
 function trSleepers(TM) { const n = 672, im = new THREE.InstancedMesh(boxGeo(2.5, .14, .24), TM.sleeper || (TM.sleeper = stdc(0x9d978c, { roughness: .95 })), n), m = new THREE.Matrix4(); for (let i = 0; i < n; i++) im.setMatrixAt(i, m.makeTranslation(0, TR.RAIL - .21, -350 + i * .7)); im.receiveShadow = true; im.frustumCulled = false; return im; } // the tracks: a scrolling bed, concrete sleepers every 0.7 m and rails for each, the outer two for passing trains
 function trTracks(TM) {
@@ -207,4 +207,4 @@ function trShiftB(dx) {
   if (TRN.beds[2]) TRN.beds[2].position.x = TRN.xb;
 }
 
-export { trHorn, trOthers, trScenery, trScroll, trShiftB, trSound, trStopSound, trTracks, trUpdateOthers };
+export { TR_ROUTE_LEN, trHorn, trOthers, trScenery, trScroll, trShiftB, trSound, trStopSound, trTracks, trUpdateOthers };

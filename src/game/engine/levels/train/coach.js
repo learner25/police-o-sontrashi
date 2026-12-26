@@ -17,7 +17,7 @@ import { addPane } from '../../physics/glass.js';
    (Mohanagar Godhuli), with Motku Baker on it, rolls up alongside and later closes in near enough to jump across. */
 const TR = { AISLE: .58, HW: 1.6, IW: 1.48, L: 22.4, ZC: [-23.6, 0, 23.6], END: 34.8, ROOF: 3.05, RAIL: -1.0, SILL: 1.15, LINT: 1.95, CEIL: 2.62, WN: 9 };
 const TRN = {
-  live: false, mode: 'in', xa: -4.5, xb: 4.5, bHere: true, s: 0, base: 0, v: 288, t: 0, y0: 0,
+  live: false, mode: 'in', xa: -4.5, xb: 4.5, bHere: true, s: 0, base: 0, v: 288, vk: 1, t: 0, y0: 0,
   kinds: null, slots: [], scen: null, bGroup: null, bSolids: [], beds: [], bedTex: null, others: [], fans: [], snd: null, clack: 0, bomb: null,
   nextOther: 6, slide: null, shake: 0,
 };

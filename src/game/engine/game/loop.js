@@ -6,7 +6,7 @@ import { flashLight } from '../world/sky.js';
 import { TGT } from './targets.js';
 import { MENUCAM, levelId, solids } from '../levels/builder.js';
 import { TRN } from '../levels/train/coach.js';
-import { FC, MIS, fcFoeShot, misEnter } from '../levels/train/mission.js';
+import { BOOM, FC, fcFoeShot, MIS, misEnter } from '../levels/train/mission.js';
 import { PROT, protSound } from '../levels/shahbag/kit.js';
 import { BRK, DIVE, HOS, RAP, hosBreach, hosDive, hosEnter } from '../levels/hostage/kit.js';
 import { tmpMats } from '../levels/temples/kit.js';
@@ -193,7 +193,7 @@ function frame(_t, fixed) {
   if (G.mode === 'play' && P.alive) { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
 }
 // R3F's useFrame calls frame() every frame (src/game/GameCanvas.jsx)
-window.__game = { PXS, PXP, pxpDress, pxBlast, TGT, tmpMats, HOS, BRK, RAP, DIVE, hosEnter, hosBreach, hosDive, MET, MIS, TRN, BAKER, misEnter, startFlightCam, FC, fcFoeShot, FEATH, G, P, bots, W, camera, THREE, step: n => { for (let i = 0; i < n; i++) frame(0, 1 / 60); }, fx: { civs, TUT, TUT_STEPS, wear, applyRoster, startMatch, SM, KC_: () => KC, damage, actors, setupRound, hitPane, gShards, flyers, posterBy, whirls, decals, gustAt, windAt, kickFlyers, vehicles, panes, cloths, chunks, shards, solids, buildLevel, impact, rayWorld, bulletPath, WEAPONS, thrown, throwKnife, switchTo, KC, VM, shells, dusts, shouts, shout, equip } };
+window.__game = { BOOM, PXS, PXP, pxpDress, pxBlast, TGT, tmpMats, HOS, BRK, RAP, DIVE, hosEnter, hosBreach, hosDive, MET, MIS, TRN, BAKER, misEnter, startFlightCam, FC, fcFoeShot, FEATH, G, P, bots, W, camera, THREE, step: n => { for (let i = 0; i < n; i++) frame(0, 1 / 60); }, fx: { civs, TUT, TUT_STEPS, wear, applyRoster, startMatch, SM, KC_: () => KC, damage, actors, setupRound, hitPane, gShards, flyers, posterBy, whirls, decals, gustAt, windAt, kickFlyers, vehicles, panes, cloths, chunks, shards, solids, buildLevel, impact, rayWorld, bulletPath, WEAPONS, thrown, throwKnife, switchTo, KC, VM, shells, dusts, shouts, shout, equip } };
 
 function __set_vmKick(v) { return (vmKick = v); } // lets other modules assign this module's vmKick
 function __set_vmFlashT(v) { return (vmFlashT = v); } // lets other modules assign this module's vmFlashT

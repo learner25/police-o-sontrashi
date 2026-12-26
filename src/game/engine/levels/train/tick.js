@@ -43,7 +43,7 @@ function trBHere(on) {
 }
 function trBuild() {
   if (!TRN.live) { TRN.mode = 'in'; TRN.xb = 4.5; TRN.bHere = true; }
-  const TM = trainMats(), R = seeded(83), roof = TRN.mode === 'roof', inside = !roof;
+  const TM = trainMats(), R = seeded(83), roof = TRN.mode === 'roof', inside = !roof; TRN.vk = 1;
   TRN.y0 = roof ? -TR.ROOF : 0; __set_PUT_Y(TRN.y0); TRN.fans = []; TM.fanGeo = null; // geometry goes with the level when it is cleared TRN.bArrive = null; TRN.slide = null; TRN.bomb = null;
   __set_floorMat(inside ? TM.floor : TM.roof);
   // train A

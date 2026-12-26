@@ -4,7 +4,7 @@ import { $, V, clamp, rand } from '../core/util.js';
 import { camera, renderer, scene } from '../core/renderer.js';
 import { pickR } from '../levels/builder.js';
 import { TR, TRN } from '../levels/train/coach.js';
-import { FC } from '../levels/train/mission.js';
+import { BOOM, boomFrame, FC } from '../levels/train/mission.js';
 import { rayWorld } from '../physics/rays.js';
 import { SFX } from '../levels/street/metro.js';
 import { burst, impact, parts } from '../fx/effects.js';
@@ -209,6 +209,7 @@ function flightFrame(dt) {
 function endKillCam() {
   KC.on = false; kcBullet.visible = false; kcBullet2.visible = false; kcBullet.scale.setScalar(1); KC.duel = null; if (camera.near !== .05) { camera.near = .05; camera.updateProjectionMatrix(); }
   if (KC.mode === 'flight') KC.mode = 'bullet';
+  if (KC.mode === 'boom') { KC.mode = 'bullet'; BOOM.on = false; TRN.vk = 1; }
   if (KC.mode === 'knife') { for (const g of ghosts) g.visible = false; if (KC.k) { KC.k.wide = .016; KC.k.trailT = TK_TRAIL; } KC.mode = 'bullet'; W.cd = Math.max(W.cd, .35); }
   $('hud').style.opacity = ''; $('kc').hidden = true; renderer.domElement.style.filter = '';
 }
@@ -216,6 +217,7 @@ const _up = V(0, 1, 0), _side = V(), _vup = V();
 function killCamFrame(dt) {
   if (KC.mode === 'knife') return knifeCamFrame(dt);
   if (KC.mode === 'flight') return flightFrame(dt);
+  if (KC.mode === 'boom') return boomFrame(dt);
   KC.t += dt; __set_mdx(__set_mdy(0));
   let fxdt = dt;
   if (KC.phase === 0) {

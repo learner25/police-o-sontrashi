@@ -1,31 +1,33 @@
 import './tick.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
 import { $, V, bn, clamp, gauss, rand } from '../../core/util.js';
-import { camera, scene } from '../../core/renderer.js';
+import { camera, renderer, scene } from '../../core/renderer.js';
 import { boxGeo } from '../../world/textures.js';
 import { Mesh, level, levelId, pickR } from '../builder.js';
 import { ctex } from '../../world/dhakaTextures.js';
-import { TR, TRN, trDeck, trRowZ, trainMats } from './coach.js';
-import { trHorn } from './scenery.js';
+import { TR, trainMats, trBake, trCoach, trDeck, trLoco, TRN, trRowZ } from './coach.js';
+import { TR_ROUTE_LEN, trHorn, trScroll } from './scenery.js';
 import { LEVELS, buildLevel } from '../index.js';
 import { los, rayWorld } from '../../physics/rays.js';
 import { OFF, nearestFree } from '../../ai/navgrid.js';
 import { ac, bus, nz, tone } from '../../audio/sfx.js';
 import { SFX } from '../street/metro.js';
-import { decals, fxAdd } from '../../fx/effects.js';
-import { _tc, spawnBit } from '../../physics/debris.js';
+import { burst, decals, fxAdd, parts } from '../../fx/effects.js';
+import { chunks, spawnBit, _tc } from '../../physics/debris.js';
 import { spawnDust } from '../../fx/wind.js';
-import { resetPhysics } from '../../physics/hooks.js';
+import { resetPhysics, updatePhysics } from '../../physics/hooks.js';
 import { ENV_SRC, OIL, _ob, _od, blastBits, spawnFlame, startBlastSlowmo, warps } from '../depot/oil.js';
 import { after } from '../../weapons/shells.js';
-import { KC, _up, clearShells, startFlightCam } from '../../cams/bulletCam.js';
-import { TK_MAX, clearThrown } from '../../weapons/knife.js';
+import { clearShells, endKillCam, KC, startFlightCam, _up } from '../../cams/bulletCam.js';
+import { clearThrown, sstep, TK_MAX } from '../../weapons/knife.js';
 import { BAKER, G, P, W, bots, toast } from '../../game/state.js';
 import { PM } from '../../actors/playerBody.js';
 import { damage } from '../../game/combat.js';
-import { fillAmmo, keys } from '../../game/player.js';
+import { fillAmmo, keys, __set_mdx, __set_mdy } from '../../game/player.js';
 import { showBanner } from '../../game/rounds.js';
-import { startSlowmo } from '../../game/slowmo.js';
+import { SM, startSlowmo } from '../../game/slowmo.js';
+import { setKcLabel } from '../../cams/knifeCam.js';
+import { ring, updateBullets } from '../../weapons/bullets.js';
 
 /* ---- the boss fight's script. Six stages; dying sends you back to the start of the stage you were on ---- */
 // level ৯ (বোমা) is the bomb stage of গতি played on its own: the same train, starting straight at the defuse
@@ -255,11 +257,96 @@ function misBoom() {
   const wv = { c: c.clone(), R: 34, big: 3, t: 0, speed: 26, src: ENV_SRC, from: c.clone().setY(1.5), hit: new Set(), rk: 0, dacc: 0, warp: warps.find(w => !w.on) || null, panes: new Set(), cars: new Set() };
   if (wv.warp) { wv.warp.on = true; wv.warp.m.visible = true; wv.warp.m.position.copy(c); wv.warp.m.scale.setScalar(.3); }
   OIL.waves.push(wv); OIL.live = true;
-  SFX.blast(c, 2.4); startBlastSlowmo(c);
+  SFX.blast(c, 2.4);
+  if (TRN.live && trBoomStart(c, wv)) { if (MIS.ui) MIS.ui.fade.style.opacity = 0; return; } // the train goes over the bridge, see below
+  startBlastSlowmo(c);
   if (MIS.ui) { MIS.ui.fade.style.transition = 'none'; MIS.ui.fade.style.background = '#fff4d8'; MIS.ui.fade.style.opacity = .85; setTimeout(() => { MIS.ui.fade.style.transition = 'opacity 1.4s'; MIS.ui.fade.style.opacity = 0; setTimeout(() => { MIS.ui.fade.style.background = '#000'; MIS.ui.fade.style.transition = 'opacity .45s'; }, 1500); }, 60); }
   if (TRN.bomb) TRN.bomb.visible = false;
   after(.35, () => { if (P.alive) { ENV_SRC.pos.copy(c); damage(P, 999, ENV_SRC, 'body', 'বিস্ফোরণ', 0); } });
   showBanner('ট্রেন উড়ে গেছে!', 'মিশন ব্যর্থ · বোমার ধাপ থেকে আবার', 4.5);
+}
+/* ---- the bomb goes off on the bridge (Saimon, 2026-12-26): time all but stops while the lens circles the blast, then the train
+   breaks apart at its couplings and the back half goes over the side of the bridge into the river, the front keeping to the rails.
+   An original bullet-time sequence, done with a simple rigid-body step of our own so it plays the same with or without PhysX. ---- */
+const BOOM = { on: false, T: 0, sim: 0, pieces: [], c: V(), END: 8.4 };
+function trBoomStart(c, wv) {
+  if (!TRN.bGroup || KC.on || G.mode !== 'play') return false;
+  const lap = Math.floor(TRN.s / TR_ROUTE_LEN) * TR_ROUTE_LEN; TRN.s = TRN.base = lap + 470; trScroll(0, true); // the line is on the long river bridge
+  TRN.vk = .02; // and the country all but stops going by
+  const TM = trainMats(), xb = TRN.xb, parts = [];
+  const bake = fn => { // B's loco and coaches baked one by one, each about its own centre so it can tumble
+    const g = trBake(fn), ctr = new THREE.Box3().setFromObject(g).getCenter(V());
+    for (const m of g.children) m.geometry.translate(-ctr.x, -ctr.y, -ctr.z);
+    g.position.set(xb + ctr.x, TRN.y0 + ctr.y, ctr.z); level.add(g); return g;
+  };
+  parts.push(bake(() => trLoco(TM, 0, -TR.END - 1.25, '৬৫৫৮')));
+  TR.ZC.forEach((zc, i) => parts.push(bake(() => trCoach(TM, 0, zc, TM.B, { inside: false, glass: -1, panes: null, front: i === 0, rear: i === 2 }))));
+  TRN.bGroup.visible = false; if (TRN.beds[2]) TRN.beds[2].visible = true;
+  const bz = c.z, split = Math.min(bz - 11, 0); // the bomb's coach and everything behind it go over: never less than the back half
+  BOOM.pieces = parts.map(g => ({ g, p: g.position.clone(), v: V(), w: V(), y0: g.position.y, fall: g.position.z > split, t0: Math.abs(g.position.z - bz) / 120,
+    on: false, over: false, wet: false, bomb: Math.abs(g.position.z - bz) < TR.L / 2 + .5 }));
+  Object.assign(BOOM, { on: true, T: 0, sim: 0 }); BOOM.c.copy(c);
+  for (let i = 0; i < 70; i++) { _od.set(gauss(), gauss() * .7, gauss() * 1.4).normalize(); spawnFlame(_ob.copy(c).addScaledVector(_od, rand(0, 2.2)), _od.clone().multiplyScalar(rand(3, 9)), rand(1.2, 2), rand(4, 6.5), rand(1.6, 2.4), 1); } // the fireball, hanging in the air while time stands still
+  wv.hit.add(P); // (its wave would throw you too: the stage restarts at the end of this instead)
+  for (const b of bots) { if (b.flash) b.flash.visible = false; if (b.alive) b.root.visible = false; } // the people in the coaches go with them, out of sight
+  SM.t = 0; KC.on = true; KC.mode = 'boom'; KC.t = 0;
+  W.trigger = false; W.zoom = 0; W.ads = false; $('hud').style.opacity = 0; $('kc').hidden = false;
+  setKcLabel('ট্রেন উড়ে গেছে!', 'মিশন ব্যর্থ · বোমার ধাপ থেকে আবার');
+  renderer.domElement.style.filter = 'contrast(1.12) saturate(.82)';
+  return true;
+}
+const _bmq = new THREE.Quaternion(), _bmv = V(), _bml = V(), _bme = new THREE.Euler();
+function boomFrame(dt) {
+  const B = BOOM; B.T += dt; __set_mdx(__set_mdy(0));
+  const T = B.T, k = T < 2.6 ? .04 : T < 4 ? .04 + (T - 2.6) / 1.4 * .7 : .74, sdt = dt * k; B.sim += sdt; // nearly still, then slow motion
+  const WATER = TRN.y0 - 11, EDGE = 17.1;
+  for (const q of B.pieces) {
+    if (!q.on && B.sim >= q.t0) { // the shock reaches it: the back half is flung off the bridge, the front only jolts
+      q.on = true; const d = q.fall ? 1 : .12;
+      q.v.set(d * rand(10, 12) * (q.bomb ? 1.15 : 1), (q.bomb ? rand(4, 6) : rand(1, 2.4)) * d, (q.p.z - B.c.z) * (q.bomb ? .22 : .04) * d);
+      q.w.set(rand(-.25, .25) * d, rand(-.35, .35) * d, -rand(.5, 1.1) * d);
+      if (q.bomb) for (let i = 0; i < 40; i++) { _od.set(gauss(), Math.abs(gauss()) * .6, gauss()).normalize(); spawnFlame(_ob.copy(q.p).addScaledVector(_od, rand(0, 3)), _od.clone().multiplyScalar(rand(2, 7)), rand(1, 1.6), rand(3, 5), rand(1, 1.8), 1); }
+    }
+    if (!q.on || q.gone) continue;
+    q.p.addScaledVector(q.v, sdt);
+    if (!q.over && Math.abs(q.p.x) < EDGE) { // on the deck: it slides and tips, and the front settles back on its wheels
+      if (q.p.y <= q.y0 && q.v.y <= 0) { q.p.y = q.y0; q.v.y = 0; q.v.x *= Math.pow(q.fall ? .8 : .02, sdt); q.v.z *= Math.pow(.3, sdt); }
+      else q.v.y -= 9.8 * sdt;
+      if (!q.fall) q.w.multiplyScalar(Math.pow(.01, sdt));
+    } else {
+      if (!q.over) { // through the side of the bridge: the truss tears, sparks and steel fly
+        q.over = true; const at = _bmv.set(Math.sign(q.p.x) * EDGE, TRN.y0 + .5, q.p.z);
+        burst(at, 26, 'spark', V(1, .4, 0), 7); for (let i = 0; i < 14; i++) spawnBit(chunks, at, _od.set(rand(2, 8), rand(1, 6), gauss() * 3), rand(.1, .3), rand(.05, .1), rand(.6, 1.6), _tc.setHex(0x4f5a55), 10, null);
+        SFX.ping(at); SFX.thump(at, 1);
+      }
+      q.v.y -= 9.8 * sdt; q.p.z += 6 * sdt; // falling free, and the bridge running on past it
+      if (!q.wet && q.p.y < WATER + 1.2) { // into the river
+        q.wet = true; const at = _bmv.set(q.p.x, WATER + .3, q.p.z);
+        for (let i = 0; i < 26; i++) spawnDust(_bml.set(at.x + gauss() * 3, at.y + rand(0, 2), at.z + gauss() * 9), _od.set(gauss() * .3, 1, gauss() * .3), _tc.setRGB(.86, .9, .92), 3.4);
+        for (let i = 0; i < 40; i++) spawnBit(chunks, at, _od.set(gauss() * 4, rand(6, 14), gauss() * 5), rand(.08, .22), rand(.08, .22), rand(.08, .22), _tc.setRGB(.7, .82, .88), 2, null);
+        for (const r of [3, 6, 9]) ring(at.clone().setY(WATER + .05), V(0, 1, 0), .5, r, 2.4, .7, 0xe8f2f6);
+        SFX.blast(at, .9);
+      }
+      if (q.wet) { q.v.multiplyScalar(Math.pow(.03, sdt)); q.v.y = -.9; q.w.multiplyScalar(Math.pow(.2, sdt)); if (q.p.y < WATER - 5) { q.gone = true; q.g.visible = false; } }
+    }
+    _bmq.setFromEuler(_bme.set(q.w.x * sdt, q.w.y * sdt, q.w.z * sdt, 'XYZ')); q.g.quaternion.premultiply(_bmq);
+    if (!q.over) { const e = _bme.setFromQuaternion(q.g.quaternion, 'YXZ'); e.z = clamp(e.z, q.fall ? -.4 : -.08, .08); e.x = clamp(e.x, -.12, .12); q.g.quaternion.setFromEuler(e); }
+    q.g.position.copy(q.p);
+    if (q.bomb && !q.wet && Math.random() < .7) spawnFlame(_ob.copy(q.p).add(_od.set(gauss() * 1.2, rand(-.5, 1.5), gauss() * 8)), _od.set(gauss(), rand(.5, 2), gauss()), rand(.5, .9), rand(2, 3.5), rand(.8, 1.5), 1);
+  }
+  for (const m of parts) if (m.visible) { m.life -= sdt; if (m.life <= 0) { m.visible = false; continue; } m.vel.y -= 9 * sdt; m.position.addScaledVector(m.vel, sdt); m.scale.setScalar(m.s * (m.life / m.max)); }
+  // the lens: round the blast on the open side while time stands still, then up and out over the river to watch the train go down
+  const c = B.c, o = sstep(T, 0, 2.6), wide = sstep(T, 2.3, 4.4), a = -1.2 + 2.4 * o, r = 11 + 3 * o;
+  _bmv.set(c.x + Math.cos(a) * r, c.y + 1.6 + 2.6 * o, c.z + Math.sin(a) * r).lerp(_bml.set(50, TRN.y0 + 7, c.z + 30 + 6 * B.sim), wide);
+  camera.position.copy(_bmv);
+  camera.lookAt(_bml.set(c.x, c.y + .8, c.z).lerp(_bmv.set(20, TRN.y0 - 5, c.z + 8 + 6 * B.sim), wide));
+  camera.fov = 52 + 6 * wide; camera.updateProjectionMatrix();
+  updateBullets(sdt); updatePhysics(sdt);
+  if (T > B.END) { // the stage again, as after any death
+    B.on = false; endKillCam(); P.deaths++;
+    showBanner('ট্রেন উড়ে গেছে!', 'মিশন ব্যর্থ · বোমার ধাপ থেকে আবার', 3);
+    misFadeTo(() => misEnter(MIS.i, true));
+  }
 }
 // the bomb: a case of dynamite under a bench, a clock counting down and a red light blinking
 function misMakeBomb(x, z) {
@@ -445,4 +532,4 @@ function misHud() {
   else { $('clock').textContent = `${bn(MIS.i + 1)}/${bn(MIS_ST.length)}`; $('clock').style.color = ''; }
 }
 
-export { FC, MIS, TRAIN_ID, fcFoeShot, misBossDown, misEnter, misFlightRoll, misHide, misHud, misUI };
+export { BOOM, boomFrame, FC, fcFoeShot, MIS, misBossDown, misEnter, misFlightRoll, misHide, misHud, misUI, TRAIN_ID };
