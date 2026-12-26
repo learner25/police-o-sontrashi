@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { V, rand } from '../../core/util.js';
 import { boxGeo } from '../../world/textures.js';
 import { Mesh, box, floorPlanes, pickR, place, put, seeded, solid, tplane } from '../builder.js';
-import { dhakaMats } from '../../world/dhakaTextures.js';
+import { dhakaMats, stdc } from '../../world/dhakaTextures.js';
 import { busV, cng, rickshaw, sym, truck, wheel } from '../../world/props.js';
 import { STD_SPAWN } from '../yard/map.js';
 import { gLamp, gSignal, gTree, gulshanMats, microbus } from '../gulshan/kit.js';
@@ -240,11 +240,29 @@ const shahbagLevel = {
     // ---- the landmark of হাদি চত্বর (Saimon asked for one in place of the tower in his photo; this is the game's own design, not a copy):
     //      a stepped round marble base, three tall weathered-steel blades (the rust orange of the square in the photo) leaning in to meet at the top, a red sun held between them, green bands
     //      at their feet; the protest leaders stand on the steps with a megaphone, speaker stacks either side ----
-    put(new THREE.CylinderGeometry(2.6, 2.7, .3, 40), S.marble, 0, .15, 0); put(new THREE.CylinderGeometry(2.0, 2.1, .3, 40), S.marble, 0, .45, 0);
-    solid(0, 0, 3.6, 3.6, .6, 0, 'wall').mat = S.marble; solid(0, 0, 1.7, 1.7, 10.5, 0, 'wall').mat = S.marble;
+    // its setting as in Saimon's photos of the square: a paved round island with a kerb, a low dark slate plinth in two steps,
+    // small potted plants all round the lower step, flower wreaths laid against it, yellow and black tape on short posts round the island
+    const slate = stdc(0x3c4a58, { roughness: .6 }), slate2 = stdc(0x56636f, { roughness: .55 }), tape = stdc(0xf0c419, { roughness: .6 });
+    put(new THREE.CircleGeometry(5.2, 48), G.paver, 0, .013, 0, -Math.PI / 2);
+    put(new THREE.RingGeometry(5.2, 5.45, 48), S.kerbRing, 0, .016, 0, -Math.PI / 2);
+    put(new THREE.CylinderGeometry(3.1, 3.2, .4, 48), slate, 0, .2, 0); put(new THREE.CylinderGeometry(2.35, 2.45, .3, 48), slate2, 0, .55, 0);
+    solid(0, 0, 4.6, 4.6, .7, 0, 'wall').mat = slate;
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2 + .1, x = Math.cos(a) * 2.8, z = Math.sin(a) * 2.8;
+      put(new THREE.CylinderGeometry(.16, .12, .26, 8), S.brickRed, x, .53, z); put(new THREE.IcosahedronGeometry(.22, 0), pickR(R, G.leaf), x, .78, z, rand(0, 3), rand(0, 3), 0); }
+    const wreathCols = [stdc(0xc0182f), stdc(0xe9e4da), stdc(0x8a2aa8), stdc(0xf08a1c), stdc(0xd8325a)], white = stdc(0xf2efe8);
+    for (const f of [0, Math.PI]) for (let k = -2; k <= 2; k++) { // wreaths on easels on two sides of the plinth (plain flowers, no cards with writing)
+      const a = f + k * .32, x = Math.sin(a) * 3.55, z = Math.cos(a) * 3.55, ry = a;
+      put(new THREE.TorusGeometry(.3, .08, 8, 20), wreathCols[(k + 2 + (f ? 2 : 0)) % 5], x, .66, z, -.2, ry, 0);
+      put(new THREE.CircleGeometry(.22, 16), white, x - Math.sin(a) * .02, .66, z - Math.cos(a) * .02, -.2, ry, 0);
+      put(boxGeo(.03, 1.0, .03), G.bark, x + Math.sin(a) * .12, .48, z + Math.cos(a) * .15, .25, ry, 0);
+    }
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, b = (k + 1) / 16 * Math.PI * 2, r = 5.7, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      put(new THREE.CylinderGeometry(.03, .03, .95, 5), M.chrome, x, .47, z);
+      const mx = (x + Math.cos(b) * r) / 2, mz = (z + Math.sin(b) * r) / 2, len = Math.hypot(Math.cos(b) * r - x, Math.sin(b) * r - z);
+      put(boxGeo(len, .07, .01), tape, mx, .85, mz, 0, -Math.atan2(Math.sin(b) * r - z, Math.cos(b) * r - x), 0); } solid(0, 0, 1.7, 1.7, 10.5, 0, 'wall').mat = S.marble;
     for (let k = 0; k < 3; k++) {
       const a = k / 3 * Math.PI * 2 + Math.PI / 6, r0 = 1.15, bx = Math.cos(a) * r0, bz = Math.sin(a) * r0;
-      const blade = new THREE.Group(); blade.position.set(bx, .6, bz); blade.rotation.set(0, -a + Math.PI / 2, 0);
+      const blade = new THREE.Group(); blade.position.set(bx, .7, bz); blade.rotation.set(0, -a + Math.PI / 2, 0);
       const lean = new THREE.Group(); lean.rotation.x = -.105; blade.add(lean);
       lean.add(Mesh(boxGeo(.95, 9.8, .22), S.rust, 0, 4.9, 0), Mesh(boxGeo(.97, .9, .24), G.green, 0, .45, 0), Mesh(boxGeo(.97, .12, .24), S.bronze, 0, 9.85, 0));
       blade.updateMatrixWorld(true);
@@ -252,14 +270,13 @@ const shahbagLevel = {
     }
     put(new THREE.SphereGeometry(.62, 24, 16), G.red, 0, 6.9, 0);
     put(new THREE.TorusGeometry(.78, .05, 8, 32), S.bronze, 0, 6.9, 0, Math.PI / 2, 0, 0);
-    for (const f of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) put(new THREE.PlaneGeometry(1.2, .34), S.signs.hadiSmall, Math.sin(f) * 2.02, .45, Math.cos(f) * 2.02, 0, f, 0);
-    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; put(new THREE.SphereGeometry(.09, 8, 6), G.light, Math.cos(a) * 2.55, .34, Math.sin(a) * 2.55); }
+    for (const f of [Math.PI / 2, -Math.PI / 2]) put(new THREE.PlaneGeometry(1.2, .26), S.signs.hadiSmall, Math.sin(f) * 2.46, .55, Math.cos(f) * 2.46, 0, f, 0);
     for (const s of [1, -1]) {
       box(4.25 * s, 0, 1.0, 1.0, 2.5, S.black, 0, 'c-tin');
       for (const y of [.6, 1.4, 2.1]) put(new THREE.CircleGeometry(.3, 14), S.grille, 4.25 * s, y, .51, 0, 0, 0), put(new THREE.CircleGeometry(.3, 14), S.grille, 4.25 * s, y, -.51, 0, Math.PI, 0);
     }
-    for (const [x, z, ry, mega] of [[0, 2.15, 0, true], [-1.5, 1.55, -.6, false], [1.5, 1.55, .6, false], [0, -2.15, Math.PI, false], [-1.6, -1.45, Math.PI + .7, false]]) protAdd(x, z, ry, { y: .6, pose: mega ? 'idle' : 'fist', mega });
-    flagPole(-2.6, -2.4, 3.6, false); flagPole(2.6, 2.4, 3.6, false);
+    for (const [x, z, ry, mega] of [[0, 2.15, 0, true], [-1.5, 1.55, -.6, false], [1.5, 1.55, .6, false], [0, -2.15, Math.PI, false], [-1.6, -1.45, Math.PI + .7, false]]) protAdd(x, z, ry, { y: .7, pose: mega ? 'idle' : 'fist', mega });
+    flagPole(-3.3, -3.1, 4, false); flagPole(3.3, 3.1, 4, false);
 
     // ---- the junction's name sign, and the city round about ----
     for (const s of [1, -1]) { put(new THREE.BoxGeometry(3.2, .8, .05), S.signs.chattar, 11.6 * s, 3.4, 9.1 * s); // a thin board: the name reads right from both sides
