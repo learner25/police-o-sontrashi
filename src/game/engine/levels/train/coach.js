@@ -68,14 +68,15 @@ function trainMats() {
     led: new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff1a0a, emissiveIntensity: 2, roughness: .3 }),
   };
   // gravel and sleepers, scrolled under the trains to make them run
-  // at the train's speed (about 1000 km/h) sharp sleepers would strobe and seem to stand still, so the bed is drawn as the eye sees
-  // it going past: the sleepers smeared into a band, the gravel into streaks
+  // the ballast under the tracks; the sleepers across it are real bars (trSleepers), so they read clearly from the roofs too
+  // (Saimon, 2026-12-26: he wants to see the railway's sleepers)
   m.bedTex = ctex(128, 512, (g, W, H) => {
     g.fillStyle = '#5c564d'; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(74,58,44,.55)'; g.fillRect(10, 0, W - 20, H);
-    for (let i = 0; i < 900; i++) { g.fillStyle = hsl(rand(20, 40), rand(4, 14), rand(26, 60)); const x = rand(0, W), y = rand(-60, H); g.globalAlpha = rand(.25, .7); g.fillRect(x, y, rand(1, 3), rand(40, 220)); }
+    for (let i = 0; i < 2600; i++) { g.fillStyle = hsl(rand(20, 40), rand(4, 14), rand(26, 60)); g.fillRect(rand(0, W), rand(0, H), rand(1, 4), rand(1, 4)); }
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, 10, H); g.fillRect(W - 10, 0, 10, H); // the shoulders of the ballast
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(14, 0, W - 28, H);
     g.globalAlpha = 1;
-    for (const x of [8, W - 10]) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x, 0, 2, H); }
+
   });
   m.bedTex.wrapS = m.bedTex.wrapT = THREE.RepeatWrapping;
   m.bed = new THREE.MeshStandardMaterial({ map: m.bedTex, roughness: 1 });

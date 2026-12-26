@@ -9,6 +9,7 @@ import { TR, TRN, trBake, trCoach, trLoco } from './coach.js';
 import { TRAIN_ID } from './mission.js';
 import { SND, ac, bus, master, noiseBuf, nz, tone } from '../../audio/sfx.js';
 import { _tc, _zeroM } from '../../physics/debris.js';
+import { stdc } from '../../world/dhakaTextures.js';
 
 /* ---- the country going by: route zones, laid out in 20 m slots of instanced pieces that are refilled as they come round ---- */
 const TR_ROUTE = [['jungle', 380], ['river', 180], ['jungle', 220], ['village', 260], ['metro', 480], ['river', 140], ['village', 220], ['jungle', 300], ['metro', 360]];
@@ -124,16 +125,16 @@ function trScroll(dt, force) {
     if (sl.k !== k || force) { sl.k = k; trFillSlot(si, k); dirty = true; }
   }
   if (dirty) for (const n in TRN.kinds) { const im = TRN.kinds[n].im; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
-  if (TRN.bedTex) TRN.bedTex.offset.y = (TRN.bedTex.offset.y + TRN.v * dt / 5.6) % 1;
+  { const st = Math.min(TRN.v * dt, .23); TRN.sph = ((TRN.sph || 0) + st) % .7; if (TRN.bedTex) TRN.bedTex.offset.y = (TRN.bedTex.offset.y + st / 5.6) % 1; for (const b of TRN.beds) if (b.userData.sl) b.userData.sl.position.z = TRN.sph; } // at the train's real speed sleepers 0.7 m apart would strobe and seem to stand still or run backwards, so the bed and its sleepers slide past at most a third of a sleeper a frame
 }
-// the tracks: a scrolling bed and rails for each, the outer two for passing trains
+function trSleepers(TM) { const n = 672, im = new THREE.InstancedMesh(boxGeo(2.5, .14, .24), TM.sleeper || (TM.sleeper = stdc(0x9d978c, { roughness: .95 })), n), m = new THREE.Matrix4(); for (let i = 0; i < n; i++) im.setMatrixAt(i, m.makeTranslation(0, TR.RAIL - .21, -350 + i * .7)); im.receiveShadow = true; im.frustumCulled = false; return im; } // the tracks: a scrolling bed, concrete sleepers every 0.7 m and rails for each, the outer two for passing trains
 function trTracks(TM) {
   TRN.bedTex = TM.bedTex; TM.bedTex.repeat.set(1, 470 / 5.6); TRN.beds = [];
   for (const x of [-12, TRN.xa, TRN.xb, 12]) {
     const g = new THREE.Group(); g.position.set(x, TRN.y0, 0);
     const bed = new THREE.Mesh(tplane(3.2, 470), TM.bed); bed.rotation.x = -Math.PI / 2; bed.position.set(0, -1.27, -115); bed.receiveShadow = true; g.add(bed);
     for (const rx of [-.72, .72]) { const r = new THREE.Mesh(new THREE.BoxGeometry(.08, .14, 470), TM.railM); r.position.set(rx, TR.RAIL - .07, -115); r.receiveShadow = true; g.add(r); }
-    level.add(g); TRN.beds.push(g);
+    g.userData.sl = trSleepers(TM); g.add(g.userData.sl); level.add(g); TRN.beds.push(g);
   }
 }
 // trains on the outer tracks: a passenger train and a freight, sent past now and then from ahead or overtaking from behind
