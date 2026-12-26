@@ -8,13 +8,13 @@ import { car } from '../../world/props.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gTree, gulshanMats, microbus } from '../gulshan/kit.js';
 import { brkClear, brkHitDecal, brkReset, hosAim, hosChair, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosMats, hosShoeRack, hosSpeaker, hosStandFan, hosTick, hosTube, hosVase, hosYardDoves } from '../hostage/kit.js';
-import { HOS_GAL_PAGODA, hosDesk, hosLantern, hosUpper, tmpCompound, tmpFlags, tmpFrontWall, tmpLamps, tmpMats, tmpSideWalls, tmpTiers } from '../temples/kit.js';
+import { HOS_GAL_PAGODA, hosDesk, hosLantern, hosUpper, tmpBuddha, tmpChaitya, tmpCompound, tmpFlags, tmpFrontWall, tmpLamps, tmpMats, tmpSideWalls, tmpTiers } from '../temples/kit.js';
 
 /* ---- প্যাগোডা, level ১৪: a hostage crisis in a Buddhist vihara in Dhaka. The gang has taken the compound; monks, novices and
    visitors are held in the prayer hall. Stage one is the courtyard round the white stupa and the bodhi tree, stage two the hall
    (the doors go in, the world slows, the doves burst out), stage three the boss, কালনাগ, with a hostage held in front of him beside
    the altar. The hall has two floors like রথ's: galleries over both aisles and a loft over the door. The stupa, the altar dais and
-   the gold chaitya on it never take a mark and cannot be broken; there is no figure and no writing on them. Original design ---- */
+   the golden Buddha on it never take a mark and cannot be broken; there is no writing on them. Original design ---- */
 const pagodaLevel = {
   name: 'প্যাগোডা', sky: ['#86a9d0', '#f6dcae'], fog: [0xdcc9a8, 30, 150], sun: [0xffdcaa, 3.0], hemi: [0xe8e4d8, 0x6d5c48, 1.55],
   sunPos: [42, 24, -8], sunDisc: 0xffe2b4,
@@ -160,22 +160,17 @@ const pagodaLevel = {
     for (let k = 0; k < 6; k++) PIGEON.perches.push({ p: V(-2.8 + k * 1.1, 4.78, 9.6), used: null });
     for (const [x, ry] of [[-6.3, 0], [6.3, 0]]) hosShoeRack(H, x, 6.7, ry);
     tmpFlags(T, V(-3.3, 4.7, 9.6), V(-11, 2.9, 36.3), .9, 20); tmpFlags(T, V(3.3, 4.7, 9.6), V(11, 2.9, 36.3), .9, 20);
-    // ---- inside, the north end: a marble dais, the altar on three stepped plinths, the gold chaitya on a lotus; none of it is ever touched ----
+    // ---- inside, the north end: a marble dais, the altar on three stepped plinths, the golden Buddha seated on a lotus (Saimon asked for him, 2026-12-26), two small chaityas; none of it is ever touched ----
     put(boxGeo(23.8, .35, 6.3), H.marble, 0, .175, -29); solid(0, -29, 23.8, 6.3, .35, 0, 'wall').nomark = true;
     { const g = new THREE.Group();
       g.add(Mesh(boxGeo(5, .5, 2.2), T.maroonP, 0, .25, 0)); g.add(Mesh(boxGeo(5.04, .06, 2.24), T.gold, 0, .5, 0));
       g.add(Mesh(boxGeo(3.8, .5, 1.7), T.maroonP, 0, .75, -.15)); g.add(Mesh(boxGeo(3.84, .06, 1.74), T.gold, 0, 1.0, -.15));
       g.add(Mesh(boxGeo(2.6, .5, 1.3), T.gold, 0, 1.25, -.3));
       // the lotus: two rings of petals
-      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; const p = new THREE.SphereGeometry(.26, 8, 6); p.scale(.55, 1, .3); g.add(Mesh(p, T.lotus, Math.cos(a) * .62, 1.72, -.3 + Math.sin(a) * .62, Math.sin(a) * .5, -a, -Math.cos(a) * .5)); }
-      g.add(Mesh(new THREE.CylinderGeometry(.66, .55, .3, 20), T.gold, 0, 1.65, -.3));
-      // the chaitya: a small gold stupa, bell dome, square top, rings, finial
-      g.add(Mesh(new THREE.CylinderGeometry(.55, .6, .4, 20), T.gold, 0, 2.0, -.3));
-      const d = new THREE.SphereGeometry(.56, 20, 10, 0, 6.283, 0, Math.PI / 2); d.scale(1, 1.4, 1); g.add(Mesh(d, T.gold, 0, 2.2, -.3));
-      g.add(Mesh(boxGeo(.34, .2, .34), T.gold, 0, 3.08, -.3)); g.add(Mesh(new THREE.ConeGeometry(.2, 1.3, 14), T.gold, 0, 3.82, -.3));
-      for (let k = 0; k < 5; k++) g.add(Mesh(new THREE.TorusGeometry(.17 - k * .025, .02, 6, 14), T.gold, 0, 3.35 + k * .2, -.3, Math.PI / 2));
-      g.add(Mesh(new THREE.SphereGeometry(.06, 8, 6), T.gold, 0, 4.5, -.3));
+      for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283; const p = new THREE.SphereGeometry(.3, 8, 6); p.scale(.55, 1, .3); g.add(Mesh(p, T.lotus, Math.cos(a) * .98, 1.72, -.3 + Math.sin(a) * .62, Math.sin(a) * .5, -a, -Math.cos(a) * .5)); }
+      g.add(Mesh(new THREE.CylinderGeometry(1.0, .85, .3, 24), T.gold, 0, 1.65, -.3));
       g.position.set(0, .35, -29.4); bake(g);
+      tmpBuddha(T, 0, 2.15, -29.75, 1.5); for (const sx of [-1, 1]) tmpChaitya(T, sx * 2.2, .88, -29.4, .42); // the Buddha on the lotus, a small chaitya on each side
       solid(0, -29.4, 5, 2.2, 4.6, .35, 'wall').nomark = true;
     }
     tmpLamps(T, -2.3, 2.3, .86, -28.15, 14); tmpLamps(T, -1.7, 1.7, 1.36, -28.6, 10);

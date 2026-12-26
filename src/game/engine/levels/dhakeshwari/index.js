@@ -8,14 +8,14 @@ import { cng, rickshaw } from '../../world/props.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gulshanMats, microbus } from '../gulshan/kit.js';
 import { brkClear, brkHitDecal, brkReset, hosAim, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosMats, hosPew, hosShoeRack, hosSpeaker, hosStandFan, hosTick, hosTube, hosVase, hosYardDoves } from '../hostage/kit.js';
-import { HOS_GAL_TEMPLE, hosDesk, hosUpper, tmpBell, tmpCompound, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls } from '../temples/kit.js';
+import { HOS_GAL_TEMPLE, hosDesk, hosUpper, tmpBell, tmpCompound, tmpDurga, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls } from '../temples/kit.js';
 
 /* ---- ঢাকেশ্বরী, level ১৫: a hostage crisis at Dhakeshwari temple in old Dhaka. Laid out after the real compound: the nahabatkhana
    gate in the south wall, the long pond on the west side with the old banyan at its south-east corner, the four small Shiva temples in
    a row by the pond, a second gate with a bell, the nat mandir in front of the main temple, which faces south with three carved doors
-   and its tall sikhara over the middle. Stage one is the courtyard, stage two the nat mandir (built here as a closed hall with a
+   and its tall sikhara over the middle; Ma Durga stands in the sanctum behind the open middle door (Saimon asked for her). Stage one is the courtyard, stage two the nat mandir (built here as a closed hall with a
    gallery round three sides, so the gang can hold it), stage three the boss, হায়েনা, with a hostage held in front of him by the
-   sanctum steps. The sanctum doors stay shut: no deity is shown. The main temple's front, its doors, the veranda and the four Shiva
+   sanctum steps. A brass grille across the open middle door keeps everyone and every round out of the sanctum. The main temple's front, its doors, the veranda and the four Shiva
    temples never take a mark and cannot be broken; there is no writing anywhere. The gang belongs to no faith ---- */
 const dhakeshwariLevel = {
   name: 'ঢাকেশ্বরী', sky: ['#7fa2cc', '#f7d4a2'], fog: [0xdbc4a0, 30, 150], sun: [0xffd49c, 3.0], hemi: [0xe6e0d6, 0x6d5a44, 1.6],
@@ -159,7 +159,9 @@ const dhakeshwariLevel = {
     for (const [x, z, w, d] of [[0, 6.1, 27, .3], [-13.35, -13, .3, 38.4], [13.35, -13, .3, 38.4]]) { put(boxGeo(w, .9, d), T.vermilion, x, HT + .95, z); }
     for (let x = -12; x <= 12; x += 2) put(new THREE.ConeGeometry(.14, .5, 4), T.templeYellow, x, HT + 1.65, 6.1);
     // ---- the main temple behind: a yellow block with red bands, three sikharas, the tall one over the middle room, a red pennant ----
-    box(0, -34.4, 22, 4.2, 10.6, T.templeYellow, 0, 'wall', true);
+    // the main temple's block, hollow in the middle for the sanctum (x ±1.9, from the hall's back wall to z -36.1, 4.2 m high)
+    for (const sx of [-1, 1]) box(sx * 6.45, -34.4, 9.1, 4.2, 10.6, T.templeYellow);
+    box(0, -34.4, 3.8, 4.2, 6.4, T.templeYellow, 4.2); box(0, -36.3, 3.8, .4, 4.2, T.templeYellow);
     put(boxGeo(22.2, .4, 4.4), T.vermilion, 0, 10.7, -34.4); put(new THREE.PlaneGeometry(22, .45), T.frieze, 0, 10.0, -36.52, 0, Math.PI, 0); put(new THREE.PlaneGeometry(22, .45), T.frieze, 0, 10.0, -32.28);
     const sikhara = (x, z, w0, n, dw, th) => {
       let y = 10.9; for (let k = 0; k < n; k++) { const w = w0 - k * dw, gg = new THREE.CylinderGeometry(w * .52, w * .62, th, 8, 1); put(gg, k % 2 ? T.vermilion : T.templeYellow, x, y + th / 2, z, 0, Math.PI / 8, 0); y += th; }
@@ -170,26 +172,46 @@ const dhakeshwariLevel = {
     const top = sikhara(0, -34.4, 6.6, 14, .38, 1.45); sikhara(-7, -34.4, 3.4, 6, .4, 1.0); sikhara(7, -34.4, 3.4, 6, .4, 1.0);
     put(new THREE.CylinderGeometry(.03, .03, 3, 5), T.basalt, 0, top + 2.2, -34.4); put(new THREE.PlaneGeometry(1.2, .6), T.pennant, .62, top + 3.3, -34.4);
     // ---- inside, the north end: the main temple's front as the hall's back wall: a raised veranda, small columns, three carved doors
-    // (the middle one taller), bells and garlands; the doors stay shut. None of it takes a mark ----
-    NM(box(0, ZB, 26.5, .5, HT, T.templeYellow));
+    // (the middle one taller, open on the sanctum), bells and garlands. None of it takes a mark ----
+    NM(box(-7.325, ZB, 11.85, .5, HT, T.templeYellow)); NM(box(7.325, ZB, 11.85, .5, HT, T.templeYellow)); NM(box(0, ZB, 2.8, .5, HT - 4.0, T.templeYellow, 4.0));
+    { // the sanctum (Saimon asked for Ma Durga, 2026-12-26): seen through a brass grille across the open middle door, which nobody passes
+      // and no round goes through. Inside: red walls, a marble floor, her pedestal, Ma Durga with her lion and the painted arch, lamps, garlands
+      const g = new THREE.Group();
+      for (let i = 0; i <= 14; i++) g.add(Mesh(new THREE.CylinderGeometry(.018, .018, 3.95, 6), H.brass, -1.4 + i * .2, 2.0, 0));
+      for (const y of [.42, 1.4, 2.6, 3.92]) g.add(Mesh(boxGeo(2.8, .05, .05), H.brass, 0, y, 0));
+      g.position.set(0, 0, ZB - .05); bake(g);
+      const gr = NM(solid(0, ZB, 2.8, .5, 4.0, 0, 'c-fit')); gr.mat = H.brass;
+      put(tplane(3.8, 3.85), H.marble, 0, .36, -34.17, -Math.PI / 2);
+      for (const sx of [-1, 1]) put(new THREE.PlaneGeometry(3.85, 4.2), T.vermilion, sx * 1.89, 2.1, -34.17, 0, -sx * Math.PI / 2, 0);
+      put(new THREE.PlaneGeometry(3.8, 4.2), T.vermilion, 0, 2.1, -36.09); put(new THREE.PlaneGeometry(3.8, 3.85), T.cream, 0, 4.19, -34.17, Math.PI / 2);
+      put(boxGeo(1.7, .6, 1.2), T.vermilion, 0, .65, -34.6); put(boxGeo(1.74, .06, 1.24), T.gold, 0, .96, -34.6);
+      tmpDurga(T, 0, .99, -34.45, 1.1);
+      tmpLamps(T, -.8, .8, .99, -33.95, 8);
+      tmpGarland(T, V(-1.8, 3.9, -35.9), V(1.8, 3.9, -35.9), .6, 24); tmpGarland(T, V(-1.85, 3.6, -33.2), V(-1.85, 3.6, -35.6), .5, 18); tmpGarland(T, V(1.85, 3.6, -33.2), V(1.85, 3.6, -35.6), .5, 18);
+      for (const sx of [-1, 1]) put(boxGeo(.1, 3.6, 1.15), H.door, sx * 1.8, 2.15, ZB - .85); // the carved leaves, swung open against the sanctum's sides
+      const li = new THREE.PointLight(0xffc27a, 9, 7, 1.6); li.position.set(0, 3.2, -33.4); level.add(li);
+    }
     put(boxGeo(25.8, .35, 5.6), H.marble, 0, .175, -29.2); NM(solid(0, -29.2, 25.8, 5.6, .35, 0, 'wall'));
     put(new THREE.PlaneGeometry(25.8, .12), T.vermilion, 0, .36, -26.38);
     for (const x of [-9.8, -4, 4, 9.8]) { put(new THREE.CylinderGeometry(.2, .22, 3.6, 12), T.templeYellow, x, 2.15, -27); put(boxGeo(.5, .25, .5), T.vermilion, x, .48, -27); put(boxGeo(.5, .25, .5), T.vermilion, x, 3.85, -27); NM(solid(x, -27, .42, .42, 3.6, .35, 'wall')).mat = T.templeYellow; }
     put(boxGeo(21, .35, .5), T.vermilion, 0, 4.15, -27); put(new THREE.PlaneGeometry(21, .4), T.frieze, 0, 4.55, -26.74);
     for (const [x0, x1] of [[-9.8, -4], [-4, 4], [4, 9.8]]) put(new THREE.TorusGeometry((x1 - x0) / 2, .1, 6, 16, Math.PI), T.vermilion, (x0 + x1) / 2, 3.0, -27);
     { const g = new THREE.Group(); // the three doors: carved wooden leaves in red-and-gold frames, brass studs
-      for (const [x, w, h] of [[-6.8, 1.6, 2.8], [0, 2.2, 3.4], [6.8, 1.6, 2.8]]) {
+      for (const [x, w, h] of [[-6.8, 1.6, 2.8], [0, 2.8, 3.65], [6.8, 1.6, 2.8]]) {
+        if (x === 0) { for (const sx of [-1, 1]) g.add(Mesh(boxGeo(.25, h + .25, .14), T.vermilion, sx * (w / 2 + .12), .35 + (h + .25) / 2 - .175, .07)); g.add(Mesh(boxGeo(w + .5, .25, .14), T.vermilion, 0, 4.12, .07)); }
+        else {
         g.add(Mesh(boxGeo(w + .5, h + .5, .12), T.vermilion, x, .35 + (h + .5) / 2, .06));
         g.add(Mesh(boxGeo(w, h, .1), H.door, x, .35 + h / 2, .14));
         g.add(Mesh(boxGeo(.04, h, .02), T.gold, x, .35 + h / 2, .2));
         for (let i = 0; i < 4; i++) for (const s of [-1, 1]) g.add(Mesh(new THREE.SphereGeometry(.035, 6, 5), H.brass, x + s * w * .25, .35 + h * (.2 + i * .2), .2));
+        }
         g.add(Mesh(new THREE.TorusGeometry(w / 2 + .25, .08, 6, 16, Math.PI), T.gold, x, .35 + h + .25, .1));
       }
       g.position.set(0, 0, ZB + .25); bake(g);
     }
-    for (let i = 0; i < 7; i++) tmpBell(T, -.9 + i * .3, 3.95, ZB + .7, .8);
-    put(boxGeo(2.4, .05, .05), H.brass, 0, 4.12, ZB + .7);
-    for (const [x, w] of [[-6.8, 1.6], [0, 2.2], [6.8, 1.6]]) tmpGarland(T, V(x - w / 2 - .2, .35 + (x ? 3.4 : 4.0), ZB + .45), V(x + w / 2 + .2, .35 + (x ? 3.4 : 4.0), ZB + .45), .35, 20);
+    for (let i = 0; i < 7; i++) tmpBell(T, -.9 + i * .3, 4.42, ZB + .7, .8);
+    put(boxGeo(2.4, .05, .05), H.brass, 0, 4.59, ZB + .7);
+    for (const [x, w] of [[-6.8, 1.6], [0, 2.8], [6.8, 1.6]]) tmpGarland(T, V(x - w / 2 - .2, x ? 3.75 : 4.3, ZB + .45), V(x + w / 2 + .2, x ? 3.75 : 4.3, ZB + .45), .35, 20);
     for (const sx of [-1, 1]) { // brass lamp stands at the middle door: part of the shrine
       put(new THREE.CylinderGeometry(.22, .28, .06, 12), H.brass, sx * 1.9, .38, -29.6); put(new THREE.CylinderGeometry(.03, .04, 1.3, 8), H.brass, sx * 1.9, 1.0, -29.6);
       put(new THREE.CylinderGeometry(.2, .08, .1, 12), H.brass, sx * 1.9, 1.7, -29.6); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; put(new THREE.SphereGeometry(.022, 6, 5), T.flame, sx * 1.9 + Math.cos(a) * .15, 1.8, -29.6 + Math.sin(a) * .15); }

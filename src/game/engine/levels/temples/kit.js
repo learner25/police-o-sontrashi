@@ -179,4 +179,109 @@ function tmpCompound(M, R, mat, top, gx = 3, seed = 0) {
   for (let x = -34; x <= 34; x += 4) if (Math.abs(x) > gx + 1) PIGEON.perches.push({ p: V(x + R(), 2.95, 36.5), used: null });
 }
 
-export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, hosDesk, hosLantern, hosUpper, tmpBell, tmpCompound, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls, tmpTiers };
+/* ---- the sacred figures (added on Saimon's ask, 2026-12-26): drawn simply and respectfully, decoration only. They have no collision
+   of their own and sit behind solids flagged nomark (the altar block, the sanctum's brass grille), so a round never reaches them ---- */
+const _tfu = V(0, 1, 0), _tfq = new THREE.Quaternion();
+// a limb from a to b (local points) as a capsule of radius r
+function tmpLimb(g, mat, a, b, r) {
+  const d = b.clone().sub(a), L = d.length(), m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(.01, L - 2 * r), 4, 8), mat);
+  m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.copy(_tfq.setFromUnitVectors(_tfu, d.normalize())); g.add(m); return m;
+}
+// the Buddha seated in meditation on a lotus, hands resting in his lap, in gold; s = scale (1 is about 1.65 m from seat to crown)
+function tmpBuddha(T, x, y, z, s = 1, ry = 0) {
+  const g = new THREE.Group(), G = T.gold, E = (sx, sy, sz, px, py, pz, r = 1) => { const o = new THREE.SphereGeometry(r, 18, 12); o.scale(sx, sy, sz); g.add(Mesh(o, G, px, py, pz)); };
+  E(.62, .2, .42, 0, .13, .02); // the crossed legs
+  for (const sx of [-1, 1]) { E(.2, .13, .2, sx * .42, .13, .16); E(.11, .05, .16, sx * .16, .25, .2); } // knees, the soles turned up
+  E(.32, .46, .23, 0, .64, 0); // the body
+  E(.36, .12, .25, 0, .95, -.01); // the shoulders
+  { const robe = new THREE.TorusGeometry(.28, .035, 6, 18, Math.PI * .9); g.add(Mesh(robe, G, -.02, .78, .03, .3, 0, 2.2)); } // the robe's fold over the left shoulder
+  for (const sx of [-1, 1]) { tmpLimb(g, G, V(sx * .34, .92, 0), V(sx * .38, .5, .08), .075); tmpLimb(g, G, V(sx * .38, .5, .08), V(sx * .1, .33, .22), .065); }
+  E(.2, .06, .13, 0, .32, .23); // the hands, one resting in the other
+  g.add(Mesh(new THREE.CylinderGeometry(.085, .1, .16, 12), G, 0, 1.08, 0));
+  E(.19, .225, .2, 0, 1.31, .01); // the head
+  { const hair = new THREE.SphereGeometry(.2, 16, 10, 0, 6.283, 0, Math.PI * .48); g.add(Mesh(hair, G, 0, 1.35, -.005)); for (let i = 0; i < 26; i++) { const a = i * 2.4, b = .15 + (i % 7) * .09; g.add(Mesh(new THREE.SphereGeometry(.028, 6, 5), G, Math.sin(a) * Math.sin(b * 3) * .19, 1.37 + Math.cos(b * 3) * .17, Math.cos(a) * Math.sin(b * 3) * .19)); } }
+  E(.09, .08, .09, 0, 1.55, 0); g.add(Mesh(new THREE.ConeGeometry(.04, .18, 10), G, 0, 1.69, 0)); // the crown of the head and its flame
+  for (const sx of [-1, 1]) E(.035, .12, .05, sx * .195, 1.24, -.01); // the long ears
+  for (const sx of [-1, 1]) g.add(Mesh(new THREE.BoxGeometry(.06, .008, .01), T.basalt, sx * .07, 1.32, .195)); // the eyes, closed in meditation
+  g.add(Mesh(new THREE.TorusGeometry(.42, .03, 6, 32), G, 0, 1.3, -.22)); // a halo behind the head
+  g.scale.setScalar(s); g.position.set(x, y, z); g.rotation.y = ry; bake(g);
+}
+// a small gold chaitya (stupa) on a lotus
+function tmpChaitya(T, x, y, z, s = 1) {
+  const g = new THREE.Group(), G = T.gold;
+  g.add(Mesh(new THREE.CylinderGeometry(.55, .6, .4, 20), G, 0, .2, 0));
+  const d = new THREE.SphereGeometry(.56, 20, 10, 0, 6.283, 0, Math.PI / 2); d.scale(1, 1.4, 1); g.add(Mesh(d, G, 0, .4, 0));
+  g.add(Mesh(boxGeo(.34, .2, .34), G, 0, 1.28, 0)); g.add(Mesh(new THREE.ConeGeometry(.2, 1.3, 14), G, 0, 2.02, 0));
+  for (let k = 0; k < 5; k++) g.add(Mesh(new THREE.TorusGeometry(.17 - k * .025, .02, 6, 14), G, 0, 1.55 + k * .2, 0, Math.PI / 2));
+  g.add(Mesh(new THREE.SphereGeometry(.06, 8, 6), G, 0, 2.7, 0));
+  g.scale.setScalar(s); g.position.set(x, y, z); bake(g);
+}
+// Ma Durga as she is shown in Bengal: standing, ten arms fanned out holding her weapons, a red sari with a gold border, the tall
+// gold crown, a golden face with large eyes and the third eye, her lion beside her, a painted arch (chalchitra) behind; s = scale (about 2.3 m)
+function tmpDurgaMats(T) {
+  if (tmpDurgaMats.m) return tmpDurgaMats.m;
+  const face = ctex(128, 128, (g, w, h) => {
+    g.fillStyle = '#f0b246'; g.beginPath(); g.ellipse(64, 66, 58, 62, 0, 0, 7); g.fill();
+    g.strokeStyle = '#2a1408'; g.lineWidth = 3; g.fillStyle = '#fbf6ea';
+    for (const sx of [-1, 1]) { // long almond eyes reaching to the temples, arched brows
+      g.beginPath(); g.moveTo(64 + sx * 8, 62); g.quadraticCurveTo(64 + sx * 26, 48, 64 + sx * 50, 56); g.quadraticCurveTo(64 + sx * 26, 72, 64 + sx * 8, 62); g.fill(); g.stroke();
+      g.fillStyle = '#1a0e06'; g.beginPath(); g.arc(64 + sx * 24, 60, 6.5, 0, 7); g.fill(); g.fillStyle = '#fbf6ea';
+      g.beginPath(); g.moveTo(64 + sx * 8, 44); g.quadraticCurveTo(64 + sx * 28, 32, 64 + sx * 52, 44); g.stroke();
+    }
+    g.fillStyle = '#fbf6ea'; g.beginPath(); g.ellipse(64, 34, 4, 10, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#1a0e06'; g.beginPath(); g.arc(64, 34, 2.6, 0, 7); g.fill(); // the third eye
+    g.fillStyle = '#c0141e'; g.beginPath(); g.arc(64, 20, 4, 0, 7); g.fill();
+    g.strokeStyle = '#8a4a1a'; g.beginPath(); g.moveTo(64, 60); g.lineTo(60, 84); g.lineTo(66, 86); g.stroke();
+    g.fillStyle = '#b0141c'; g.beginPath(); g.ellipse(64, 100, 9, 4.5, 0, 0, 7); g.fill();
+  });
+  const arch = ctex(256, 128, (g, w, h) => {
+    g.fillStyle = '#7a1a12'; g.fillRect(0, 0, w, h);
+    for (let r = 120; r > 20; r -= 14) { g.strokeStyle = r % 28 ? '#e8b84a' : '#f6efe0'; g.lineWidth = 6; g.beginPath(); g.arc(w / 2, h, r, Math.PI, 0); g.stroke(); }
+    for (let i = 0; i < 18; i++) { const a = Math.PI + i / 17 * Math.PI; g.fillStyle = i % 2 ? '#3f8f5a' : '#2f5fb3'; g.beginPath(); g.arc(w / 2 + Math.cos(a) * 112, h + Math.sin(a) * 112, 6, 0, 7); g.fill(); }
+  });
+  return tmpDurgaMats.m = { skin: stdc(0xf0b246, { roughness: .55 }), face: new THREE.MeshStandardMaterial({ map: face, roughness: .5, transparent: true }),
+    sari: stdc(0xc0141e, { roughness: .7 }), border: stdc(0xe1b04a, { roughness: .35, metalness: .6, emissive: 0x5a3a0c, emissiveIntensity: .4 }), hair: stdc(0x141010, { roughness: .8 }),
+    lion: stdc(0xe7c27a, { roughness: .7 }), mane: stdc(0xc98a3a, { roughness: .9 }), arch: new THREE.MeshStandardMaterial({ map: arch, roughness: .5, transparent: true, side: THREE.DoubleSide, emissive: 0x2a1006, emissiveIntensity: .4 }) };
+}
+function tmpDurga(T, x, y, z, s = 1, ry = 0) {
+  const D = tmpDurgaMats(T), g = new THREE.Group(), G = T.gold, E = (m, sx, sy, sz, px, py, pz) => { const o = new THREE.SphereGeometry(1, 18, 12); o.scale(sx, sy, sz); g.add(Mesh(o, m, px, py, pz)); };
+  // the painted arch behind her
+  { const sh = new THREE.Shape(); sh.moveTo(-1.25, 0); sh.lineTo(1.25, 0); sh.absarc(0, 0, 1.25, 0, Math.PI, false); const geo = new THREE.ShapeGeometry(sh, 24); const uv = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + 1.25) / 2.5, p.getY(i) / 1.25); g.add(Mesh(geo, D.arch, 0, 1.15, -.35)); }
+  // the sari, flaring to the feet, with its gold border; the blouse; the gold necklaces and the waistband
+  g.add(Mesh(new THREE.CylinderGeometry(.2, .42, 1.15, 20), D.sari, 0, .58, 0)); g.add(Mesh(new THREE.TorusGeometry(.42, .03, 6, 24), D.border, 0, .04, 0, Math.PI / 2));
+  g.add(Mesh(new THREE.TorusGeometry(.21, .03, 6, 20), D.border, 0, 1.14, 0, Math.PI / 2));
+  E(D.sari, .23, .3, .17, 0, 1.38, 0); E(D.skin, .25, .1, .15, 0, 1.62, 0);
+  { const pallu = new THREE.TorusGeometry(.26, .045, 6, 18, Math.PI * .8); g.add(Mesh(pallu, D.sari, .02, 1.3, .04, .25, 0, 2.3)); }
+  for (const r of [.16, .2]) g.add(Mesh(new THREE.TorusGeometry(r, .02, 6, 20, Math.PI), D.border, 0, 1.62 - (r - .16) * 2, .06, -.4, 0, Math.PI));
+  // the head: neck, the golden face, long black hair behind, the tall crown
+  g.add(Mesh(new THREE.CylinderGeometry(.07, .08, .14, 12), D.skin, 0, 1.73, 0));
+  E(D.skin, .17, .2, .16, 0, 1.92, 0); g.add(Mesh(new THREE.CircleGeometry(.17, 24), D.face, 0, 1.92, .158));
+  g.add(Mesh(boxGeo(.4, .8, .06), D.hair, 0, 1.5, -.16));
+  { const sh = new THREE.Shape(); sh.moveTo(-.24, 0); sh.lineTo(.24, 0); sh.lineTo(.17, .3); sh.quadraticCurveTo(0, .62, -.17, .3); sh.closePath(); g.add(Mesh(new THREE.ShapeGeometry(sh), G, 0, 2.04, .06)); g.add(Mesh(new THREE.ShapeGeometry(sh), G, 0, 2.04, -.06, 0, Math.PI, 0)); }
+  g.add(Mesh(new THREE.CylinderGeometry(.18, .18, .07, 18), G, 0, 2.06, 0)); g.add(Mesh(new THREE.ConeGeometry(.05, .2, 8), G, 0, 2.62, 0));
+  for (const sx of [-1, 1]) g.add(Mesh(new THREE.TorusGeometry(.04, .012, 6, 12), G, sx * .17, 1.86, .02, 0, Math.PI / 2, 0)); // earrings
+  // ten arms in a fan, five each side, each with what it holds
+  const holds = [
+    (h, sx) => { g.add(Mesh(new THREE.CylinderGeometry(.015, .015, 1.5, 6), G, h.x - sx * .12, h.y - .25, h.z + .12, .5, 0, sx * .3)); const t = new THREE.Group(); for (const dx of [-.07, 0, .07]) t.add(Mesh(new THREE.ConeGeometry(.02, .16, 6), G, dx, .1, 0)); t.add(Mesh(boxGeo(.18, .02, .02), G, 0, .02, 0)); t.position.set(h.x - sx * .12 + sx * .2, h.y + .38, h.z - .2); t.rotation.set(-.5, 0, -sx * .3); g.add(t); }, // the trident, held low across her
+    (h, sx) => g.add(Mesh(boxGeo(.035, .55, .01), T.brass, h.x + sx * .05, h.y + .3, h.z)), // the sword
+    (h, sx) => g.add(Mesh(new THREE.TorusGeometry(.09, .018, 6, 18), G, h.x + sx * .06, h.y + .1, h.z)), // the discus
+    (h, sx) => g.add(Mesh(new THREE.ConeGeometry(.05, .16, 10), D.lion, h.x + sx * .06, h.y + .08, h.z, 0, 0, sx * 1.2)), // the conch
+    (h, sx) => { g.add(Mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), T.leaf, h.x, h.y + .12, h.z)); g.add(Mesh(new THREE.SphereGeometry(.06, 8, 6), T.lotus, h.x, h.y + .3, h.z)); }, // the lotus
+  ];
+  for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) {
+    const a = (-.35 + k * .55) * sx, sh = V(sx * .22, 1.56, -.02 - k * .012), L = .58 + (k === 0 ? .05 : 0);
+    const el = V(sh.x + sx * Math.cos(a * sx) * .3, sh.y + Math.sin(a * sx) * .3 - .05, sh.z + .04);
+    const hd = V(sh.x + sx * Math.cos(a * sx + .25) * L, sh.y + Math.sin(a * sx + .25) * L, sh.z + .1);
+    tmpLimb(g, D.skin, sh, el, .045); tmpLimb(g, D.skin, el, hd, .04); g.add(Mesh(new THREE.SphereGeometry(.05, 8, 6), D.skin, hd.x, hd.y, hd.z));
+    g.add(Mesh(new THREE.TorusGeometry(.045, .012, 6, 12), G, el.x * .5 + hd.x * .5, el.y * .5 + hd.y * .5, el.z * .5 + hd.z * .5, Math.PI / 2, 0, 0));
+    if (sx > 0 && k === 0) holds[0](hd, sx); else holds[(k + (sx > 0 ? 0 : 2)) % 4 + 1](hd, sx);
+  }
+  // her lion at her right side, looking out
+  { const L = new THREE.Group(); const S = (m, sx, sy, sz, px, py, pz) => { const o = new THREE.SphereGeometry(1, 16, 10); o.scale(sx, sy, sz); L.add(Mesh(o, m, px, py, pz)); };
+    S(D.lion, .38, .2, .18, 0, .45, 0); S(D.mane, .2, .22, .22, .3, .6, 0); S(D.lion, .12, .11, .11, .42, .62, 0); S(D.basalt || T.basalt, .02, .02, .02, .53, .65, .05); S(T.basalt, .02, .02, .02, .53, .65, -.05);
+    for (const [lx, lz] of [[-.25, .08], [-.25, -.08], [.22, .08], [.22, -.08]]) L.add(Mesh(new THREE.CylinderGeometry(.04, .045, .35, 8), D.lion, lx, .18, lz));
+    L.add(Mesh(new THREE.CylinderGeometry(.015, .02, .4, 6), D.lion, -.48, .55, 0, 0, 0, .9));
+    L.position.set(.5, 0, .25); L.rotation.y = -Math.PI / 2 + .5; g.add(L); }
+  g.scale.setScalar(s); g.position.set(x, y, z); g.rotation.y = ry; bake(g);
+}
+
+export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpChaitya, tmpCompound, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls, tmpTiers };
