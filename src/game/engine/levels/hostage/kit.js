@@ -495,7 +495,7 @@ function hosMats() {
     chairs: [0xc62828, 0x1565c0, 0x2e7d32, 0xf2f2ee].map(c => stdc(c, { roughness: .45 })),
     jug: [0x2a9d8f, 0xe76f51, 0xe9c46a, 0x457b9d].map(c => stdc(c, { roughness: .4 })),
     shoes: [0x2b2b2b, 0x6b4a2e, 0x8a1c1c, 0x1b3d6e, 0xcfc8b8].map(c => stdc(c, { roughness: .8 })),
-    acBody: stdc(0xf4f4f0, { roughness: .4 }), speaker: stdc(0x222226, { roughness: .6 }), cloth: stdc(0xf3efe3, { roughness: .9, side: THREE.DoubleSide }),
+    acBody: stdc(0xf4f4f0, { roughness: .4 }), speaker: stdc(0x222226, { roughness: .6 }), cloth: stdc(0xf3efe3, { roughness: .9, side: THREE.DoubleSide }), carved: stdc(0xd9c29c, { roughness: .72 }),
   };
   m.bulb.ei0 = 2.2;
   return m;

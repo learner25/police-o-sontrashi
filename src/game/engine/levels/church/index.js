@@ -137,7 +137,23 @@ const churchLevel = {
     // ---- inside: the sanctuary at the north end, a rail in front of it; the altar and the cross are never touched ----
     put(boxGeo(21.8, .35, 6.3), H.marble, 0, .175, -29); solid(0, -29, 21.8, 6.3, .35, 0, 'wall').nomark = true;
     { const g = new THREE.Group(); g.add(Mesh(boxGeo(3.2, 1.0, 1.1), H.marble, 0, .5, 0)); g.add(Mesh(boxGeo(3.4, .04, 1.3), H.cloth, 0, 1.02, 0)); g.add(Mesh(boxGeo(3.42, .5, .02), H.cloth, 0, .78, .66)); g.position.set(0, .35, -29.6); bake(g); solid(0, -29.6, 3.4, 1.3, 1.37, 0, 'wall').nomark = true; }
-    put(boxGeo(.22, 2.4, .1), H.woodDark, 0, 6.1, ZB + .32); put(boxGeo(1.3, .22, .1), H.woodDark, 0, 6.6, ZB + .32);
+    // the crucifix on the back wall over the altar: a dark wooden cross and a simple carved figure of Jesus on it, in pale wood.
+    // Like the altar it carries no collision and the wall behind it takes no marks, so it is never damaged
+    { const g = new THREE.Group(), C = H.carved;
+      g.add(Mesh(boxGeo(.24, 2.6, .12), H.woodDark, 0, -.4, 0)); g.add(Mesh(boxGeo(1.42, .24, .12), H.woodDark, 0, 0, 0));
+      const limb = (a, b, r0, r1, m) => { const d = b.clone().sub(a), L = d.length(), c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, 10), m);
+        c.position.copy(a).add(b).multiplyScalar(.5); c.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(c); };
+      const z = .09;
+      for (const sx of [-1, 1]) { limb(V(sx * .1, -.3, z), V(sx * .6, -.03, z), .042, .03, C); g.add(Mesh(new THREE.SphereGeometry(.034, 8, 6), C, sx * .61, -.02, z)); }
+      { const t = new THREE.Mesh(new THREE.CylinderGeometry(.115, .085, .44, 12), C); t.position.set(0, -.5, z); g.add(t); }
+      g.add(Mesh(new THREE.SphereGeometry(.1, 12, 10), C, 0, -.3, z - .005)); // shoulders and chest rounded off
+      const hd = new THREE.Group(); hd.position.set(.015, -.16, z + .02); hd.rotation.set(.35, 0, -.22); g.add(hd); // the head bowed to one side
+      hd.add(Mesh(new THREE.SphereGeometry(.082, 14, 12), C, 0, 0, 0)); hd.add(Mesh(new THREE.TorusGeometry(.083, .013, 6, 18), H.woodDark, 0, .045, 0, Math.PI / 2 - .2));
+      hd.add(Mesh(new THREE.ConeGeometry(.06, .09, 10), C, 0, -.075, .01, Math.PI));
+      { const lc = new THREE.Mesh(new THREE.CylinderGeometry(.1, .125, .17, 12), H.cloth); lc.position.set(0, -.78, z); g.add(lc); } // the loincloth
+      for (const sx of [-1, 1]) limb(V(sx * .05, -.84, z), V(sx * .012, -1.42, z + .01), .045, .03, C);
+      g.add(Mesh(boxGeo(.09, .05, .07), C, 0, -1.46, z + .03));
+      g.scale.setScalar(1.4); g.position.set(0, 6.5, ZB + .34); bake(g); }
     for (const sx of [-1, 1]) { box(sx * 5.3, -24.3, 8, .3, .95, H.woodDark, 0, 'crate'); for (let k = 0; k < 10; k++) put(new THREE.CylinderGeometry(.03, .03, .8, 6), H.brass, sx * (1.5 + k * .85), .45, -24.3); }
     // ---- the upper floor: galleries over both side aisles and the choir loft over the door, all one U at 4.7 m, stairs up from
     // beside the door on both sides. The gang posts men up here; the railings are cover that splinters and breaks ----
