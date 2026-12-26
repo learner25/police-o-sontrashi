@@ -3,10 +3,10 @@ import * as THREE from 'three/webgpu';
 import { V, rand } from '../../core/util.js';
 import { boxGeo } from '../../world/textures.js';
 import { Mesh, box, floorPlanes, pickR, place, put, seeded, solid, tplane } from '../builder.js';
-import { ctex, dhakaMats, stdc } from '../../world/dhakaTextures.js';
+import { BNF, ctex, dhakaMats, stdc } from '../../world/dhakaTextures.js';
 import { busV, cng, rickshaw, sym, truck, wheel } from '../../world/props.js';
 import { STD_SPAWN } from '../yard/map.js';
-import { gLamp, gSignal, gTree, gulshanMats, microbus } from '../gulshan/kit.js';
+import { gLamp, gSignal, gTree, glowSign, gulshanMats, microbus } from '../gulshan/kit.js';
 import { PROT, protAdd, protFill, protFright, protTick, shahbagMats } from './kit.js';
 import { addCloth } from '../../physics/cloth.js';
 
@@ -25,7 +25,8 @@ const shahbagLevel = {
   // where the protesters in the square stand when nobody is shooting (they come back here after they run)
   civSpots: (() => {
     const l = [];
-    for (const s of [1, -1]) for (const [x, z] of [[-6.5, 2.8], [-2.2, 3.6], [2.6, 3.4], [6.6, 2.4], [-7.6, -1.2], [-4.4, 5.8], [3.8, 6.2], [-5.6, 11.5], [6.4, 13.6], [-2.8, 17.5], [4.4, 20.6], [-16.5, 4.4], [-21, -2.6], [-25.5, -4], [14.6, 6.4], [27.5, 6.4]])
+    // the ring round the column first, so the protesters gather there (Saimon: inside the circle), then the square round it
+    for (const [x, z] of [...[25, 62, 100, 138, 168].map(d => [Math.cos(d * Math.PI / 180) * 4.4, Math.sin(d * Math.PI / 180) * 4.4]), [-6.5, 2.8], [-2.2, 3.6], [2.6, 3.4], [6.6, 2.4], [-7.6, -1.2], [-4.4, 5.8], [3.8, 6.2], [-5.6, 11.5], [6.4, 13.6], [-2.8, 17.5], [4.4, 20.6], [-16.5, 4.4], [-21, -2.6], [-25.5, -4], [14.6, 6.4], [27.5, 6.4]]) for (const s of [1, -1])
       l.push([x * s, z * s]);
     return l;
   })(),
@@ -45,6 +46,7 @@ const shahbagLevel = {
     floorPlanes(M.asphalt, M.asphalt);
     Object.assign(PROT, { spots: [], made: false, inst: [], fig: [], calm: 0, cyc: 1.5, bubT: 3 });
     const ROT = (s, ry) => s > 0 ? ry : ry + Math.PI;
+    const birdemSign = glowSign('বারডেম হাসপাতাল', '#ffffff', '#1d4f9a', 1024, 160, 96, .4), museumSign = glowSign('বাংলাদেশ জাতীয় জাদুঘর', '#5a2a18', '#f3d9a8', 1280, 190, 104, .3);
     // the edge of the map: invisible walls all round
     for (const b of [solid(-36.9, 0, .6, 74, 14, 0, 'wall'), solid(36.9, 0, .6, 74, 14, 0, 'wall'), solid(0, -36.9, 74, .6, 14, 0, 'wall'), solid(0, 36.9, 74, .6, 14, 0, 'wall')]) b.ghost = true; // no posters on these (they would hang in the air over the crowd)
     // a bamboo pole with the national flag waving from it
@@ -123,7 +125,13 @@ const shahbagLevel = {
       box(-8.7 * s, 33.4 * s, 1.0, 1.4, 1.1, G.green, 0, 'c-tin');
       // behind the hoarding: a tall old tree line and, further back, the hospital
       for (const [x, z, h] of [[-15.5, 15, 12], [-16, 22, 13], [-15, 29, 11.5], [-16.5, 35, 12.5], [-20, 18.5, 11], [-21, 26, 12], [-24, 14, 10], [-19, 32, 11]]) gTree(G, R, x * s, z * s, h);
-      box(-31 * s, 25 * s, 12, 24, 16, S.hospital, 0, 'wall'); put(new THREE.PlaneGeometry(7, 1.1), S.signs.hosp, -24.97 * s, 13.5, 25 * s, 0, ROT(s, Math.PI / 2), 0);
+      box(-31 * s, 25 * s, 12, 24, 16, S.hospital, 0, 'wall');
+      if (s > 0) { // north-west: BIRDEM hospital, a taller white block with its name on the face and on the roof
+        put(boxGeo(12, 12, 24), S.hospital, -31 * s, 22, 25 * s);
+        put(new THREE.PlaneGeometry(9, 1.4), birdemSign, -24.97 * s, 14.5, 25 * s, 0, ROT(s, Math.PI / 2), 0);
+        put(new THREE.PlaneGeometry(10, 1.8), birdemSign, -25.5 * s, 29.2, 25 * s, 0, ROT(s, Math.PI / 2), 0);
+        for (const z of [21, 29]) put(boxGeo(.12, 1.6, .12), G.steel, -25.6 * s, 28.4, z * s);
+      } else put(new THREE.PlaneGeometry(7, 1.1), S.signs.hosp, -24.97 * s, 13.5, 25 * s, 0, ROT(s, Math.PI / 2), 0);
 
       // ---- the static crowd at the road mouths ----
       for (let x = -7.4, k = 0; x < 9.6; x += 2.35, k++) {
@@ -186,7 +194,12 @@ const shahbagLevel = {
       box(30.5 * s, 26 * s, 12, 20, 11, S.pinkStone, 0, 'wall');
       for (let k = 0; k < 6; k++) { const z = (17.8 + k * 3.3) * s; put(new THREE.PlaneGeometry(1.6, 3.2), S.archDark, 24.47 * s, 2.2, z, 0, ROT(s, -Math.PI / 2), 0); put(new THREE.CircleGeometry(.8, 12, 0, Math.PI), S.archDark, 24.47 * s, 3.8, z, 0, ROT(s, -Math.PI / 2), 0); }
       put(boxGeo(12.6, .8, 20.6), S.pinkStone, 30.5 * s, 11.4, 26 * s);
-      if (s > 0) put(new THREE.PlaneGeometry(7, 1.1), S.signs.museum, 24.45 * s, 8, 26 * s, 0, ROT(s, -Math.PI / 2), 0);
+      if (s < 0) { // south-west of the junction, as on the map in Saimon's photos: the National Museum, its name large on the face and on a gate
+        put(new THREE.PlaneGeometry(11, 1.6), museumSign, 24.45 * s, 8.6, 26 * s, 0, ROT(s, -Math.PI / 2), 0);
+        put(boxGeo(1.2, 3.4, 9), S.pinkStone, 23.9 * s, 1.7, 26 * s); put(boxGeo(2.6, .4, 10), S.pinkStone, 23.6 * s, 3.6, 26 * s); // the entrance porch
+        for (const z of [23, 29]) { put(boxGeo(.6, 3.2, .6), S.pinkStone, 17.2 * s, 1.6, z * s); }
+        put(new THREE.PlaneGeometry(6.4, .9), museumSign, 17.2 * s, 3.5, 26 * s, 0, ROT(s, -Math.PI / 2), 0); put(boxGeo(.3, .3, 6.6), S.pinkStone, 17.2 * s, 3.1, 26 * s);
+      }
     });
 
     // ---- two sculptures of this game's own, on stepped plinths at the far ends of the cross road (Saimon asked for sculptures in
@@ -264,16 +277,14 @@ const shahbagLevel = {
     const colTex = ctex(1024, 1024, (g, W, H) => {
       const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#dc7d5c'); gr.addColorStop(1, '#cf6f4e'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
       for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${90 + rand(0, 60) | 0},${40 + rand(0, 30) | 0},${25 + rand(0, 20) | 0},${rand(.03, .09)})`; g.fillRect(rand(0, W), rand(0, H), rand(4, 40), rand(2, 14)); }
-      g.fillStyle = '#1c1512';
-      for (let row = 0, y = 30; y < H - 20; row++, y += 38) { // staggered rows of round holes and short slots, no letters, a plain band every fifth row
-        if (row % 5 === 4) continue;
-        for (let x = (row % 2) * 20 + 12; x < W - 12; x += 40) {
-          const k = (row * 7 + (x / 40 | 0) * 3) % 5;
-          if (k === 0 || k === 4) continue;
-          g.beginPath();
-          if (k === 1 || k === 3) g.arc(x, y, 6, 0, 7); else g.rect(x - 11, y - 4, 22, 8);
-          g.fill();
-        }
+      // cut-out lettering, dark where the steel is cut through: the square's own name and place, in rows round the column
+      // (the real column carries a poem; that is not copied here)
+      g.fillStyle = '#1c1512'; g.textBaseline = 'middle';
+      const lines = ['হাদি চত্বর', 'শাহবাগ · ঢাকা', 'হাদি চত্বর', 'জনতার চত্বর', 'শাহবাগ', 'হাদি চত্বর · শাহবাগ', 'ঢাকা'];
+      for (let row = 0, y = 52; y < H - 30; row++, y += 96) {
+        const t = lines[row % lines.length], fs = row % 3 === 0 ? 84 : 62; g.font = `700 ${fs}px ${BNF}`;
+        const w = g.measureText(t).width + 70;
+        for (let x = (row % 2) * 120 - w; x < W + w; x += w) g.fillText(t, x, y);
       }
     });
     colTex.wrapS = colTex.wrapT = THREE.RepeatWrapping; colTex.repeat.set(2, 2.5);
@@ -284,6 +295,8 @@ const shahbagLevel = {
     solid(0, 0, 3.5, 3.5, 13.7, 0, 'wall').mat = colMat;
     for (const [x, z, ry, mega] of [[0, 2.15, 0, true], [-1.5, 1.55, -.6, false], [1.5, 1.55, .6, false], [0, -2.15, Math.PI, false], [-1.6, -1.45, Math.PI + .7, false]]) protAdd(x, z, ry, { y: .7, pose: mega ? 'idle' : 'fist', mega });
     flagPole(-3.3, -3.1, 4, false); flagPole(3.3, 3.1, 4, false);
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + .2, r = k % 2 ? 4.9 : 5.25; if (Math.abs(Math.sin(a)) > .93) continue; // leave the wreaths in view
+      protAdd(Math.cos(a) * r, Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)), {}); }
 
     // ---- the junction's name sign, and the city round about ----
     for (const s of [1, -1]) { put(new THREE.BoxGeometry(3.2, .8, .05), S.signs.chattar, 11.6 * s, 3.4, 9.1 * s); // a thin board: the name reads right from both sides
