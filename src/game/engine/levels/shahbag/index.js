@@ -16,8 +16,8 @@ import { addCloth } from '../../physics/cloth.js';
    park railing and the museum's pink stone behind. A stage in the middle; the police have closed every road mouth and the crowd
    presses up behind the barriers. The fight happens among the protesters ---- */
 const shahbagLevel = {
-  name: 'হাদি চত্বর, শাহবাগ', sky: ['#aeb9c3', '#e2e0d8'], fog: [0xd2d3cf, 30, 150], sun: [0xfff3e0, 2.0], hemi: [0xdfe4e8, 0x6b6656, 1.65],
-  sunPos: [-22, 62, 30], sunDisc: 0xf4f1ea, // a grey, hazy sky, as in the photos
+  name: 'হাদি চত্বর, শাহবাগ', sky: ['#6fa6d8', '#d6e3ec'], fog: [0xd3dde4, 45, 200], sun: [0xfff0d4, 2.9], hemi: [0xdbe6ef, 0x6e6650, 1.45],
+  sunPos: [-34, 50, -24], sunDisc: 0xfff7e6, // a clear, bright afternoon with a little haze, as in Saimon's photo of the square
   endWin: 'পুলিশের জয়! হাদি চত্বর সন্ত্রাসীমুক্ত', endLose: 'সন্ত্রাসীরা হাদি চত্বরে তাণ্ডব চালিয়েছে',
   tip: 'হাদি চত্বর, শাহবাগ · অবস্থান কর্মসূচি · বিক্ষোভকারীদের মাঝে লড়াই, নিরীহ মানুষের গায়ে গুলি নয়',
   civNames: ['বিক্ষোভকারী', 'ছাত্র', 'ছাত্রী', 'বিক্ষোভকারী', 'শ্রমিক', 'সাংবাদিক', 'শিক্ষক', 'বিক্ষোভকারী', 'চা-ওয়ালা', 'ফুল বিক্রেতা', 'ছাত্র', 'বিক্ষোভকারী'],
@@ -95,10 +95,11 @@ const shahbagLevel = {
       // the hoarding wall at the back of the strip: a concrete barrier base, white sheets above, posters and spray paint
       for (let z = 11.5, k = 0; z < 36.9; z += 3.2, k++) {
         const len = Math.min(3.2, 36.9 - z), zc = z + len / 2;
-        box(-13.8 * s, zc * s, .55, len, .9, S.jersey, 0, 'wall');
-        box(-13.85 * s, zc * s, .12, len - .06, 1.8, S.hoard[k % 3], .9, 'wall');
-        put(new THREE.CylinderGeometry(.04, .04, 3.1, 6), M.chrome, -13.92 * s, 1.55, z * s);
+        if (k % 4 === 2) box(-13.75 * s, zc * s, .7, len, 2.6, S.rust, 0, 'wall'); // as in the photos: here and there a rusty container side stands in for the wall
+        else { box(-13.8 * s, zc * s, .55, len, .9, S.jersey, 0, 'wall'); box(-13.85 * s, zc * s, .12, len - .06, 1.8, S.hoard[k % 3], .9, 'wall'); }
+        put(new THREE.CylinderGeometry(.04, .04, 3.4, 6), M.chrome, -13.92 * s, 1.7, z * s);
       }
+      for (const y of [2.85, 3.05, 3.25]) put(boxGeo(.025, .025, 25.4), M.chrome, -13.92 * s, y, 24.2 * s); // barbed wire along the top
       for (let x = -36.9, k = 0; x < -14; x += 3.2, k++) { const len = Math.min(3.2, -14 - x), xc = x + len / 2; box(xc * s, 11.8 * s, len, .55, .9, S.jersey, 0, 'wall'); box(xc * s, 11.85 * s, len - .06, .12, 1.8, S.hoard[(k + 1) % 3], .9, 'wall'); }
       // the piers: tall shafts with a flared top; the deck reaches the north ones, the one nearest the junction stands bare,
       // the launching girder rests over it, ready to set the next span
@@ -210,22 +211,8 @@ const shahbagLevel = {
         put(new THREE.TorusGeometry(.38, .05, 8, 24), S.bronze, x, 4.45, 0, 0, Math.PI / 2, 0);
       }
     }
-    // ---- হাদি চত্বর (Hadi Chattar, Saimon's name for the square): the junction is paved as a round plaza with a black and white kerb ring,
-    //      a name arch over the avenue on each side and two name pillars on the plaza (place-name signs only: no portraits, no party material) ----
-    put(new THREE.CircleGeometry(7.6, 48), G.paver, 0, .013, 0, -Math.PI / 2);
-    put(new THREE.RingGeometry(7.6, 7.85, 48), S.kerbRing, 0, .016, 0, -Math.PI / 2);
-    put(new THREE.RingGeometry(3.9, 4.05, 40), S.kerbRing, 0, .016, 0, -Math.PI / 2);
-    for (const s of [1, -1]) {
-      // the arch: two steel posts on the road edges, a green board with the square's name, readable from both sides
-      for (const x of [-6.9, 9.7]) { put(new THREE.CylinderGeometry(.16, .2, 6.6, 10), G.steel, x * s, 3.3, 10.4 * s); solid(x * s, 10.4 * s, .4, .4, 6.6, 0, 'c-pole'); }
-      put(boxGeo(17, .25, .3), G.steel, 1.4 * s, 6.65, 10.4 * s);
-      put(new THREE.BoxGeometry(11, 1.4, .18), S.signs.hadiArch, 1.4 * s, 5.75, 10.4 * s, 0, s > 0 ? Math.PI : 0, 0);
-      // a name pillar on the plaza: a white column, the name on two faces near the top, a lamp on it
-      const px = 5.4 * s, pz = 5.4 * s;
-      box(px, pz, .9, .9, 4.2, S.marble, 0, 'wall'); put(boxGeo(1.3, .3, 1.3), S.marble, px, .15, pz); put(boxGeo(1.1, .2, 1.1), S.bronze, px, 4.3, pz);
-      for (const [ox, oz, ry] of [[0, .46, 0], [0, -.46, Math.PI], [.46, 0, Math.PI / 2], [-.46, 0, -Math.PI / 2]]) put(new THREE.PlaneGeometry(.86, .5), S.signs.hadiSmall, px + ox, 3.6, pz + oz, 0, ry, 0);
-      put(new THREE.SphereGeometry(.22, 12, 8), G.light, px, 4.62, pz);
-    }
+    // ---- হাদি চত্বর (Hadi Chattar): in Saimon's photo the square is open, dusty asphalt with the crowd standing loose on it, so no paving,
+    //      no arches and no pillars here (it keeps the game's own landmark in the middle); the square's name hangs on the footbridge (below) and on the corner signs ----
     // ---- from Saimon's photo of the square: clusters of horn loudspeakers on poles round the plaza, a footbridge over the cross road
     //      on a red steel frame with a tin roof, and many more national flags in the crowd ----
     const horns = (x, z, ry, h = 6.2) => {
@@ -243,14 +230,15 @@ const shahbagLevel = {
       for (const dx of [-1.1, 1.1]) { put(boxGeo(.06, 1.0, 20.2), M.chrome, fx + dx, 6.0, 0); for (let z = -9.6; z <= 9.7; z += 2.4) put(boxGeo(.06, 2.4, .06), M.chrome, fx + dx, 6.7, z); }
       put(boxGeo(2.8, .06, 20.6), M.roofTin, fx, 7.9, 0);
       for (const z of [-9.6, 9.6]) put(boxGeo(2.4, .5, .35), S.truss, fx, 4.95, z);
-      put(new THREE.PlaneGeometry(6, .7), S.banners[s > 0 ? 4 : 2], fx + 1.25 * s, 4.75, 0, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2, 0);
+      put(new THREE.PlaneGeometry(8, 1.02), S.signs.hadiArch, fx + 1.24 * s, 4.7, 0, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2, 0); // the square's name, facing the square
+      put(new THREE.PlaneGeometry(6, .7), S.banners[s > 0 ? 4 : 2], fx - 1.24 * s, 4.75, 0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2, 0);
       // flags held up all through the crowds at the road mouths
       for (const [x, z] of [[-5.5, 38], [-1, 39.5], [2.5, 38.2], [6.8, 39.2], [8.8, 41.5], [-3.5, 43], [3.8, 44.5]]) flagPole(x * s, z * s, rand(4.2, 5.4), false);
       for (const [x, z] of [[-38.5, -5.5], [-39.5, -1.5], [-38.2, 5.2], [-42, 2.6], [-44, -4]]) flagPole(x * s, z * s, rand(4.2, 5.4), false);
     }
 
     // ---- the landmark of হাদি চত্বর (Saimon asked for one in place of the tower in his photo; this is the game's own design, not a copy):
-    //      a stepped round marble base, three tall white blades leaning in to meet at the top, a red sun held between them, green bands
+    //      a stepped round marble base, three tall weathered-steel blades (the rust orange of the square in the photo) leaning in to meet at the top, a red sun held between them, green bands
     //      at their feet; the protest leaders stand on the steps with a megaphone, speaker stacks either side ----
     put(new THREE.CylinderGeometry(2.6, 2.7, .3, 40), S.marble, 0, .15, 0); put(new THREE.CylinderGeometry(2.0, 2.1, .3, 40), S.marble, 0, .45, 0);
     solid(0, 0, 3.6, 3.6, .6, 0, 'wall').mat = S.marble; solid(0, 0, 1.7, 1.7, 10.5, 0, 'wall').mat = S.marble;
@@ -258,7 +246,7 @@ const shahbagLevel = {
       const a = k / 3 * Math.PI * 2 + Math.PI / 6, r0 = 1.15, bx = Math.cos(a) * r0, bz = Math.sin(a) * r0;
       const blade = new THREE.Group(); blade.position.set(bx, .6, bz); blade.rotation.set(0, -a + Math.PI / 2, 0);
       const lean = new THREE.Group(); lean.rotation.x = -.105; blade.add(lean);
-      lean.add(Mesh(boxGeo(.95, 9.8, .22), S.marble, 0, 4.9, 0), Mesh(boxGeo(.97, .9, .24), G.green, 0, .45, 0), Mesh(boxGeo(.97, .12, .24), S.bronze, 0, 9.85, 0));
+      lean.add(Mesh(boxGeo(.95, 9.8, .22), S.rust, 0, 4.9, 0), Mesh(boxGeo(.97, .9, .24), G.green, 0, .45, 0), Mesh(boxGeo(.97, .12, .24), S.bronze, 0, 9.85, 0));
       blade.updateMatrixWorld(true);
       blade.traverse(o => { if (o.isMesh) { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); put(g, o.material, 0, 0, 0); } });
     }
@@ -276,11 +264,48 @@ const shahbagLevel = {
     // ---- the junction's name sign, and the city round about ----
     for (const s of [1, -1]) { put(new THREE.BoxGeometry(3.2, .8, .05), S.signs.chattar, 11.6 * s, 3.4, 9.1 * s); // a thin board: the name reads right from both sides
       put(new THREE.CylinderGeometry(.05, .05, 3.4, 6), G.steel, 11.6 * s, 1.7, 9.2 * s); }
+    // the city beyond, as the photos show it: Shahbag is low and green, so a deep belt of big old trees all round, low buildings
+    // between them, a long building with a row of shallow domes over the trees and the tall lattice radio mast with its guy wires
+    const farTree = (x, z, h) => {
+      put(new THREE.CylinderGeometry(.3, .5, h * .5, 6), G.bark, x, h * .25, z);
+      for (let i = 0; i < 4; i++) { const r = h * rand(.2, .28); put(new THREE.IcosahedronGeometry(r, 1), pickR(R, G.leaf), x + rand(-1, 1) * h * .16, h * rand(.6, .78), z + rand(-1, 1) * h * .16, rand(0, 3), rand(0, 3), 0); }
+    };
+    for (let i = 0; i < 150; i++) {
+      const a = R() * Math.PI * 2, r = 40 + R() * 46, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (Math.abs(x) < 12 || Math.abs(z) < 11) continue; // keep the roads' far ends open
+      farTree(x, z, 11 + R() * 9);
+    }
     for (let i = 0; i < 40; i++) {
-      const a = R() * Math.PI * 2, r = 55 + R() * 90, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const a = R() * Math.PI * 2, r = 70 + R() * 80, x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.abs(x) < 14 || Math.abs(z) < 12) continue;
-      const w = 9 + R() * 14, d = 9 + R() * 14, h = 14 + R() * 34;
+      const w = 10 + R() * 16, d = 10 + R() * 16, h = 8 + R() * 12;
       put(boxGeo(w, h, d), pickR(R, M.facades), x, h / 2, z);
+    }
+    { // the long building with its row of shallow domes, west of the square past the trees
+      const bx = -78, bz = 30;
+      put(boxGeo(16, 9, 46), M.concrete, bx, 4.5, bz); put(boxGeo(16.6, .6, 46.6), M.concrete, bx, 9.3, bz);
+      for (let k = 0; k < 6; k++) {
+        const dz = bz - 19 + k * 7.6;
+        put(new THREE.CylinderGeometry(3.4, 3.4, 1.0, 24), M.concrete, bx, 10.1, dz);
+        put(new THREE.SphereGeometry(3.5, 24, 8, 0, Math.PI * 2, 0, Math.PI * .32), S.marble, bx, 9.7, dz);
+      }
+    }
+    { // the radio mast: a three-legged lattice tower tapering to a thin top, guy wires to three anchors
+      const mx = -70, mz = 2, H = 82;
+      for (let k = 0; k < 3; k++) {
+        const a = k / 3 * Math.PI * 2, rb = 1.6, rt = .25;
+        const leg = new THREE.CylinderGeometry(.06, .12, H, 5); const tilt = Math.atan((rb - rt) / H);
+        put(leg, G.steel, mx + Math.cos(a) * (rb + rt) / 2, H / 2, mz + Math.sin(a) * (rb + rt) / 2, Math.sin(a) * tilt, 0, -Math.cos(a) * tilt);
+      }
+      for (let y = 3; y < H; y += 3.2) { const r = 1.6 - (1.6 - .25) * y / H; put(new THREE.TorusGeometry(r, .04, 4, 3), G.steel, mx, y, mz, Math.PI / 2, 0, 0); }
+      put(new THREE.CylinderGeometry(.05, .05, 8, 5), G.steel, mx, H + 4, mz); put(new THREE.SphereGeometry(.25, 8, 6), G.red, mx, H + 8, mz);
+      for (let k = 0; k < 3; k++) for (const hf of [.45, .8]) {
+        const a = k / 3 * Math.PI * 2 + .5, ax = mx + Math.cos(a) * 46, az = mz + Math.sin(a) * 46, ty = H * hf;
+        const dx = ax - mx, dz = az - mz, len = Math.hypot(dx, dz, ty);
+        const g = new THREE.CylinderGeometry(.025, .025, len, 3); g.translate(0, len / 2, 0);
+        const m = new THREE.Mesh(g); m.position.set(ax, 0, az); m.lookAt(mx, ty, mz); m.rotateX(Math.PI / 2); m.updateMatrixWorld(true);
+        put(g.clone().applyMatrix4(m.matrixWorld), G.steel, 0, 0, 0);
+      }
     }
   },
 };
