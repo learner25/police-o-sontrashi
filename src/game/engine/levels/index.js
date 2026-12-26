@@ -1,4 +1,4 @@
-import './mosque/index.js'; // keeps the original order: the part before this one runs first
+import './dhakeshwari/index.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
 import { scene } from '../core/renderer.js';
 import { hemi, makeEnv, skyGeo, sun, sunDisc } from '../world/sky.js';
@@ -21,6 +21,8 @@ import { gulshanLevel } from './gulshan/index.js';
 import { shahbagLevel } from './shahbag/index.js';
 import { churchLevel } from './church/index.js';
 import { mosqueLevel } from './mosque/index.js';
+import { pagodaLevel } from './pagoda/index.js';
+import { dhakeshwariLevel } from './dhakeshwari/index.js';
 import { rebuildGrid } from '../ai/navgrid.js';
 import { metroStop } from './street/metro.js';
 import { decals } from '../fx/effects.js';
@@ -40,6 +42,8 @@ const LEVELS = {
   shahbag: shahbagLevel,
   church: churchLevel,
   mosque: mosqueLevel,
+  pagoda: pagodaLevel,
+  dhakeshwari: dhakeshwariLevel,
 };
 
 // level ৯, বোমা: গতি's last stage on its own, the bomb somewhere in Baker's train and three minutes on the clock

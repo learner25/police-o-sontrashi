@@ -257,6 +257,7 @@ for (const [nm, lane] of [['গাট্টু', 0], ['লালু', 2], ['ব�
     B.helmet.material = stdc(cap, { roughness: .9 }); m.scale.set(1.12, 1.04, 1.12); B.headY = 1.63; B.hosOnly = true; B.hosBoss = key; bots.push(B); HOS_BOSS[key] = B;
   };
   mk('church', 'বিচ্ছু', 0x1c1c1e, 0x101010); mk('mosque', 'শকুন', 0x4a5a2a, 0x7a1b14);
+  mk('pagoda', 'কালনাগ', 0x2a2f3a, 0x141414); mk('dhakeshwari', 'হায়েনা', 0x5a4632, 0x2a3b1c);
 }
 for (const b of bots) b.name0 = b.name;
 const inPlay = a => !a.benched;

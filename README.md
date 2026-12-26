@@ -7,10 +7,11 @@ Levels: প্রশিক্ষণ (training), ১ লবণ কারখান
 the road), ৪ ধাওয়া (Dhawa, the boss chase, on its own page), ৫ কমলাপুর রেলস্টেশন, ৬ স্টেশনের ছাদ,
 ৭ কন্টেইনার ডিপো, ৮ গতি (Motku Baker's trains), ৯ বোমা (the bomb stage on its own),
 ১০ গুলশানের যানজট (a traffic jam on Gulshan Avenue), ১১ শাহবাগ চত্বর (a protest sit-in at the Shahbag junction),
-১২ রথ (a hostage rescue in an old church) and ১৩ চেতনা (a hostage rescue in a neighbourhood mosque). The two hostage
+১২ রথ (a hostage rescue in an old church), ১৩ চেতনা (a hostage rescue in a neighbourhood mosque), ১৪ প্যাগোডা (a hostage
+rescue in a Buddhist vihara) and ১৫ ঢাকেশ্বরী (a hostage rescue at Dhakeshwari temple in old Dhaka). The four hostage
 levels are missions in three stages, shot like a John Woo film: dual pistols, a slow-motion dive on F, doves, and
 fittings (chandeliers, fans, pews, lamps, clocks, gallery railings) that break apart under NVIDIA PhysX 5 (`physx-js-webidl`, its
-WebAssembly build), with Rapier (`@dimforge/rapier3d-compat`) as the backup if PhysX cannot load. Both halls have two floors:
+WebAssembly build), with Rapier (`@dimforge/rapier3d-compat`) as the backup if PhysX cannot load. All four halls have two floors:
 galleries reached by stairs beside the door, where the gang posts gunmen.
 
 ## Run it
@@ -23,7 +24,7 @@ npm run preview   # serve dist/
 ```
 
 Any page can open straight on a map with `?map=<id>` (`tutorial`, `yard`, `slum`, `street`, `station`,
-`roof`, `depot`, `train`, `bomb`, `gulshan`, `shahbag`, `church`, `mosque`).
+`roof`, `depot`, `train`, `bomb`, `gulshan`, `shahbag`, `church`, `mosque`, `pagoda`, `dhakeshwari`).
 
 ## How it is put together
 

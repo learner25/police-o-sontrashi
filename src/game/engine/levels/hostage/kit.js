@@ -941,4 +941,4 @@ function hosTick(dt) {
   if (st.tick) st.tick(dt);
 }
 
-export { BRK, DIVE, HOS, HOS_BOSS, HOS_GAL_MOSQUE, HOS_GANG, RAP, brkClear, brkHitDecal, brkReset, hosAC, hosAim, hosBreach, hosCandleStand, hosChair, hosChandelier, hosCheck, hosChips, hosCivTick, hosClock, hosDive, hosDoveRM, hosDovesReset, hosEnter, hosFan, hosGal, hosHallDoves, hosHurt, hosHymnBoard, hosJug, hosMats, hosPew, hosPipe, hosPostTick, hosRail, hosSconce, hosShoeRack, hosSpeaker, hosStandFan, hosStart, hosTick, hosTube, hosVase, hosYardDoves };
+export { BRK, DIVE, HOS, HOS_BOSS, HOS_GAL_MOSQUE, HOS_GANG, RAP, brkClear, brkHitDecal, brkProp, brkReset, hosAC, hosAim, hosBreach, hosCandleStand, hosChair, hosChandelier, hosCheck, hosChips, hosCivTick, hosClock, hosDive, hosDoveRM, hosDovesReset, hosEnter, hosFan, hosGal, hosHallDoves, hosHurt, hosHymnBoard, hosJug, hosMats, hosPew, hosPipe, hosPostTick, hosRail, hosSconce, hosShoeRack, hosSpeaker, hosStandFan, hosStart, hosTick, hosTube, hosVase, hosYardDoves };

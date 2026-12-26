@@ -18,7 +18,7 @@ import { flashHit } from '../game/player.js';
 import { SM } from '../game/slowmo.js';
 
 /* ---------------- frightened people: civilians who run to and fro, and flee from gunfire (not in training or the salt yard) ---------------- */
-const CIV_N = { slum: 9, street: 10, station: 10, depot: 6, gulshan: 8, shahbag: 24, church: 8, mosque: 9 }; // Shahbag: the protesters in the square
+const CIV_N = { slum: 9, street: 10, station: 10, depot: 6, gulshan: 8, shahbag: 24, church: 8, mosque: 9, pagoda: 8, dhakeshwari: 9 }; // Shahbag: the protesters in the square
 const civMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .95 });
 const CIV_TOP = [0xf1ede2, 0x8fb7d9, 0xc94f3d, 0x5d8a4f, 0xe0b24a, 0x6c4f86, 0xd77fa1, 0x3f6f8f, 0xe7d3b0, 0x2f7a6a].map(civMat);
 const CIV_LOW = [0x2f4a3a, 0x3a3f5c, 0x5b3b2a, 0x262626, 0x6a5a3a, 0x7a2236, 0x46506a].map(civMat);

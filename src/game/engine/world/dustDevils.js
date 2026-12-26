@@ -11,7 +11,7 @@ import { _fw } from './litter.js';
 /* ---- dust devils: a gust that curls up into a spinning column of grit, wandering downwind ---- */
 const whirls = [], whirlSprites = [];
 for (let i = 0; i < 54; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTexes[i % 3], transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); whirlSprites.push(s); }
-const WHIRL_RATE = { train: 0, bomb: 0, yard: .08, slum: .04, street: .06, station: .05, roof: .02, depot: .05, gulshan: .03, shahbag: .05, church: 0, mosque: 0, tutorial: .03, boss: .05 };
+const WHIRL_RATE = { train: 0, bomb: 0, yard: .08, slum: .04, street: .06, station: .05, roof: .02, depot: .05, gulshan: .03, shahbag: .05, church: 0, mosque: 0, pagoda: 0, dhakeshwari: 0, tutorial: .03, boss: .05 };
 let whirlRate = .04, whirlAcc = 0;
 function updateWhirls(dt) {
   const c = camera.position;
