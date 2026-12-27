@@ -103,11 +103,12 @@ function rapWorld() {
   const fix = (hx, hy, hz, x, y, z, fr) => px ? w.fixed(hx, hy, hz, x, y, z, fr) : w.createCollider(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(fr));
   pxpGround(fix);
   for (const b of solids) {
-    if (b.ghost || (b.brk && !b.brk.keep)) continue;
+    if (b.ghost || b.wreck || (b.brk && !b.brk.keep)) continue;
     const hx = (b.max.x - b.min.x) / 2, hy = (b.max.y - b.min.y) / 2, hz = (b.max.z - b.min.z) / 2;
     if (hx < .03 || hy < .03 || hz < .03) continue;
     const c = fix(hx, hy, hz, b.min.x + hx, b.min.y + hy, b.min.z + hz, .7);
     if (b.brk) b.brk.col = c;
+    b.pxc = c;
   }
   RAP.world = w; RAP.gen = BRK.gen;
   for (const d of BRK.dyn) { d.body = null; rapBody(d); }
@@ -942,4 +943,4 @@ function hosTick(dt) {
   if (st.tick) st.tick(dt);
 }
 
-export { BRK, DIVE, HOS, HOS_BOSS, HOS_GAL_MOSQUE, HOS_GANG, RAP, brkBreak, brkClear, brkHitDecal, brkImpact, brkKick, brkProp, brkReset, brkTick, hosAC, hosAim, hosBreach, hosCandleStand, hosChair, hosChandelier, hosCheck, hosChips, hosCivTick, hosClock, hosDive, hosDoveRM, hosDovesReset, hosEnter, hosFan, hosGal, hosHallDoves, hosHurt, hosHymnBoard, hosJug, hosMats, hosPew, hosPipe, hosPostTick, hosRagdoll, hosRail, hosSconce, hosShoeRack, hosSpeaker, hosStandFan, hosStart, hosTick, hosTube, hosUnrag, hosVase, hosYardDoves };
+export { BRK, DIVE, HOS, HOS_BOSS, HOS_GAL_MOSQUE, HOS_GANG, RAP, brkBreak, brkClear, brkDyn, brkFrags, brkHitDecal, brkImpact, brkKick, brkProp, brkReset, brkTick, hosAC, hosAim, hosBreach, hosCandleStand, hosChair, hosChandelier, hosCheck, hosChips, hosCivTick, hosClock, hosDive, hosDoveRM, hosDovesReset, hosEnter, hosFan, hosGal, hosHallDoves, hosHurt, hosHymnBoard, hosJug, hosMats, hosPew, hosPipe, hosPostTick, hosRagdoll, hosRail, hosSconce, hosShoeRack, hosSpeaker, hosStandFan, hosStart, hosTick, hosTube, hosUnrag, hosVase, hosYardDoves };

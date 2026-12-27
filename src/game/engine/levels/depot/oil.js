@@ -4,7 +4,7 @@ import { V, clamp, gauss, rand } from '../../core/util.js';
 import { camera, scene } from '../../core/renderer.js';
 import { envUsers } from '../../world/sky.js';
 import { LSHOT } from '../builder.js';
-import { pxBlast } from '../physx/kit.js';
+import { pxBlast, pxdWave } from '../physx/kit.js';
 import { los } from '../../physics/rays.js';
 import { SFX } from '../street/metro.js';
 import { fxAdd } from '../../fx/effects.js';
@@ -320,7 +320,7 @@ function updateOil(dt) {
     }
     for (const a of actors) if (a.alive && !w.hit.has(a)) { const d = Math.hypot(a.pos.x - w.c.x, a.pos.z - w.c.z); if (d <= r && d < w.R * 1.8) { w.hit.add(a); waveHits(w, a, d); } }
     for (const a of civs) if (a.alive && a.root.visible && !w.hit.has(a)) { const d = Math.hypot(a.pos.x - w.c.x, a.pos.z - w.c.z); if (d <= r && d < w.R * 1.8) { w.hit.add(a); waveHits(w, a, d); } }
-    for (const v of vehicles) if (!w.cars.has(v)) { const d = Math.hypot(v.x - w.c.x, v.z - w.c.z); if (d <= r && d < w.R * 1.6) { w.cars.add(v); _od.set(v.x - w.c.x, .4, v.z - w.c.z).normalize(); kickVehicle(v, _ob.set(v.x, v.h * .3, v.z), _od, 14 * w.big * (1 - d / (w.R * 1.6))); } }
+    for (const v of vehicles) if (!w.cars.has(v)) { const d = Math.hypot(v.x - w.c.x, v.z - w.c.z); if (d <= r && d < w.R * 1.6) { w.cars.add(v); _od.set(v.x - w.c.x, .4, v.z - w.c.z).normalize(); kickVehicle(v, _ob.set(v.x, v.h * .3, v.z), _od, 14 * w.big * (1 - d / (w.R * 1.6))); pxdWave(v, w, d); } }
     for (const g of panes) if (g.hp > 0 && !w.panes.has(g)) { const d = g.m.position.distanceTo(w.c); if (d <= r && d < w.R * 1.3) { w.panes.add(g); _od.subVectors(g.m.position, w.c).normalize(); for (let k = 0; k < 3 && g.hp > 0; k++) hitPane(g, g.m.position, _od, 3); } }
     if (r > 1 && !w.flown) { w.flown = true; for (const t in flyers) for (const f of flyers[t].list) { if (!f.on) continue; const d = f.p.distanceTo(w.c); if (d > w.R * 1.4) continue; const k = 1 - d / (w.R * 1.4); liftFlyer(f, rand(3, 7) * k); _od.subVectors(f.p, w.c).setY(0).normalize(); f.v.addScaledVector(_od, rand(5, 11) * k); } }
     for (const cr of OIL.cranes || []) if (!w.hit.has(cr)) { const d = Math.hypot(cr.x - w.c.x, cr.z - w.c.z); if (d <= r) { w.hit.add(cr); const k = clamp(1 - d / (w.R * 2.5), 0, 1) * w.big; cr.wx += (cr.z - w.c.z) / Math.max(d, 1) * .9 * k; cr.wz -= (cr.x - w.c.x) / Math.max(d, 1) * .9 * k; } }
@@ -380,4 +380,4 @@ function oilAim(bot, t, eye) {
   return best;
 }
 
-export { ENV_SRC, OIL, _ob, _od, addOilDrum, blastBits, drumMatrix, oilAim, oilForget, oilHit, oilRound, oilSlick, spawnFlame, startBlastSlowmo, updateOil, warps };
+export { ENV_SRC, OIL, _ob, _od, addOilDrum, blastBits, drumMatrix, explodeOil, oilAim, oilForget, oilHit, oilRound, oilSlick, spawnFlame, startBlastSlowmo, updateOil, warps };

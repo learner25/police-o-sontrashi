@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V } from '../core/util.js';
 import { scene } from '../core/renderer.js';
 import { boxGeo } from '../world/textures.js';
+import { pxdSplit } from './physx/kit.js';
 import { decals } from '../fx/effects.js';
 import { __set_floorMat, chunks, floorMat, shards } from '../physics/debris.js';
 import { clearFeathers, clearPool } from '../fx/feathers.js';
@@ -49,6 +50,7 @@ function wire(a, b, sag, n = 10) {
 }
 const wireM = new THREE.LineBasicMaterial({ color: 0x151515 });
 function flushLevel() {
+  pxdSplit(); // dynamic cover keeps its own meshes
   for (const [mat, geos] of buckets) {
     const g = mergeGeometries(geos.map(x => x.index ? x.toNonIndexed() : x));
     const mesh = new THREE.Mesh(g, mat); mesh.castShadow = !mat.transparent && !mat.alphaTest; mesh.receiveShadow = true; level.add(mesh);

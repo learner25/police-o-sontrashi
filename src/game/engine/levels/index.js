@@ -9,7 +9,7 @@ import { vx } from '../world/props.js';
 import { trStopSound } from './train/scenery.js';
 import { TRAIN_ID } from './train/mission.js';
 import { shahbagMats } from './shahbag/kit.js';
-import { pxpClear, pxpDress } from './physx/kit.js';
+import { PXD, pxpClear, pxpDress } from './physx/kit.js';
 import { tutorialLevel } from './tutorial/index.js';
 import { yardLevel } from './yard/index.js';
 import { slumLevel } from './slum/index.js';
@@ -65,7 +65,7 @@ function buildLevel(id) {
   if (dhakaMats.m && !dhakaMats.m.font && fontReady()) dhakaMats.m = null;
   if (shahbagMats.m && !shahbagMats.m.font && fontReady()) shahbagMats.m = null;
   __set_DECK(L.deck || null); __set_LTICK(L.tick || null); __set_LSHOT(L.shot || null); __set_PUT_Y(0); __set_LIMPACT(L.impact || null); __set_LROUND(L.round || null); __set_SLICK(L.slick || null); __set_LAIM(L.aim || null);
-  clearLevel(); tgtClear(); pxpClear(); L.build(); messUp(id); flushLevel(); vx().tail.emissiveIntensity = L.tailGlow || 1; // Gulshan's jam glows with brake lights
+  clearLevel(); tgtClear(); pxpClear(); PXD.id = id; L.build(); messUp(id); flushLevel(); vx().tail.emissiveIntensity = L.tailGlow || 1; // Gulshan's jam glows with brake lights
   for (const d of decals) d.visible = false;
   setSky(...L.sky); makeEnv(L.fog[0]); scene.fog.color.setHex(L.fog[0]); scene.fog.near = L.fog[1]; scene.fog.far = L.fog[2];
   sun.color.setHex(L.sun[0]); sun.intensity = L.sun[1]; hemi.color.setHex(L.hemi[0]);

@@ -3,7 +3,7 @@ import { scene } from '../core/renderer.js';
 import { tgtTick } from '../game/targets.js';
 import { LROUND, LTICK, levelId } from '../levels/builder.js';
 import { brkReset } from '../levels/hostage/kit.js';
-import { pxpTick } from '../levels/physx/kit.js';
+import { pxdReset, pxpTick } from '../levels/physx/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { decals, decayDecals } from '../fx/effects.js';
 import { wear } from '../fx/fracture.js';
@@ -33,7 +33,7 @@ function resetPhysics() {
   for (const d of decals) if (d.parent !== scene) scene.add(d);
   for (const s of gusts) s.visible = false;
   if (LROUND) LROUND();
-  if (!LEVELS[levelId].hostage) brkReset(); // PhysX props back in place
+  if (!LEVELS[levelId].hostage) { brkReset(); pxdReset(); } // PhysX props and cover back in place
 }
 
 export { bulletPath, resetPhysics, updatePhysics };

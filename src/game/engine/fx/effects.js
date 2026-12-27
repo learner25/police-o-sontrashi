@@ -6,7 +6,7 @@ import { tgtHit } from '../game/targets.js';
 import { LIMPACT, levelId } from '../levels/builder.js';
 import { ctex } from '../world/dhakaTextures.js';
 import { brkKick } from '../levels/hostage/kit.js';
-import { pxpImpact } from '../levels/physx/kit.js';
+import { pxdHit, pxpImpact } from '../levels/physx/kit.js';
 import { LEVELS } from '../levels/index.js';
 import { SFX } from '../levels/street/metro.js';
 import { wearDown } from './fracture.js';
@@ -109,8 +109,9 @@ function impact(hit, dir, w, src) {
   if (metal && Math.random() < .5) SFX.ping(hit.p);
   const pw = shotPower(w);
   debris(hit, dir, pw); kickFlyers(hit.p, pw);
-  if (veh) { kickVehicle(veh, hit.p, dir || hit.n.clone().negate(), pw); wreck(veh, hit, dir || hit.n.clone().negate(), pw); if (TUT.on) TUT.f.car = true; }
+  if (veh) { if (src && src.team !== undefined) veh.src = src; kickVehicle(veh, hit.p, dir || hit.n.clone().negate(), pw); wreck(veh, hit, dir || hit.n.clone().negate(), pw); if (TUT.on) TUT.f.car = true; }
   else wearDown(hit, dir, pw);
+  if (hit.box && hit.box.dyn) pxdHit(hit.box, hit, dir || hit.n.clone().negate(), pw); // cover that breaks or tumbles
   scareCivs(hit.p, 7);
   if (!LEVELS[levelId].hostage) brkKick(hit.p, dir || hit.n.clone().negate(), pw); // loose pieces near the hit get knocked about
   if (LIMPACT) LIMPACT(hit, dir, w, src);

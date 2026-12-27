@@ -1,21 +1,28 @@
 import '../temples/kit.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, clamp, gauss, rand } from '../../core/util.js';
+import { scene } from '../../core/renderer.js';
 import { boxGeo } from '../../world/textures.js';
-import { DECK, LIMPACT, Mesh, ROOF_DROP, SPAWN, baseY, levelId, seeded, solids } from '../builder.js';
+import { DECK, LIMPACT, Mesh, ROOF_DROP, SPAWN, baseY, buckets, level, levelId, seeded, solids } from '../builder.js';
 import { BNF, ctex, stdc } from '../../world/dhakaTextures.js';
 import { TR, TRN } from '../train/coach.js';
 import { TRAIN_ID } from '../train/mission.js';
-import { BRK, HOS, brkBreak, brkClear, brkImpact, brkKick, brkProp, brkTick, hosChair, hosClock, hosFan, hosMats, hosRagdoll, hosSpeaker, hosStandFan, hosTube } from '../hostage/kit.js';
+import { BRK, HOS, RAP, brkBreak, brkClear, brkDyn, brkFrags, brkImpact, brkKick, brkProp, brkTick, hosChair, hosClock, hosFan, hosMats, hosRagdoll, hosSpeaker, hosStandFan, hosTube } from '../hostage/kit.js';
 import { LEVELS } from '../index.js';
-import { N, OFF, freeAt, grid } from '../../ai/navgrid.js';
-import { burst } from '../../fx/effects.js';
-import { _tc, chunks, shotPower, spawnBit } from '../../physics/debris.js';
+import { N, OFF, freeAt, grid, rebuildGrid } from '../../ai/navgrid.js';
+import { SFX } from '../street/metro.js';
+import { burst, decals } from '../../fx/effects.js';
+import { _tc, chunks, shotPower, spawnBit, surfCol } from '../../physics/debris.js';
+import { spawnDust } from '../../fx/wind.js';
+import { vehicles } from '../../physics/vehicles.js';
+import { ENV_SRC, OIL, explodeOil } from '../depot/oil.js';
 import { inSolid } from '../../world/grime.js';
 import { kickFlyers } from '../../world/litter.js';
 import { KC } from '../../cams/bulletCam.js';
 import { G, P, bots } from '../../game/state.js';
 import { civs, scareCivs } from '../../actors/civilians.js';
+import { damage } from '../../game/combat.js';
 import { SM } from '../../game/slowmo.js';
 
 /* ==== NVIDIA PhysX on every map ====
@@ -288,6 +295,7 @@ function pxSlow(p, at) {
 }
 // a blast (an oil drum going up): standing props go over, loose pieces and bodies are thrown away from it
 function pxBlast(at, r, pw) {
+  pxdBlast(at, r, pw);
   PXP.blasts.push({ at: at.clone(), r, pw, t: G.time });
   for (const s of PXS.slice()) {
     const p = s.brk; if (!p || p.state === 2) continue;
@@ -301,7 +309,7 @@ function pxBlast(at, r, pw) {
   }
   for (const d of BRK.dyn) {
     const dd = d.o.position.distanceTo(at); if (dd > r || !d.body) continue;
-    const k = pw * (1 - dd / r) * d.mass, dir = d.o.position.clone().sub(at).normalize();
+    const k = Math.min(pw * (1 - dd / r), d.heavy ? 2.5 : 1e9) * d.mass, dir = d.o.position.clone().sub(at).normalize();
     d.body.applyImpulse({ x: dir.x * k, y: (Math.abs(dir.y) + .6) * k, z: dir.z * k }, true);
   }
 }
@@ -329,6 +337,7 @@ function pxpTick(dt) {
     if (!L.hostage) for (const c of civs) { if (c.wasAlive && !c.alive && c.root.visible) pxpRagdoll(c); c.wasAlive = c.alive; }
   }
   if (!L.hostage) brkTick(dt); // the hostage maps step it in their own tick
+  pxdTick(dt);
   if (dt > 0) pxpKick(dt);
 }
 // the ground PhysX stands on: the floor, or on the roofs and the trains only the decks (with the street far below)
@@ -339,4 +348,164 @@ function pxpGround(fix) {
   fix(90, .5, 90, 0, ROOF_DROP - .5, 0, .85);
 }
 
-export { PXP, PXS, pxBlast, pxSlow, pxpClear, pxpDress, pxpGround, pxpImpact, pxpTick };
+/* ---- everything physical (Saimon, 2026-12-27: "Yes, everything"). Beyond the props above, the map's own cover goes to PhysX:
+   crates, sandbags, road barriers, benches, short low walls and small tin sheets burst into pieces once shot enough; barrels,
+   trunks, tyres and AC units tumble away at the first hit; parked cars, CNGs, buses and trucks blow up after heavy fire (the oil
+   blast's fire and shock wave, so the cars beside them can go too) and flip as rigid bodies, then lie as burnt wrecks that are
+   cover again. Rickshaws are knocked flying without a fire. When cover goes, the nav grid is rebuilt, so the bots route through
+   the gap and see through it. Kept fixed, because the maps and the bots need them: floors, buildings and tall walls, tin shacks,
+   shipping containers, the train coaches, the map's edges, the hostage halls' structure and every holy part. Each round puts
+   everything back. ---- */
+const PXD = { id: '', list: [], wrecks: [], gridT: 0 };
+const PXD_RULES = [
+  // [material, kind, max height, max length, hp]
+  ['crate', 'break', 1.7, 2.6, 5], ['sack', 'break', 1.6, 4, 7], ['barrier', 'break', 1.6, 6.5, 9], ['c-bench', 'break', 1.2, 4.4, 6],
+  ['wall', 'break', 1.6, 6.5, 11], ['c-tin', 'break', 1.6, 2.4, 4],
+  ['c-drum', 'roll', 1.6, 1.6, 0, 70], ['c-trunk', 'roll', 1.2, 1.8, 0, 30], ['tyre', 'roll', 1.2, 1.2, 0, 25], ['c-ac', 'roll', 1.2, 1.2, 0, 45],
+];
+function pxdRule(b) {
+  if (b.veh || b.ghost || b.brk || b.tgt || b.nomark || b.oil || b.soft || b.min.y > .1) return null;
+  const h = b.max.y - b.min.y, L = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
+  for (const r of PXD_RULES) if (b.m === r[0] && h <= r[2] && L <= r[3]) return r;
+  return null;
+}
+// called by flushLevel before it merges the map's meshes: the meshes inside a dynamic box stay their own group
+function pxdSplit() {
+  PXD.list.length = 0; PXD.wrecks.length = 0;
+  const L = LEVELS[PXD.id]; if (!L || L.hostage || TRAIN_ID[PXD.id]) return;
+  const cand = [];
+  for (const b of solids) { const r = pxdRule(b); if (r) cand.push([b, r]); }
+  if (!cand.length) return;
+  const geos = [];
+  for (const [mat, list] of buckets) for (const g of list) { if (!g.boundingBox) g.computeBoundingBox(); geos.push([mat, list, g]); }
+  for (const [b, r] of cand) {
+    const p = .16, lo = b.min, hi = b.max, mine = [];
+    for (const e of geos) {
+      const bb = e[2].boundingBox;
+      if (e[3] || bb.min.x < lo.x - p || bb.max.x > hi.x + p || bb.min.z < lo.z - p || bb.max.z > hi.z + p || bb.min.y < lo.y - p || bb.max.y > hi.y + .35) continue;
+      mine.push(e);
+    }
+    if (!mine.length) continue;
+    const c = V((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2), g = new THREE.Group(); g.position.copy(c);
+    const byMat = new Map(); // one mesh per material, to keep draw calls down
+    for (const e of mine) {
+      e[3] = true; const k = e[1].indexOf(e[2]); if (k >= 0) e[1].splice(k, 1);
+      const geo = e[2].index ? e[2].toNonIndexed() : e[2]; geo.translate(-c.x, -c.y, -c.z);
+      if (!byMat.has(e[0])) byMat.set(e[0], []); byMat.get(e[0]).push(geo);
+    }
+    for (const [mat, gs] of byMat) { const geo = gs.length > 1 ? (mergeGeometries(gs) || gs[0]) : gs[0]; const m = new THREE.Mesh(geo, mat); m.castShadow = !mat.transparent; m.receiveShadow = true; g.add(m); }
+    level.add(g);
+    const d = { b, kind: r[1], hp: r[4], hp0: r[4], mass: r[5] || 0, g, c0: c.clone(), s0: [b.min.clone(), b.max.clone()], state: 0, body: null };
+    b.dyn = d; PXD.list.push(d);
+  }
+  for (const [m, l] of [...buckets]) if (!l.length) buckets.delete(m); // a material whose every mesh went dynamic
+}
+function pxdGone(b) { // a box leaves the world: solids, PhysX, the nav grid
+  const i = solids.indexOf(b); if (i >= 0) solids.splice(i, 1);
+  if (b.pxc && RAP.world && RAP.gen === BRK.gen) { try { RAP.world.removeCollider(b.pxc, false); } catch { } }
+  b.pxc = null; PXD.gridT = .05;
+  // decals on it: gone with it
+  for (const d of decals) if (d.visible && d.parent === scene && d.position.x > b.min.x - .1 && d.position.x < b.max.x + .1 && d.position.z > b.min.z - .1 && d.position.z < b.max.z + .1 && d.position.y < b.max.y + .1) d.visible = false;
+  // whatever stood on it falls
+  for (const s of PXS) { const p = s.brk; if (p && p.state !== 2 && !p.hang && Math.abs(s.min.y - b.max.y) < .12 && s.max.x > b.min.x && s.min.x < b.max.x && s.max.z > b.min.z && s.min.z < b.max.z) { p.hp = 0; brkBreak(p, V((s.min.x + s.max.x) / 2, s.min.y, (s.min.z + s.max.z) / 2), V(gauss(), 0, gauss()).normalize(), .6); } }
+  brkKick(V((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2), V(0, 1, 0), .5);
+}
+function pxdHit(b, hit, dir, pw) {
+  const d = b.dyn; if (!d || d.state) return;
+  d.hp -= pw;
+  if (d.kind === 'roll') return pxdLoose(d, hit.p, dir, pw);
+  if (d.hp <= 0) pxdBreak(d, hit.p, dir, pw);
+}
+// a barrel, a trunk, a tyre or an AC unit: off it goes, the round's push and a spin
+function pxdLoose(d, at, dir, pw) {
+  d.state = 1; pxdGone(d.b);
+  const b = d.b, hx = (b.max.x - b.min.x) / 2, hy = (b.max.y - b.min.y) / 2, hz = (b.max.z - b.min.z) / 2;
+  const v = dir.clone().setY(0).normalize().multiplyScalar(clamp(pw * 9 / Math.sqrt(d.mass), 1.2, 6)); v.y = rand(.8, 2.4);
+  const w = V(dir.z * rand(2, 5), gauss() * 2, -dir.x * rand(2, 5));
+  d.body = brkDyn(d.g, hx, hy, hz, d.mass, v, w, { heavy: d.mass > 40, bounce: .25 });
+  SFX.thump(at, .55); burst(at, 5, 'dust', V(0, 1, 0), 1.6);
+}
+// cover that bursts: the group goes, its pieces fly in its own colours
+function pxdBreak(d, at, dir, pw) {
+  d.state = 2; pxdGone(d.b);
+  const b = d.b, g = d.g, mats = [];
+  g.traverse(o => { if (o.isMesh && !mats.includes(o.material)) mats.push(o.material); });
+  g.visible = false;
+  const sx = b.max.x - b.min.x, sy = b.max.y - b.min.y, sz = b.max.z - b.min.z, vol = sx * sy * sz;
+  const n = clamp(Math.round(6 + vol * 5), 8, 22), s = clamp(Math.cbrt(vol) * .38, .12, .5);
+  const c = V((b.min.x + b.max.x) / 2, b.min.y + sy * .55, (b.min.z + b.max.z) / 2);
+  brkFrags(c, n, mats.length ? mats : [hosMats().plaster], s, dir, Math.max(1.2, pw), clamp(Math.max(sx, sz), 1, 4));
+  for (let i = 0; i < 10 + n; i++) spawnDust(c.clone().add(V(gauss() * sx * .4, gauss() * sy * .3, gauss() * sz * .4)), V(0, 1, 0), surfCol({ box: b, p: c }), 1.6);
+  if (b.m === 'sack') for (let i = 0; i < 24; i++) spawnBit(chunks, c, V(gauss() * 2 + dir.x * 2, rand(1, 4), gauss() * 2 + dir.z * 2), .03, .03, .03, _tc.setHex(0xc9b48a), rand(4, 8), null);
+  SFX.thump(c, .9); if (b.m[0] === 'c') SFX.ping(c);
+  pxSlow({ g, frag: true }, c);
+}
+// a vehicle that has taken too much: the oil blast's fire and shock wave, then it flips as a rigid body
+function pxdBoom(v, sol, dir) {
+  if (v.dead || TRAIN_ID[levelId] || LEVELS[levelId].hostage) return;
+  v.dead = true; v.smoke = true;
+  const fire = v.kind !== 'rickshaw';
+  if (fire) explodeOil({ kind: 'veh', K: { R: v.mass > 3000 ? 10 : 8, big: v.mass > 3000 ? 1.6 : 1.25, chain: 0, rMax: 2.4 }, x: v.x, z: v.z, box: sol, leaks: [], state: 0, src: v.src || null, spill: null, mat: null, mesh: null, col: new THREE.Color(0x3a3532), top: v.h, inst: -1 });
+  if (fire) { const wv = OIL.waves[OIL.waves.length - 1]; if (wv) wv.depth = v.depth || 0; } // how far down a chain this blast is
+  else { SFX.thump(V(v.x, .6, v.z), 1); burst(V(v.x, .6, v.z), 14, 'dust', V(0, 1, 0), 3); pxSlow({ g: v.g, frag: false }, V(v.x, .6, v.z)); }
+  if (sol) pxdGone(sol);
+  // the wreck: blackened (its own copy of the materials), on a pivot at its centre so PhysX can turn it
+  if (fire) v.g.traverse(o => { if (o.isMesh && o.material && !o.userData.mat0) { o.userData.mat0 = o.material; o.material = o.material.clone(); if (o.material.color) o.material.color.multiplyScalar(.18); if (o.material.emissive) o.material.emissive.setHex(0); } });
+  const piv = new THREE.Object3D(); piv.position.set(v.g.position.x, v.h / 2, v.g.position.z); level.add(piv); piv.updateMatrixWorld(true); piv.attach(v.g);
+  const up = clamp(9000 / Math.sqrt(v.mass) / 14, 1.2, fire ? 6 : 4.5), side = (dir || V(gauss(), 0, gauss())).clone().setY(0).normalize();
+  const body = brkDyn(piv, v.w / 2, v.h / 2, v.d / 2, v.mass, side.multiplyScalar(up * .35).add(V(0, up, 0)), V(side.z * rand(1.5, 3.5), gauss() * 1.2, -side.x * rand(1.5, 3.5)), { heavy: true, bounce: .1 });
+  PXD.wrecks.push({ v, piv, body, t: 0, sol });
+  for (const b of bots) if (b.alive && Math.hypot(b.pos.x - v.x, b.pos.z - v.z) < 2.6) damage(b, 400, v.src || ENV_SRC, 'body', 'বিস্ফোরণ');
+}
+// a blast wave reaching a car: damage, and a car hit hard enough goes up a moment later
+function pxdWave(v, w, d) {
+  if (v.dead || TRAIN_ID[levelId]) return;
+  v.dmg = (v.dmg || 0) + 32 * w.big * (1 - d / (w.R * 1.6)); if (!v.src) v.src = w.src;
+  // one hop only: a car set off by another car's blast does not set off a third (a whole jam going up kills the frame rate)
+  if (v.dmg >= 34 && !(v.cook > 0) && !((w.depth ?? -1) >= 1)) { v.cook = .15 + d * .05; v.depth = (w.depth ?? -1) + 1; }
+}
+// once a frame: cars cooking off, a settled wreck is cover again, the nav grid follows the gaps
+function pxdTick(dt) {
+  for (const v of vehicles) if (v.cook > 0 && (v.cook -= dt) <= 0) { v.cook = 0; const sol = solids.find(b => b.veh === v); pxdBoom(v, sol, null); }
+  for (const W of PXD.wrecks) {
+    if (W.done) continue; W.t += dt;
+    const sp = W.body && W.body.body ? (() => { const l = W.body.body.linvel(); return Math.hypot(l.x, l.y, l.z); })() : 0;
+    if ((W.t > 2.5 && sp < .25) || W.t > 9) {
+      W.done = true; const bb = new THREE.Box3().setFromObject(W.v.g);
+      const b = { min: V(bb.min.x + .15, Math.max(0, bb.min.y), bb.min.z + .15), max: V(bb.max.x - .15, Math.min(bb.max.y, 2.4), bb.max.z - .15), m: 'c-veh', wreck: W }; // the wreck's own PhysX body is its collider, so this box stays out of the physics world
+      if (b.max.x > b.min.x && b.max.z > b.min.z && b.max.y > b.min.y + .4) { solids.push(b); W.sol2 = b; PXD.gridT = .05; }
+    }
+  }
+  if (PXD.gridT > 0 && (PXD.gridT -= dt) <= 0) rebuildGrid();
+}
+// a blast breaks what is near it
+function pxdBlast(at, r, pw) {
+  for (const d of PXD.list) {
+    if (d.state) continue; const dd = d.c0.distanceTo(at); if (dd > r) continue;
+    const dir = d.c0.clone().sub(at).normalize(), k = pw * (1 - dd / r) * 2.2;
+    d.hp -= k; if (d.kind === 'roll') pxdLoose(d, d.c0.clone(), dir, k); else if (d.hp <= 0) pxdBreak(d, d.c0.clone(), dir, k);
+  }
+}
+// a new round: everything back where it stood
+function pxdReset() {
+  let any = false;
+  for (const d of PXD.list) {
+    if (!d.state) continue; any = true; d.state = 0; d.hp = d.hp0; d.body = null;
+    if (d.g.parent !== level) level.add(d.g);
+    d.g.visible = true; d.g.position.copy(d.c0); d.g.quaternion.identity();
+    d.b.min.copy(d.s0[0]); d.b.max.copy(d.s0[1]); if (!solids.includes(d.b)) solids.push(d.b);
+  }
+  for (const W of PXD.wrecks) {
+    any = true; const v = W.v;
+    level.attach(v.g); v.g.position.set(v.x, 0, v.z); v.g.rotation.set(0, v.ry, 0); if (W.piv.parent) W.piv.parent.remove(W.piv);
+    v.g.traverse(o => { if (o.isMesh && o.userData.mat0) { o.material = o.userData.mat0; o.userData.mat0 = null; } });
+    v.dead = false;
+    if (W.sol2) { const i = solids.indexOf(W.sol2); if (i >= 0) solids.splice(i, 1); }
+    if (W.sol && !solids.includes(W.sol)) solids.push(W.sol);
+  }
+  PXD.wrecks.length = 0;
+  for (const v of vehicles) { v.cook = 0; v.depth = 0; }
+  if (any) { rebuildGrid(); BRK.gen++; }
+}
+
+export { PXD, PXP, PXS, pxBlast, pxSlow, pxdBoom, pxdHit, pxdReset, pxdSplit, pxdWave, pxpClear, pxpDress, pxpGround, pxpImpact, pxpTick };

@@ -59,7 +59,7 @@ function kickVehicle(v, p, dir, pw) {
 function updateVehicles(dt) {
   if (!dt) return;
   for (const v of vehicles) {
-    if (v.awake <= 0) continue;
+    if (v.awake <= 0 || v.dead) continue;
     v.awake -= dt;
     const air = v.y > .1;
     v.vy += (air ? -9.8 : -140 * v.y - 11 * v.vy) * dt; v.y += v.vy * dt;

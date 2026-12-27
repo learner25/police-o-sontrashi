@@ -2,6 +2,7 @@ import './fracture.js'; // keeps the original order: the part before this one ru
 import * as THREE from 'three/webgpu';
 import { V, gauss, rand } from '../core/util.js';
 import { flashTex } from '../world/textures.js';
+import { pxdBoom } from '../levels/physx/kit.js';
 import { SFX } from '../levels/street/metro.js';
 import { fxAdd } from './effects.js';
 import { _cn } from './fracture.js';
@@ -16,6 +17,7 @@ import { _up } from '../cams/bulletCam.js';
 const WRECK = [6, 14, 24];
 function wreck(v, hit, dir, pw) {
   const was = v.dmg || 0; v.dmg = was + pw;
+  if (v.dmg >= (v.kind === 'rickshaw' ? 20 : 34) && !v.dead) pxdBoom(v, hit.box, dir); // too much: it goes up (a rickshaw is knocked flying)
   const stage = WRECK.filter(t => v.dmg >= t).length, before = WRECK.filter(t => was >= t).length;
   if (stage === before) return;
   const col = _tc.copy(surfCol(hit));
