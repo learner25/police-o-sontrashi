@@ -7,16 +7,17 @@ import { ctex, dhakaMats, stdc } from '../../world/dhakaTextures.js';
 import { car } from '../../world/props.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gTree, gulshanMats, microbus } from '../gulshan/kit.js';
-import { brkClear, brkHitDecal, brkReset, hosAim, hosCandleStand, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosHymnBoard, hosMats, hosPew, hosPipe, hosRail, hosSconce, hosSpeaker, hosStandFan, hosTick, hosVase, hosYardDoves } from '../hostage/kit.js';
+import { brkClear, brkProp, brkHitDecal, brkReset, hosAim, hosCandleStand, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosHymnBoard, hosMats, hosPew, hosPipe, hosRail, hosSconce, hosSpeaker, hosStandFan, hosTick, hosVase, hosYardDoves } from '../hostage/kit.js';
 import { addPane } from '../../physics/glass.js';
+
 
 /* ---- রথ, level ১২: a hostage crisis in an old church in Dhaka. The gang has taken the compound; worshippers and staff are held
    in the pews. Stage one is the courtyard, stage two the nave (the doors go in, the world slows, the doves burst out), stage three
-   the boss, বিচ্ছু, with a hostage held in front of him by the vestry door. Rebuilt 2026-12-27 after Saimon's photo as a tall Gothic
+   the boss, বিচ্ছু, with a hostage held in front of him by the vestry door. Rebuilt 2026-12-27 after Saimon's photo (reworked the same day, taller and closer to it) as a tall Gothic
    nave: clustered columns, pointed arches, a clerestory and a ribbed vault, the rood on the chancel arch and a mural above it. The church has two floors: galleries over both
    aisles and a loft over the door, reached by stairs beside the door, where the gang posts gunmen behind breakable railings. Not point-symmetric: it is a mission, not a 4v4 map ---- */
 const churchLevel = {
-  name: 'রথ', sky: ['#7a9fc8', '#f2d5a8'], fog: [0xd9c7a6, 30, 150], sun: [0xffd8a6, 3.0], hemi: [0xe6e0d6, 0x6d5c48, 1.55],
+  name: 'রথ', sky: ['#7a9fc8', '#f2d5a8'], fog: [0xd9c7a6, 30, 150], sun: [0xffd8a6, 3.0], hemi: [0xe6dccb, 0x5e4c38, 1.2],
   sunPos: [-40, 24, -6], sunDisc: 0xffe0b0,
   tip: 'গির্জায় জিম্মি সংকট · F চাপলে ঝাঁপ (স্লো মোশন)',
   civNames: ['দর্শনার্থী', 'গায়কদলের সদস্য', 'গির্জার কর্মচারী', 'শিক্ষিকা', 'মালি', 'ছাত্রী', 'গির্জার কর্মচারী', 'দর্শনার্থী'],
@@ -86,9 +87,9 @@ const churchLevel = {
   },
   // the rebuilt church's own materials: sandstone blocks, stone flags, herringbone oak, dark marble shafts, the mural, red and gold
   rothaMats() {
-    const ashlar = (base, lo, hi) => tex(256, (g, s) => {
+    const ashlar = (base, lo, hi, tg = 16, tb = 46) => tex(256, (g, s) => {
       g.fillStyle = base; g.fillRect(0, 0, s, s); const rows = 4, rh = s / rows;
-      for (let r = 0; r < rows; r++) { const off = r % 2 ? s / 4 : 0; for (let k = -1; k < 2; k++) { const v = irand(lo, hi); g.fillStyle = `rgb(${v},${v - 16},${v - 46})`; g.fillRect(off + k * s / 2 + 2, r * rh + 2, s / 2 - 4, rh - 4); } }
+      for (let r = 0; r < rows; r++) { const off = r % 2 ? s / 4 : 0; for (let k = -1; k < 2; k++) { const v = irand(lo, hi); g.fillStyle = `rgb(${v},${v - tg},${v - tb})`; g.fillRect(off + k * s / 2 + 2, r * rh + 2, s / 2 - 4, rh - 4); } }
       stains(g, s, 16, '110,90,60', .03, .08, 8, 40); grain(g, s, 10);
     }, 2.4);
     const flags = tex(256, (g, s) => { g.fillStyle = '#6f6656'; g.fillRect(0, 0, s, s); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = irand(150, 178); g.fillStyle = `rgb(${v},${v - 6},${v - 20})`; g.fillRect(i * 64 + 2 + (j % 2) * 16, j * 64 + 2, 60, 60); } stains(g, s, 12, '80,70,55', .03, .07, 6, 30); grain(g, s, 8); }, 2.2);
@@ -101,7 +102,7 @@ const churchLevel = {
       grain(g, s, 12);
     }, 1.4);
     // the mural over the chancel arch: a painted sky, a robed figure with a halo in a golden almond of light, two angels and saints
-    const mural = ctex(512, 512, (g, w, h) => {
+    const mural = ctex(512, 640, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1a3566'); gr.addColorStop(.55, '#34689a'); gr.addColorStop(1, '#bfa060'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,224,140,.9)'; for (let i = 0; i < 46; i++) { g.beginPath(); g.arc(irand(10, w - 10), irand(10, h * .45), irand(1, 3), 0, 7); g.fill(); }
       const robed = (x, y, s, robe, mantle, kneel) => {
@@ -120,18 +121,28 @@ const churchLevel = {
         robed(w / 2 + sx * 205, h * .78, 1.3, sx > 0 ? '#2f6b3b' : '#2a4f9c', sx > 0 ? '#a3262a' : '#e9e3d4');
         robed(w / 2 + sx * 95, h * .84, 1.1, sx > 0 ? '#7a3f8c' : '#9b5a22', '#e9e3d4');
       }
-      g.strokeStyle = '#d6b45c'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.strokeStyle = '#7a1c1c'; g.lineWidth = 4; g.strokeRect(18, 18, w - 36, h - 36);
+      g.strokeStyle = '#7a1c1c'; g.lineWidth = 5; g.beginPath(); g.moveTo(8, h - 8); g.lineTo(w - 8, h - 8); g.stroke(); // a painted red border along the foot of the mural
     });
     mural.wrapS = mural.wrapT = THREE.ClampToEdgeWrapping;
     // a painted panel for the gilded niche of the altar backdrop: a halo of gold rays on deep blue
     const icon = ctex(128, 256, (g, w, h) => { g.fillStyle = '#16305e'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(240,200,90,.8)'; g.lineWidth = 2; for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283; g.beginPath(); g.moveTo(64 + Math.cos(a) * 14, 110 + Math.sin(a) * 14); g.lineTo(64 + Math.cos(a) * 58, 110 + Math.sin(a) * 58); g.stroke(); } g.fillStyle = '#e9c45a'; g.beginPath(); g.arc(64, 110, 13, 0, 7); g.fill(); g.strokeStyle = '#d6b45c'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8); });
     return {
-      stone: std(ashlar('#ad9a76', 196, 216), { roughness: .85 }), stoneD: std(ashlar('#9c8a68', 182, 200), { roughness: .85 }),
-      vault: std(ashlar('#b5a27e', 204, 222), { roughness: .9, side: THREE.DoubleSide }), flags: std(flags, { roughness: .6 }), herring: std(herring, { roughness: .55 }),
-      shaft: stdc(0x4a3a35, { roughness: .22, metalness: .1 }), mural: new THREE.MeshStandardMaterial({ map: mural, roughness: .85, side: THREE.DoubleSide }),
+      stone: std(ashlar('#8f8670', 168, 186, 10, 34), { roughness: .85 }), stoneD: std(ashlar('#7e7560', 150, 166, 10, 34), { roughness: .85 }),
+      vault: std(ashlar('#b0905e', 200, 218, 34, 84), { roughness: .9, side: THREE.DoubleSide }), flags: std(flags, { roughness: .6 }), herring: std(herring, { roughness: .55 }),
+      rib: std(ashlar('#6e5a3e', 140, 156, 26, 66), { roughness: .8 }),
+      shaft: stdc(0x4a3a35, { roughness: .22, metalness: .1 }), mural: new THREE.MeshStandardMaterial({ map: mural, color: 0xc9b9a2, roughness: .85, side: THREE.DoubleSide }),
       icon: new THREE.MeshStandardMaterial({ map: icon, roughness: .6 }), velvet: stdc(0x8e1a20, { roughness: .95 }),
+      slate: std(tex(256, (g, s) => { g.fillStyle = '#2f3338'; g.fillRect(0, 0, s, s); const rh = s / 8; for (let r = 0; r < 8; r++) for (let k = -1; k < 5; k++) { const v = irand(62, 92); g.fillStyle = `rgb(${v - 6},${v},${v + 8})`; g.fillRect(k * s / 4 + (r % 2) * s / 8 + 2, r * rh + 2, s / 4 - 3, rh - 3); } grain(g, s, 10); }, 2), { roughness: .7 }),
       robeBlue: stdc(0x2a4f9c, { roughness: .8 }), robeRed: stdc(0xa3262a, { roughness: .8 }), robeGreen: stdc(0x2f6b3b, { roughness: .8 }), veil: stdc(0xf1ece0, { roughness: .85 }),
     };
+  },
+  // a stone gallery front for the church: a pierced parapet of little pointed arches between a coping and a plinth (breakable cover)
+  stoneRail(RM, x, z, L, ry, y0) {
+    const g = new THREE.Group(), H2 = .425, n = Math.max(2, Math.round(L / .5)), holes = [];
+    for (let i = 0; i < n; i++) { const c = -L / 2 + (i + .5) * L / n, hw = L / n / 2 - .07; holes.push([[c - hw, -.22]].concat(this.archPts(hw, .06, .2, 4).map(([a, b]) => [c + a, b])).concat([[c + hw, -.22]])); }
+    g.add(new THREE.Mesh(this.wallGeo([[-L / 2, -H2 + .1], [L / 2, -H2 + .1], [L / 2, H2 - .1], [-L / 2, H2 - .1]], holes, .12), RM.stone));
+    g.add(Mesh(boxGeo(L, .12, .26), RM.stoneD, 0, H2 - .06, 0)); g.add(Mesh(boxGeo(L, .12, .22), RM.stoneD, 0, -H2 + .06, 0));
+    return brkProp(g, { x, y: y0 + H2, z, ry, kind: 'rail', hp: 7, mass: 30, size: [L, .85, .2], keep: true, m: 'wall', mat: RM.stone, name: 'রেলিং' });
   },
   build() {
     const M = dhakaMats(), H = hosMats(), Gm = gulshanMats(), R = seeded(121);
@@ -162,27 +173,44 @@ const churchLevel = {
       box(7.5, 32.2, 3, 2.4, 2.5, H.whiteWash); put(boxGeo(3.4, .1, 2.8), M.roofTin, 7.5, 2.58, 32.2);
       for (let k = 0; k < 3; k++) PIGEON.perches.push({ p: V(6.4 + k * 1.1, 2.66, 32.2), used: null });
     }
-    // ---- the church, rebuilt after Saimon's photo: a tall Gothic nave. The outer walls (x ±11.25) close the aisles, 9 m high, with the
-    // galleries over them; between the arcades (x ±5.1) the nave rises on pointed arches and clustered columns to a clerestory of
-    // stained glass and a ribbed stone vault 18.5 m up. The chancel arch (z -25.7) carries a carved beam with the gilded rood and a
-    // painted mural above it; the altar stands beyond, before a red-and-gold backdrop ----
-    const WX = 11.25, ZF = 6, ZB = -32, HT = 9, WINZ = [-1, -7, -13, -19, -25.5];
-    const AX = 5.1, CW = 13, RT = 14.6, VH = 5.5, VAP = CW + VH, ZC = -25.7, ZBI = ZB + .25, RM = this._rm || (this._rm = this.rothaMats());
+    // ---- the church, rebuilt after Saimon's photo (2026-12-27, second pass): a tall, narrow Gothic nave of pale stone. The outer
+    // walls (x ±11.25) close the aisles, 11.6 m high, with the galleries over them; between the arcades (x ±5.1) the nave rises on
+    // clustered columns with foliage capitals at 6.6 m and pointed arches to 10.9 m, then a blind triforium, a clerestory of paired
+    // stained-glass lancets and a ribbed stone vault with tiercerons and gilded bosses, 26 m up. The chancel arch (z -25.7) carries a
+    // carved beam with the gilded rood and the painted mural above it; beyond, the chancel has its own vault, three tall lancets and
+    // a red-and-gold backdrop behind the altar. Outside: buttresses and flying buttresses, a steep slate roof, a rose window over the
+    // porch and a corner bell tower with a stone spire ----
+    const WX = 11.25, ZF = 6, ZB = -32, HT = 11.6, WINZ = [-1, -7, -13, -19, -25.5];
+    const AX = 5.1, CAP = 6.6, APX = 10.9, CW = 19.6, VH = 6.4, VAP = CW + VH, RT = CW + 1.2, RH = 8.6, ZC = -25.7, ZBI = ZB + .25;
+    const CV0 = 9.0, CVH = 5.4, CIH = 7.0, RM = this._rm || (this._rm = this.rothaMats());
     const COLZ = [3.2, -3, -9, -15, -21];
+    const tube = (pts, r, m, segs) => put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs || Math.max(8, pts.length * 2), r, 6), m, 0, 0, 0);
     // floors: stone flags, oak boards under the pews, the herringbone aisle down the middle
     put(tplane(22, 38), RM.flags, 0, .013, -13, -Math.PI / 2);
     for (const sx of [-1, 1]) put(tplane(3.55, ZF - ZC), H.woodLight, sx * 3.325, .015, (ZF + ZC) / 2, -Math.PI / 2);
     put(tplane(3.1, ZF - ZC), RM.herring, 0, .016, (ZF + ZC) / 2, -Math.PI / 2);
-    // front wall with the doorway; above the aisles' height it carries on across the nave and up into the gable
+    // front wall with the doorway; across the nave it rises to the roof with the rose window in it
     box(-6.375, ZF, 9.25, .5, HT, RM.stone); box(6.375, ZF, 9.25, .5, HT, RM.stone); box(0, ZF, 3.5, .5, HT - 4.2, RM.stone, 4.2);
-    box(0, ZF, 10.7, .5, CW - HT, RM.stone, HT);
-    // the outer walls of the aisles: two rows of arched windows, one under the galleries and one above them; the vestry doorway in the east wall
-    const LOW = 1.2, W1 = 3.6, B2 = 5.6, W2 = 7.8, VZ0 = -23.6, VZ1 = -21.4;
+    { const RY = 15.6, RR = 2.5, hole = []; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; hole.push([Math.cos(a) * RR, RY + Math.sin(a) * RR]); }
+      const m = new THREE.Mesh(this.wallGeo([[-5.35, HT], [5.35, HT], [5.35, RT], [-5.35, RT]], [hole]), RM.stone); m.position.set(0, 0, ZF); bake(m);
+      solid(0, ZF, 10.7, .5, RY - RR - HT, HT, 'wall').mat = RM.stone; solid(0, ZF, 10.7, .5, RT - RY - RR, RY + RR, 'wall').mat = RM.stone;
+      for (const sx of [-1, 1]) solid(sx * 4.05, ZF, 2.6, .5, RR * 2, RY - RR, 'wall').mat = RM.stone;
+      put(new THREE.CircleGeometry(RR + .05, 28), H.stained[2], 0, RY, ZF);
+      // its tracery, inside and out: a ring, a hub, eight spokes and eight foils
+      for (const zz of [ZF + .3, ZF - .3]) {
+        put(new THREE.TorusGeometry(RR, .16, 6, 32), RM.stoneD, 0, RY, zz); put(new THREE.TorusGeometry(.48, .1, 6, 16), RM.stoneD, 0, RY, zz);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, b = Mesh(boxGeo(.12, RR - .5, .14), RM.stoneD, Math.cos(a) * (RR + .5) / 2, RY + Math.sin(a) * (RR + .5) / 2, zz); b.rotation.z = a - Math.PI / 2; bake(b);
+          const a2 = a + Math.PI / 8; put(new THREE.TorusGeometry(.42, .06, 5, 14), RM.stoneD, Math.cos(a2) * 1.62, RY + Math.sin(a2) * 1.62, zz); }
+      }
+      tube(this.archPts(2.9, RY - .2, 3.5, 10).map(([x, y]) => V(x, y, ZF + .32)), .14, RM.stoneD); // a pointed hood over it outside
+    }
+    // the outer walls of the aisles: two rows of lancets, one under the galleries and one above them; the vestry doorway in the east wall
+    const LOW = 1.2, W1 = 3.6, B2 = 5.6, W2 = 10.2, VZ0 = -23.6, VZ1 = -21.4;
     for (const sx of [-1, 1]) {
       if (sx < 0) box(-WX, -13, .5, 38.5, LOW, RM.stone);
       else { box(WX, (ZB - .25 + VZ0) / 2, .5, VZ0 - ZB + .25, LOW, RM.stone); box(WX, (VZ1 + ZF + .25) / 2, .5, ZF + .25 - VZ1, LOW, RM.stone); }
       box(sx * WX, -13, .5, 38.5, B2 - W1, RM.stone, W1); box(sx * WX, -13, .5, 38.5, HT - W2, RM.stone, W2);
-      const edges = [ZB - .25]; for (const wz of WINZ) edges.push(wz - .7, wz + .7); edges.push(ZF + .25);
+      const edges = [ZB - .25]; for (const wz of [...WINZ].sort((a, b) => a - b)) edges.push(wz - .7, wz + .7); edges.push(ZF + .25);
       for (let k = 0; k < edges.length; k += 2) {
         const z0 = edges[k], z1 = edges[k + 1]; if (z1 - z0 < .05) continue;
         for (const [y0, y1] of [[LOW, W1], [B2, W2]]) {
@@ -193,52 +221,75 @@ const churchLevel = {
       for (const wz of WINZ) for (const [yc, hh, top] of [[(LOW + W1) / 2, W1 - LOW, W1], [(B2 + W2) / 2, W2 - B2, W2]]) {
         const pn = addPane(level, new THREE.PlaneGeometry(1.4, hh), V(sx * WX, yc, wz), new THREE.Euler(0, sx * Math.PI / 2, 0), 3, null);
         pn.m.material = pn.mat0 = H.stained[Math.abs(Math.round(wz * 7 + sx * 3 + top)) % 4];
-        const ar = new THREE.Group(); for (const s2 of [-1, 1]) { const b = Mesh(boxGeo(.08, .9, .1), RM.stoneD, s2 * .36, .3, 0); b.rotation.z = -s2 * .9; ar.add(b); }
-        ar.position.set(sx * (WX - .27), top, wz); ar.rotation.y = Math.PI / 2; bake(ar); // a pointed hood over each window
+        for (const off of [-.27, .27]) tube(this.archPts(.82, top - .1, .75, 6).map(([a, b]) => V(sx * (WX + off), b, wz + a)), .07, RM.stoneD); // pointed hoods
       }
       for (const wz of WINZ) for (const ss of [-1, 1]) PIGEON.perches.push({ p: V(sx * (WX + .3), LOW + .04, wz + ss * .3), used: null });
+      put(boxGeo(.34, .22, 38.9), RM.stoneD, sx * (WX + .2), B2 - .3, -13); // a string course outside at the gallery floor
     }
-    // the back wall: behind the altar (|x| < 4.85) it never takes a mark, and it rises with the nave into the gable
-    for (const sx of [-1, 1]) box(sx * 8.05, ZB, 6.4, .5, HT, RM.stone);
-    box(0, ZB, 9.7, .5, CW, RM.stone).nomark = true;
+    // the back wall: the chancel's end (|x| < 5.35) never takes a mark; three tall lancets light the altar from above the backdrop
+    for (const sx of [-1, 1]) box(sx * 8.3, ZB, 5.9, .5, HT, RM.stone);
+    { const L3 = [[-1.95, .46, 11.4, 1.1], [0, .56, 12.0, 1.35], [1.95, .46, 11.4, 1.1]], holes = [];
+      for (const [cx, hw, sp, ah] of L3) holes.push([[cx - hw, 7.1]].concat(this.archPts(hw, sp, ah, 6).map(([x, y]) => [cx + x, y])).concat([[cx + hw, 7.1]]));
+      const m = new THREE.Mesh(this.wallGeo([[-5.35, 0], [5.35, 0], [5.35, RT], [-5.35, RT]], holes), RM.stone); m.position.set(0, 0, ZB); bake(m);
+      solid(0, ZB, 10.7, .5, RT, 0, 'wall').nomark = true;
+      L3.forEach(([cx, hw, sp, ah], i) => { put(new THREE.PlaneGeometry(hw * 2, sp + ah - 7.1), H.stained[(i + 1) % 4], cx, (7.1 + sp + ah) / 2, ZB);
+        tube(this.archPts(hw + .12, sp, ah + .1, 6).map(([x, y]) => V(cx + x, y, ZBI + .02)), .06, RM.stoneD); }); }
     // the vestry door in the east wall near the front, a small room behind it
     {
       put(boxGeo(.52, 2.4, 2.2), H.door, WX + .02, 1.2, -22.5); // the doorway itself, drawn dark beyond
       box(14.25, -27.75, 6, .4, 3.2, H.plasterBlue); box(14.25, -17.25, 6, .4, 3.2, H.plasterBlue); box(17.25, -22.5, .4, 10.9, 3.2, H.plasterBlue); put(boxGeo(6.4, .2, 11), M.roofTin, 14.3, 3.3, -22.5); }
-    // the aisles' ceiling at 9 m over the galleries, its beams; the nave goes on up
+    // the aisles' ceiling over the galleries: stone, with a rib across each bay
     for (const sx of [-1, 1]) {
-      solid(sx * 8.3, -13, 5.9, 38.5, .4, HT, 'roof'); put(tplane(5.9, 38), H.woodLight, sx * 8.3, HT - .02, -13, Math.PI / 2);
-      for (let z = 5; z > ZB; z -= 3) put(boxGeo(5.9, .3, .26), H.beam, sx * 8.3, HT - .18, z);
+      solid(sx * 8.3, -13, 5.9, 38.5, .4, HT, 'roof'); put(tplane(5.9, 38), RM.vault, sx * 8.3, HT - .02, -13, Math.PI / 2);
+      for (const z of COLZ.concat([ZC])) put(boxGeo(5.9, .3, .3), RM.stoneD, sx * 8.3, HT - .17, z);
     }
-    // ---- the arcades: clustered columns with carved capitals, pointed arches springing from them, the clerestory wall above with one
-    // tall lancet of stained glass in each bay; the vaulting shafts run on up to the vault ----
+    // ---- the arcades: clustered columns, dark marble shafts round a pale core, ringed halfway, with deep capitals of carved leaves;
+    // pointed arches spring from them; above, a blind triforium and the clerestory with two lancets of stained glass in each bay,
+    // and the vaulting shafts running on up to the vault ----
     const column = (x, z, sx) => {
-      put(boxGeo(.95, .4, .95), RM.stoneD, x, .2, z); put(new THREE.CylinderGeometry(.46, .5, .3, 8), RM.stone, x, .55, z);
-      put(new THREE.CylinderGeometry(.27, .27, 4.3, 12), RM.stone, x, 2.85, z);
-      for (const [dx, dz] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]]) put(new THREE.CylinderGeometry(.085, .085, 4.3, 8), RM.shaft, x + dx, 2.85, z + dz);
-      put(new THREE.TorusGeometry(.34, .05, 6, 16), RM.stone, x, 4.98, z, Math.PI / 2);
-      put(new THREE.CylinderGeometry(.52, .34, .36, 12), RM.stone, x, 5.2, z); put(boxGeo(1.02, .12, 1.02), RM.stoneD, x, 5.44, z);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; put(new THREE.SphereGeometry(.09, 6, 5), RM.stone, x + Math.cos(a) * .42, 5.18, z + Math.sin(a) * .42); } // carved leaves
-      put(new THREE.CylinderGeometry(.1, .1, CW - 5.5, 8), RM.shaft, x - sx * .32, 5.5 + (CW - 5.5) / 2, z);
-      put(new THREE.CylinderGeometry(.24, .12, .3, 10), RM.stone, x - sx * .32, CW - .1, z);
+      put(boxGeo(1.0, .45, 1.0), RM.stoneD, x, .225, z); put(new THREE.CylinderGeometry(.5, .56, .35, 8), RM.stone, x, .62, z);
+      const s0 = .8, sh = CAP - .6 - s0;
+      put(new THREE.CylinderGeometry(.3, .3, sh, 14), RM.stone, x, s0 + sh / 2, z);
+      for (const [dx, dz] of [[.36, 0], [-.36, 0], [0, .36], [0, -.36]]) {
+        put(new THREE.CylinderGeometry(.1, .1, sh, 10), RM.shaft, x + dx, s0 + sh / 2, z + dz);
+        put(new THREE.TorusGeometry(.11, .035, 6, 12), RM.stone, x + dx, s0 + sh * .5, z + dz, Math.PI / 2);
+      }
+      put(new THREE.TorusGeometry(.42, .06, 6, 18), RM.stone, x, CAP - .6, z, Math.PI / 2);
+      put(new THREE.CylinderGeometry(.66, .42, .56, 14), RM.stone, x, CAP - .32, z); put(boxGeo(1.32, .14, 1.32), RM.stoneD, x, CAP - .03, z);
+      for (let t = 0; t < 2; t++) for (let i = 0; i < 10; i++) { const a = (i + t * .5) / 10 * 6.283, r = .46 + t * .13; put(new THREE.SphereGeometry(.11 - t * .02, 6, 5), RM.stone, x + Math.cos(a) * r, CAP - .46 + t * .24, z + Math.sin(a) * r); }
+      put(new THREE.CylinderGeometry(.13, .13, CW - CAP, 8), RM.stoneD, x - sx * .38, CAP + (CW - CAP) / 2, z);
+      for (const y of [APX + .55, 13.25]) put(new THREE.TorusGeometry(.14, .04, 6, 12), RM.stone, x - sx * .38, y, z, Math.PI / 2);
+      put(new THREE.CylinderGeometry(.3, .13, .36, 10), RM.stone, x - sx * .38, CW - .14, z);
       solid(x, z, .6, .6, CW, 0, 'wall').mat = RM.stone;
     };
-    const SPR = 5.5, APX = 8.7;
+    const SPR = CAP;
     for (const sx of [-1, 1]) {
       for (const z of COLZ.concat([ZC])) column(sx * AX, z, sx);
-      // the arcade wall, bay by bay: the arch, the wall above it and the clerestory lancet cut through it (local x runs along z)
+      // the arcade wall, bay by bay: the arch, the wall above it and the clerestory lancets cut through it (local x runs along z)
       const bays = [[ZF - .25, 3.2, false]].concat(COLZ.map((z, i) => [z, COLZ[i + 1] ?? ZC, true]));
       for (const [zA, zB, arch] of bays) {
         const zc = (zA + zB) / 2, hw = (zA - zB - .7) / 2;
         let pts;
         if (arch) { pts = [[zB, SPR]]; for (const [x, y] of this.archPts(hw, SPR, APX - SPR)) pts.push([zc + x, y]); pts.push([zA, SPR], [zA, CW], [zB, CW]); }
         else pts = [[zB, APX], [zA, APX], [zA, CW], [zB, CW]];
-        const wh = Math.min(.8, hw * .4), hole = [[zc - wh, 10.1]].concat(this.archPts(wh, 11.9, .75, 6).map(([x, y]) => [zc + x, y])).concat([[zc + wh, 10.1]]);
-        const m = new THREE.Mesh(this.wallGeo(pts, [hole]), RM.stone); m.position.set(sx * AX, 0, 0); m.rotation.y = -Math.PI / 2; bake(m);
-        const pn = addPane(level, new THREE.PlaneGeometry(wh * 2, 2.6), V(sx * AX, 11.3, zc), new THREE.Euler(0, sx * Math.PI / 2, 0), 3, null);
-        pn.m.material = pn.mat0 = H.stained[Math.abs(Math.round(zc * 3 + sx)) % 4];
+        const lw = arch ? Math.min(.46, hw * .18) : .3, cs = arch ? [zc - lw - .22, zc + lw + .22] : [zc], holes = [];
+        for (const c of cs) holes.push([[c - lw, 13.6]].concat(this.archPts(lw, 17.8, 1.05, 6).map(([x, y]) => [c + x, y])).concat([[c + lw, 13.6]]));
+        const m = new THREE.Mesh(this.wallGeo(pts, holes), RM.stone); m.position.set(sx * AX, 0, 0); m.rotation.y = -Math.PI / 2; bake(m);
+        cs.forEach((c, i) => {
+          const pn = addPane(level, new THREE.PlaneGeometry(lw * 2, 18.85 - 13.6), V(sx * AX, (13.6 + 18.85) / 2, c), new THREE.Euler(0, sx * Math.PI / 2, 0), 3, null);
+          pn.m.material = pn.mat0 = H.stained[Math.abs(Math.round(zc * 3 + sx + i)) % 4];
+        });
+        if (arch) { // the arch's moulding, the blind triforium's little arcade, a lamp on the clerestory sill shining up at the vault
+          tube(this.archPts(hw + .12, SPR, APX - SPR + .12, 10).map(([x, y]) => V(sx * (AX - .28), y, zc + x)), .1, RM.stoneD);
+          const nb = Math.max(3, Math.round(hw * 2 / .62));
+          for (let k = 0; k < nb; k++) { const c = zc - hw + (k + .5) * hw * 2 / nb, w2 = hw / nb - .05;
+            tube(this.archPts(w2, 12.3, .45, 4).map(([x, y]) => V(sx * (AX - .27), y, c + x)), .035, RM.stoneD);
+            put(boxGeo(.08, .95, .08), RM.stoneD, sx * (AX - .27), 11.8, c - w2); }
+          put(new THREE.SphereGeometry(.08, 8, 6), H.bulb, sx * (AX - .38), 13.45, zc);
+        }
       }
       solid(sx * AX, (ZF + ZC) / 2, .5, ZF - ZC, CW - APX, APX, 'wall').mat = RM.stone; // the wall over the arches (the arch stones themselves take no bullets)
+      for (const y of [APX + .55, 13.25]) put(boxGeo(.22, .2, ZF - ZC - .3), RM.stoneD, sx * (AX - .33), y, (ZF + ZC) / 2); // string courses
       // the chancel's side walls: one arch through to the side chapel, solid above it up to the vault
       { const zA = ZC - .25, zB = ZBI, zc = -28.85, hw = 2.55; const pts = [[zB, 0], [zc - hw, 0], [zc - hw, 2.6]];
         for (const [x, y] of this.archPts(hw, 2.6, 3.2)) pts.push([zc + x, y]); pts.push([zc + hw, 2.6], [zc + hw, 0], [zA, 0], [zA, CW], [zB, CW]);
@@ -247,15 +298,16 @@ const churchLevel = {
         solid(sx * AX, zc, .5, hw * 2, CW - 5.8, 5.8, 'wall').mat = RM.stone; }
     }
     // ---- the chancel arch: a tall pointed arch over the chancel, smaller arches into the side chapels; the mural fills the wall above ----
-    { const pts = [[-4.85, 0], [-4.2, 0], [-4.2, 5.0]]; for (const [x, y] of this.archPts(4.2, 5.0, 5.3, 16)) pts.push([x, y]); pts.push([4.2, 5.0], [4.2, 0], [4.85, 0], [4.85, CW]);
+    { const pts = [[-4.85, 0], [-4.2, 0], [-4.2, CAP]]; for (const [x, y] of this.archPts(4.2, CAP, CIH, 16)) pts.push([x, y]); pts.push([4.2, CAP], [4.2, 0], [4.85, 0], [4.85, CW]);
       for (const [x, y] of this.archPts(4.85, CW, VH, 16).reverse().slice(1, -1)) pts.push([x, y]);
       const m = new THREE.Mesh(this.wallGeo(pts), RM.stone); m.position.set(0, 0, ZC); bake(m);
       for (const sx of [-1, 1]) solid(sx * 4.525, ZC, .65, .5, CW, 0, 'wall').mat = RM.stone;
-      solid(0, ZC, 8.4, .5, VAP - 10.3, 10.3, 'wall').nomark = true; // behind the mural: never marked
+      solid(0, ZC, 8.4, .5, VAP - CAP - CIH, CAP + CIH, 'wall').nomark = true; // behind the mural: never marked
+      for (const r of [0, .22]) tube(this.archPts(4.2 + r, CAP, CIH + r, 16).map(([x, y]) => V(x, y, ZC + .3 + r * .4)), .12, RM.stoneD, 40); // the arch's mouldings
       // the mural: painted on the wall over the arch, up into the point of the vault
-      const mp = [[-4.6, 10.9], [4.6, 10.9]]; for (const [x, y] of this.archPts(4.6, CW, VH - .35, 16).reverse()) mp.push([x, y]);
+      const MB = CAP + CIH + .55, mp = [[-4.6, MB], [4.6, MB]]; for (const [x, y] of this.archPts(4.6, CW, VH - .35, 16).reverse()) mp.push([x, y]);
       const mg = new THREE.ShapeGeometry(new THREE.Shape(mp.map(p => new THREE.Vector2(p[0], p[1])))), uv = mg.attributes.uv, top = VAP - .35;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 4.6) / 9.2, (uv.getY(i) - 10.9) / (top - 10.9));
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + 4.6) / 9.2, (uv.getY(i) - MB) / (top - MB));
       const mm = new THREE.Mesh(mg, RM.mural); mm.position.set(0, 0, ZC + .26); bake(mm);
       for (const sx of [-1, 1]) {
         const sp = [[5.35, 0], [6.5, 0], [6.5, 2.4]]; for (const [x, y] of this.archPts(1.8, 2.4, 3.0)) sp.push([8.3 + x, y]); sp.push([10.1, 2.4], [10.1, 0], [11.25, 0], [11.25, HT], [5.35, HT]);
@@ -263,45 +315,86 @@ const churchLevel = {
         solid(sx * 5.925, ZC, 1.15, .5, HT, 0, 'wall').mat = RM.stone; solid(sx * 10.675, ZC, 1.15, .5, HT, 0, 'wall').mat = RM.stone; solid(sx * 8.3, ZC, 3.6, .5, HT - 5.4, 5.4, 'wall').mat = RM.stone;
       }
     }
-    // ---- the vault: stone webbing, transverse and diagonal ribs, a ridge rib and gilded bosses where they meet ----
-    { put(this.vaultGeo(4.85, CW, VH, ZF - .26, ZBI), RM.vault, 0, 0, 0);
-      const rib = pts => put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 2), .11, 6), RM.stoneD, 0, 0, 0);
-      const bounds = [ZF - .26, 3.2, -3, -9, -15, -21, ZC, ZBI];
-      for (const z of bounds.slice(1, -1)) rib(this.archPts(4.85, CW, VH, 14).map(([x, y]) => V(x, y - .06, z)));
+    // ---- the vaults: stone webbing; transverse, diagonal and ridge ribs with tiercerons between them, gilded bosses where they meet ----
+    const vaultRibs = (hw, y0, h, bounds, ends) => {
+      const sy = x => this.archY(hw, y0, h, x) - .08;
+      const sRib = (x0, z0, x1, z1, n = 14, r = .1) => { const P = []; for (let k = 0; k <= n; k++) { const t = k / n, x = x0 + (x1 - x0) * t; P.push(V(x, sy(x), z0 + (z1 - z0) * t)); } tube(P, r, RM.rib); };
+      const boss = (x, z, r = .19) => put(new THREE.SphereGeometry(r, 10, 8), H.gold, x, sy(x) - .08, z);
+      for (const z of (ends ? bounds : bounds.slice(1, -1))) tube(this.archPts(hw, y0, h, 16).map(([x, y]) => V(x, y - .06, z)), .15, RM.rib);
+      tube([V(0, y0 + h - .1, bounds[0]), V(0, y0 + h - .1, (bounds[0] + bounds[bounds.length - 1]) / 2), V(0, y0 + h - .1, bounds[bounds.length - 1])], .12, RM.rib);
       for (let i = 0; i < bounds.length - 1; i++) {
-        const zA = bounds[i], zB = bounds[i + 1];
-        for (const s of [-1, 1]) { const P = []; for (let k = 0; k <= 16; k++) { const t = k / 16, x = s * (-4.85 + 9.7 * t); P.push(V(x, this.archY(4.85, CW, VH, x) - .08, zA + (zB - zA) * t)); } rib(P); }
-        put(new THREE.SphereGeometry(.24, 12, 10), H.gold, 0, VAP - .2, (zA + zB) / 2);
+        const zA = bounds[i], zB = bounds[i + 1], zm = (zA + zB) / 2, xt = hw * .45;
+        for (const s of [-1, 1]) sRib(s * hw, zA, -s * hw, zB, 20, .12);
+        tube(this.archPts(hw, y0, h, 16).map(([x, y]) => V(x, y - .07, zm)), .09, RM.rib); // the ridge across the bay
+        for (const s of [-1, 1]) for (const zE of [zA, zB]) { sRib(s * hw, zE, 0, zE + (zm - zE) * .5, 12); sRib(s * hw, zE, s * xt, zm, 12); }
+        boss(0, zm, .26); boss(0, zA + (zm - zA) * .5); boss(0, zB + (zm - zB) * .5); for (const s of [-1, 1]) boss(s * xt, zm, .15);
       }
-      rib([V(0, VAP - .1, ZF - .26), V(0, VAP - .1, (ZF + ZBI) / 2), V(0, VAP - .1, ZBI)]);
-      // the vault's end walls inside, front and back, and the roof over it all (the solid stops bullets fired up into the vault)
+    };
+    { put(this.vaultGeo(4.85, CW, VH, ZF - .26, ZC), RM.vault, 0, 0, 0);
+      vaultRibs(4.85, CW, VH, [ZF - .26, 3.2, -3, -9, -15, -21, ZC], false);
       const cap = this.archPts(4.85, CW, VH, 16), cg = new THREE.ShapeGeometry(new THREE.Shape(cap.map(p => new THREE.Vector2(p[0], p[1]))));
-      put(cg, RM.vault, 0, 0, ZF - .27); put(cg.clone(), RM.vault, 0, 0, ZBI + .01);
-      solid(0, -13, 10.7, 38.5, .4, VAP, 'roof');
-      for (const [z, L] of [[-3, 26], [-17, 24]]) { const l = new THREE.PointLight(0xffe2b8, L, 24, 1.4); l.position.set(0, 13.5, z); level.add(l); } // lamps hidden high in the nave
+      put(cg, RM.vault, 0, 0, ZF - .27);
+      solid(0, (ZF + ZC) / 2, 10.7, ZF - ZC, .4, VAP, 'roof'); // stops bullets fired up into the vault
+      // the chancel's lower vault, behind the arch
+      put(this.vaultGeo(4.85, CV0, CVH, ZC - .25, ZBI), RM.vault, 0, 0, 0); vaultRibs(4.85, CV0, CVH, [ZC - .25, ZBI], false);
+      solid(0, (ZC + ZBI) / 2, 9.7, ZC - ZBI, .4, CV0 + CVH, 'roof');
+      for (const [z, L, y, d] of [[-1, 46, 15.5, 30], [-15, 46, 15.5, 30], [-29.5, 16, 8.6, 14]]) { const l = new THREE.PointLight(0xffc884, L, d, 1.3); l.position.set(0, y, z); level.add(l); } // warm lamps hidden high in the nave and the chancel
     }
-    // ---- outside: lean-to roofs over the aisles, a steep pitched roof over the nave with stone gables, the bell tower over the porch ----
+    // ---- outside: buttresses down the aisles with flying buttresses to the clerestory, lean-to roofs over the aisles, a steep slate
+    // roof over the nave between stone gables, a gabled porch over the door ----
     for (const sx of [-1, 1]) {
-      put(boxGeo(6.4, .22, 39.2), H.redFloor, sx * 8.45, 9.62, -13, 0, 0, -sx * .128);
-      const ls = new THREE.Shape([new THREE.Vector2(5.35 * sx, HT), new THREE.Vector2(11.5 * sx, HT), new THREE.Vector2(5.35 * sx, 10.05)]);
+      put(boxGeo(6.4, .22, 39.2), RM.slate, sx * 8.45, HT + .62, -13, 0, 0, -sx * .128);
+      const ls = new THREE.Shape([new THREE.Vector2(5.35 * sx, HT), new THREE.Vector2(11.5 * sx, HT), new THREE.Vector2(5.35 * sx, HT + 1.05)]);
       put(new THREE.ShapeGeometry(ls), RM.stone, 0, 0, ZF + .26); put(new THREE.ShapeGeometry(ls), RM.stone, 0, 0, ZB - .26, 0, Math.PI, 0);
-      put(boxGeo(9.1, .26, 39.4), H.redFloor, sx * 2.825, 18.1, -13, 0, 0, -sx * Math.atan2(7, 5.65));
+      put(boxGeo(Math.hypot(5.65, RH) + .2, .26, 39.4), RM.slate, sx * 2.825, RT + RH / 2, -13, 0, 0, -sx * Math.atan2(RH, 5.65));
       box(sx * AX, -13, .5, 38.5, RT - CW, RM.stone, CW); // the clerestory walls carry on up to the roof, clear of the vault
+      put(boxGeo(.7, .35, 38.9), RM.stoneD, sx * (AX + .1), RT - .1, -13); // the eaves' cornice
+      for (const z of [ZF - .6, 3.2, -3, -9, -15, -21, ZC, ZB + .6]) {
+        if (sx > 0 && z < -16.5 && z > -29) continue; // the vestry stands there
+        const x = sx * (WX + .72), top = HT + 2.2;
+        put(boxGeo(.95, 7.6, 1.1), RM.stoneD, x, 3.8, z); put(boxGeo(1.05, .35, 1.2), RM.stoneD, x, 7.65, z, 0, 0, sx * .35);
+        put(boxGeo(.74, top - 7.6, .9), RM.stone, x - sx * .1, (7.6 + top) / 2, z);
+        put(new THREE.ConeGeometry(.36, 2.3, 4), RM.stoneD, x - sx * .1, top + 1.15, z, 0, Math.PI / 4, 0);
+        solid(x, z, .95, 1.1, 7.6, 0, 'wall').mat = RM.stone;
+        if (z > ZB + 1 && z < ZF - 1) { // the flying buttress: a strut on a half-arch from the buttress up to the clerestory wall
+          const x0 = sx * (WX + .3), y0 = HT + 1.3, x1 = sx * (AX + .3), y1 = CW - 1.4;
+          put(boxGeo(Math.hypot(x1 - x0, y1 - y0) + .3, .42, .46), RM.stone, (x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0, Math.atan2(y1 - y0, x1 - x0));
+          tube([V(x0, y0 - 1.5, z), V(x0 + (x1 - x0) * .4, y0 + (y1 - y0) * .25 - .7, z), V(x0 + (x1 - x0) * .8, y0 + (y1 - y0) * .72 - .5, z), V(x1, y1 - .9, z)], .2, RM.stone, 16);
+        }
+      }
     }
-    box(0, ZF, 10.7, .5, RT - CW, RM.stone, CW); box(0, ZB, 10.7, .5, RT - CW, RM.stone, CW);
-    { const sh = new THREE.Shape([new THREE.Vector2(-5.6, RT), new THREE.Vector2(5.6, RT), new THREE.Vector2(0, RT + 7)]); put(new THREE.ShapeGeometry(sh), RM.stone, 0, 0, ZF + .26); put(new THREE.ShapeGeometry(sh), RM.stone, 0, 0, ZB - .26, 0, Math.PI, 0); }
-    for (const sx of [-1, 1]) put(boxGeo(.5, 1.6, .5), RM.stoneD, sx * 5.4, RT + .8, ZF + .3);
-    // the porch and the bell tower standing over it, its spire and the cross at the top (out of reach of the fight)
+    { const sh = new THREE.Shape([new THREE.Vector2(-5.6, RT), new THREE.Vector2(5.6, RT), new THREE.Vector2(0, RT + RH)]); put(new THREE.ShapeGeometry(sh), RM.stone, 0, 0, ZF + .26); put(new THREE.ShapeGeometry(sh), RM.stone, 0, 0, ZB - .26, 0, Math.PI, 0);
+      for (const z of [ZF + .3, ZB - .3]) for (const s of [-1, 1]) put(boxGeo(Math.hypot(5.8, RH), .32, .55), RM.stoneD, s * 2.85, RT + RH / 2 + .15, z, 0, 0, -s * Math.atan2(RH, 5.6)); // the gables' copings
+      put(boxGeo(.16, 1.5, .16), RM.stoneD, 0, RT + RH + .75, ZF + .3); put(boxGeo(.8, .16, .16), RM.stoneD, 0, RT + RH + 1.0, ZF + .3); }
+    for (const z of [ZF + .3, ZB - .3]) for (const sx of [-1, 1]) { put(boxGeo(.55, 1.8, .55), RM.stoneD, sx * 5.45, RT + .9, z); put(new THREE.ConeGeometry(.3, 1.6, 4), RM.stoneD, sx * 5.45, RT + 2.6, z, 0, Math.PI / 4, 0); }
+    // the west front: a pointed doorway, blind lancets over the aisles' ends
+    for (const r of [0, .24]) tube(this.archPts(1.95 + r, 4.2, 1.7 + r, 10).map(([x, y]) => V(x, y, ZF + .32 + r * .3)), .12, RM.stoneD);
+    { const tp = this.archPts(1.75, 4.2, 1.5, 10); put(new THREE.ShapeGeometry(new THREE.Shape(tp.map(p => new THREE.Vector2(p[0], p[1])))), RM.stoneD, 0, 0, ZF + .27); }
+    for (const sx of [-1, 1]) { put(new THREE.CylinderGeometry(.11, .11, 4.2, 8), RM.shaft, sx * 2.0, 2.1, ZF + .36);
+      put(new THREE.PlaneGeometry(1.3, 4.6), H.stained[sx > 0 ? 1 : 3], sx * 8.3, 6.6, ZF + .27); tube(this.archPts(.82, 8.85, .8, 6).map(([x, y]) => V(sx * 8.3 + x, y, ZF + .32)), .08, RM.stoneD); }
+    // the porch: two columns, a gable with a pointed arch in front and a slate roof
     for (const sx of [-1, 1]) { put(new THREE.CylinderGeometry(.24, .28, 4.4, 14), RM.stone, sx * 2.6, 2.2, 8.8); solid(sx * 2.6, 8.8, .5, .5, 4.4, 0, 'wall').mat = RM.stone; }
     put(boxGeo(6.6, .35, 3.6), RM.stoneD, 0, 4.58, 7.9); solid(0, 7.9, 6.6, 3.6, .35, 4.4, 'roof');
-    for (let k = 0; k < 6; k++) PIGEON.perches.push({ p: V(-2.8 + k * 1.1, 4.78, 9.5), used: null });
-    { const TY = 4.75, TH = 18; put(boxGeo(4.4, TH, 3.4), RM.stone, 0, TY + TH / 2, 7.9);
-      for (const z of [9.62]) { put(boxGeo(1.1, 2.6, .1), H.blackP, 0, TY + TH - 3.2, z); const a = new THREE.Group(); for (const s2 of [-1, 1]) { const b = Mesh(boxGeo(.1, .9, .12), RM.stoneD, s2 * .36, .25, 0); b.rotation.z = -s2 * .9; a.add(b); } a.position.set(0, TY + TH - 1.9, z); bake(a); }
-      put(new THREE.TorusGeometry(.6, .1, 8, 20), H.blackP, 0, TY + 9, 9.62); put(new THREE.CircleGeometry(.55, 20), H.white, 0, TY + 9, 9.61);
-      put(new THREE.ConeGeometry(2.6, 6.5, 8), H.redFloor, 0, TY + TH + 3.25, 7.9, 0, Math.PI / 8, 0);
-      for (const [dx, dz] of [[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]]) put(new THREE.ConeGeometry(.25, 1.6, 6), RM.stoneD, dx, TY + TH + .8, 7.9 + dz);
-      put(boxGeo(.14, 1.3, .14), H.whiteWash, 0, TY + TH + 7.1, 7.9); put(boxGeo(.7, .14, .14), H.whiteWash, 0, TY + TH + 7.3, 7.9);
-      for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) PIGEON.perches.push({ p: V(sx * (1.2 + k * .35), TY + TH + .02, 9.62), used: null }); }
+    put(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-3.35, 4.75), new THREE.Vector2(3.35, 4.75), new THREE.Vector2(0, 7.35)])), RM.stone, 0, 0, 9.71);
+    for (const s of [-1, 1]) put(boxGeo(Math.hypot(3.45, 2.6) + .1, .2, 3.9), RM.slate, s * 1.68, 6.1, 7.9, 0, 0, -s * Math.atan2(2.6, 3.35));
+    tube(this.archPts(2.35, 2.5, 1.85, 10).map(([x, y]) => V(x, y, 9.62)), .13, RM.stoneD);
+    for (let k = 0; k < 6; k++) PIGEON.perches.push({ p: V(-2.8 + k * 1.1, 4.78, 9.6), used: null });
+    // the bell tower at the west front's corner: buttressed corners, string courses, louvred belfry openings on every face, a clock,
+    // a pinnacled parapet and a tall stone spire with the cross on top (all out of reach of the fight)
+    { const TX = -13.45, TZ = 4.0, TW = 4.4, TH = 27, t2 = TW / 2;
+      put(boxGeo(TW, TH, TW), RM.stone, TX, TH / 2, TZ); solid(TX, TZ, TW + .5, TW + .5, TH, 0, 'wall').mat = RM.stone;
+      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { put(boxGeo(.75, TH - 4, .75), RM.stoneD, TX + dx * (t2 + .05), (TH - 4) / 2, TZ + dz * (t2 + .05)); put(new THREE.ConeGeometry(.42, 2.6, 4), RM.stoneD, TX + dx * t2, TH + 1.5, TZ + dz * t2, 0, Math.PI / 4, 0); }
+      for (const y of [HT, 19.5, TH - .3]) put(boxGeo(TW + .5, .3, TW + .5), RM.stoneD, TX, y, TZ);
+      put(boxGeo(TW + .3, .8, TW + .3), RM.stone, TX, TH + .4, TZ);
+      for (let f = 0; f < 4; f++) { const a = f * Math.PI / 2, nx = Math.sin(a), nz = Math.cos(a), px = TX + nx * (t2 + .03), pz = TZ + nz * (t2 + .03);
+        for (const o of [-.55, .55]) { const ox = Math.cos(a) * o, oz = -Math.sin(a) * o;
+          put(boxGeo(.72, 4.0, .06), H.blackP, px + ox, TH - 4.0, pz + oz, 0, a, 0);
+          tube(this.archPts(.42, TH - 2.2, .7, 5).map(([x, y]) => V(px + ox + Math.cos(a) * x + nx * .08, y, pz + oz - Math.sin(a) * x + nz * .08)), .07, RM.stoneD); }
+        put(boxGeo(.5, 2.6, .06), H.blackP, px, 7.2, pz, 0, a, 0); }
+      put(new THREE.TorusGeometry(.8, .12, 8, 24), RM.stoneD, TX, 16.4, TZ + t2 + .06); put(new THREE.CircleGeometry(.78, 24), H.white, TX, 16.4, TZ + t2 + .05);
+      put(new THREE.ConeGeometry(2.1, 14, 8), RM.stoneD, TX, TH + .8 + 7, TZ, 0, Math.PI / 8, 0);
+      put(boxGeo(.16, 1.6, .16), RM.stoneD, TX, TH + 15.4, TZ); put(boxGeo(.8, .16, .16), RM.stoneD, TX, TH + 15.7, TZ);
+      for (const dx of [-1, 1]) for (let k = 0; k < 3; k++) PIGEON.perches.push({ p: V(TX + dx * (.4 + k * .5), TH + .82, TZ + t2 + .1), used: null }); }
     // ---- inside: the sanctuary at the north end, a rail in front of it; the altar and the rood are never touched ----
     put(boxGeo(21.8, .35, 6.3), H.marble, 0, .175, -29); solid(0, -29, 21.8, 6.3, .35, 0, 'wall').nomark = true;
     { const g = new THREE.Group(); g.add(Mesh(boxGeo(3.2, 1.0, 1.1), H.marble, 0, .5, 0)); g.add(Mesh(boxGeo(3.4, .04, 1.3), H.cloth, 0, 1.02, 0)); g.add(Mesh(boxGeo(3.42, .5, .02), H.cloth, 0, .78, .66)); g.position.set(0, .35, -29.6); bake(g); solid(0, -29.6, 3.4, 1.3, 1.37, 0, 'wall').nomark = true; }
@@ -312,6 +405,7 @@ const churchLevel = {
       const beam = new THREE.CatmullRomCurve3([V(-4.2, 5.05, 0), V(-2.4, 5.85, 0), V(0, 6.12, 0), V(2.4, 5.85, 0), V(4.2, 5.05, 0)]);
       g.add(new THREE.Mesh(new THREE.TubeGeometry(beam, 40, .17, 8), H.woodDark));
       for (let k = 1; k < 8; k++) { const p = beam.getPoint(k / 8); g.add(Mesh(new THREE.TorusGeometry(.13, .028, 6, 14), G, p.x, p.y - .32, 0)); g.add(Mesh(boxGeo(.04, .2, .04), G, p.x, p.y - .12, 0)); }
+      const n0 = g.children.length;
       g.add(Mesh(boxGeo(.55, .3, .34), G, 0, 6.35, 0));
       g.add(Mesh(boxGeo(.2, 3.1, .12), G, 0, 8.0, 0)); g.add(Mesh(boxGeo(1.95, .2, .12), G, 0, 8.75, 0));
       g.add(Mesh(new THREE.TorusGeometry(.36, .04, 6, 20), G, 0, 8.75, -.02));
@@ -329,16 +423,17 @@ const churchLevel = {
       { const lc = new THREE.Mesh(new THREE.CylinderGeometry(.1, .125, .17, 12), H.cloth); lc.position.set(0, -.78, z); f.add(lc); }
       for (const sx of [-1, 1]) limb(V(sx * .05, -.84, z), V(sx * .012, -1.42, z + .01), .045, .03, C);
       f.add(Mesh(boxGeo(.09, .05, .07), C, 0, -1.46, z + .03));
+      { const cg = new THREE.Group(); cg.position.set(0, 6.12, 0); cg.scale.setScalar(1.3); for (const c of g.children.slice(n0)) { c.position.y -= 6.12; cg.add(c); } g.add(cg); } // the cross stands larger on the beam
       // Mary (blue mantle, white veil) and John (red robe, green mantle), hands together, standing on the beam
       for (const [x, robe, mantle, veil] of [[-1.75, RM.veil, RM.robeBlue, true], [1.75, RM.robeRed, RM.robeGreen, false]]) {
-        const y0 = beam.getPoint(.5 + x / 8.4).y + .15, p = new THREE.Group(); p.position.set(x, y0, 0); p.rotation.y = -Math.sign(x) * .35; g.add(p);
+        const y0 = beam.getPoint(.5 + x / 8.4).y + .15, p = new THREE.Group(); p.position.set(x * 1.1, y0, 0); p.scale.setScalar(1.25); p.rotation.y = -Math.sign(x) * .35; g.add(p);
         p.add(Mesh(new THREE.CylinderGeometry(.13, .27, 1.22, 14), robe, 0, .61, 0));
         p.add(Mesh(new THREE.CylinderGeometry(.16, .3, 1.0, 14, 1, true, Math.PI * .15, Math.PI * 1.7), mantle, 0, .62, -.02));
         p.add(Mesh(new THREE.SphereGeometry(.12, 12, 10), C, 0, 1.36, 0));
         p.add(Mesh(new THREE.SphereGeometry(.135, 12, 10, 0, Math.PI * 2, 0, Math.PI * .62), veil ? RM.veil : mantle, 0, 1.38, -.02));
         p.add(Mesh(new THREE.SphereGeometry(.05, 8, 6), C, 0, 1.0, .19)); p.add(Mesh(new THREE.TorusGeometry(.2, .02, 6, 24), G, 0, 1.42, -.1));
       }
-      g.position.set(0, 0, ZC + .5); bake(g); }
+      g.position.set(0, CAP - 5.05, ZC + .5); bake(g); }
     // ---- the altar backdrop: red hangings in a gilded frame of posts and pinnacles, a painted panel in a pointed niche in the middle ----
     { const g = new THREE.Group(), G = H.gold, zf = .06;
       g.add(Mesh(boxGeo(6.2, 4.5, .06), RM.velvet, 0, 3.8, zf));
@@ -354,15 +449,15 @@ const churchLevel = {
     // beside the door on both sides. The gang posts men up here; the railings are cover that splinters and breaks ----
     const GY = 4.4, GT = 4.7, GZ0 = -24, GZ1 = 2.5, GE = 5.45;
     for (const sx of [-1, 1]) { // the side galleries, their edge beam resting on the columns
-      put(boxGeo(5.6, .3, GZ1 - GZ0), H.woodDark, sx * 8.2, GY + .15, (GZ0 + GZ1) / 2); solid(sx * 8.2, (GZ0 + GZ1) / 2, 5.6, GZ1 - GZ0, .3, GY, 'roof').mat = H.woodDark;
+      put(boxGeo(5.6, .3, GZ1 - GZ0), RM.vault, sx * 8.2, GY + .15, (GZ0 + GZ1) / 2); solid(sx * 8.2, (GZ0 + GZ1) / 2, 5.6, GZ1 - GZ0, .3, GY, 'roof').mat = RM.stone;
       put(tplane(5.6, GZ1 - GZ0), H.woodLight, sx * 8.2, GT + .004, (GZ0 + GZ1) / 2, -Math.PI / 2);
-      put(boxGeo(.32, .55, GZ1 - GZ0 + .3), H.whiteWash, sx * GE, GY - .1, (GZ0 + GZ1) / 2);
+      put(boxGeo(.36, .6, GZ1 - GZ0 + .3), RM.stoneD, sx * GE, GY - .1, (GZ0 + GZ1) / 2);
     }
     // the loft: a strip across the front, the middle and both corners run back to the front wall; the stairwells between
     for (const [x, z, w, d] of [[0, 3.5, 21.8, 2], [0, 5.125, 7.2, 1.25], [-9.95, 5.125, 1.9, 1.25], [9.95, 5.125, 1.9, 1.25]]) {
       put(boxGeo(w, .3, d), H.woodDark, x, GY + .15, z); solid(x, z, w, d, .3, GY, 'roof').mat = H.woodDark; put(tplane(w, d), H.woodLight, x, GT + .004, z, -Math.PI / 2);
     }
-    put(boxGeo(21.8, .55, .32), H.whiteWash, 0, GY - .1, GZ1 + .1);
+    put(boxGeo(21.8, .6, .36), RM.stoneD, 0, GY - .1, GZ1 + .1);
     // two flights of stairs along the front wall, from beside the door up to the loft's corners
     const NS = 16, RISE = GT / NS, RUN = .33;
     for (const sx of [-1, 1]) {
@@ -375,10 +470,10 @@ const churchLevel = {
     }
     // the railings along the gallery edges (breakable cover), panel by panel
     for (const sx of [-1, 1]) {
-      const n = 12, L = (GZ1 - GZ0) / n; for (let k = 0; k < n; k++) hosRail(H, sx * (GE + .05), GZ0 + L * (k + .5), L, Math.PI / 2, GT);
-      for (let k = 0; k < 2; k++) hosRail(H, sx * (GE + .1 + 2.75 * (k + .5)), GZ0 + .07, 2.75, 0, GT);
+      const n = 12, L = (GZ1 - GZ0) / n; for (let k = 0; k < n; k++) this.stoneRail(RM, sx * (GE + .05), GZ0 + L * (k + .5), L, Math.PI / 2, GT);
+      for (let k = 0; k < 2; k++) this.stoneRail(RM, sx * (GE + .1 + 2.75 * (k + .5)), GZ0 + .07, 2.75, 0, GT);
     }
-    for (let k = 0; k < 5; k++) hosRail(H, -GE + 2.18 * (k + .5), GZ1 + .1, 2.18, 0, GT);
+    for (let k = 0; k < 5; k++) this.stoneRail(RM, -GE + 2.18 * (k + .5), GZ1 + .1, 2.18, 0, GT);
     // the organ on the loft: a wooden case, its pipes standing on top
     put(boxGeo(6.4, 1.0, .62), H.woodDark, 0, GT + .5, 5.4); solid(0, 5.4, 6.4, .62, 1.0, GT, 'crate').mat = H.woodDark;
     put(boxGeo(1.8, .06, .4), H.white || H.whiteWash, 0, GT + .82, 5.0); put(boxGeo(1.9, .5, .3), H.woodDark, 0, GT + .55, 4.95);
@@ -400,8 +495,8 @@ const churchLevel = {
       hosPew(H, sx * 3.05, z, 2.9, Math.PI); hosPew(H, sx * 7.8, z, 4.2, Math.PI);
     }
     // ---- the fittings that break ----
-    for (const z of [-1, -10, -19]) hosChandelier(H, 0, 7.4, z, 1.1, 14, VAP - 7.4 - .45); // hung on long chains from the vault
-    for (const z of [-2.5, -15]) for (const x of [-7.8, 7.8]) hosFan(H, x, 7.6, z, 9 + R() * 4, 1.2);
+    for (const [x, z] of [[-2.9, -4], [2.9, -4], [-2.9, -16], [2.9, -16]]) hosChandelier(H, x, 7.4, z, .9, 10, this.archY(4.85, CW, VH, x) - 7.4 - .45); // hung on long chains from the vault, clear of the view to the rood
+    for (const z of [-2.5, -15]) for (const x of [-7.8, 7.8]) hosFan(H, x, 10.0, z, 9 + R() * 4, 1.5);
     for (const sx of [-1, 1]) for (const z of COLZ) hosSconce(H, sx * 4.6, 3.3, z, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
     for (const sx of [-1, 1]) for (const z of [-4, -10, -16, 1.8]) hosSconce(H, sx * 10.83, 3.0, z, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
     for (const sx of [-1, 1]) { hosCandleStand(H, sx * 2.4, -27.2, 1.55, .35); hosCandleStand(H, sx * 4.2, -27.2, 1.4, .35); hosCandleStand(H, sx * 10.3, -24.9, 1.6); hosVase(H, sx * 6.5, -27.4, 0, .35); hosVase(H, sx * 9.6, -30.6, 0, .35); }
