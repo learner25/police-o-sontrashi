@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { V, gauss, rand } from '../../core/util.js';
 import { boxGeo, grain, stains, std, tex } from '../../world/textures.js';
 import { Mesh, bake, box, level, pickR, put, seeded, solid, tplane, wire } from '../builder.js';
-import { BNF, ctex, stdc } from '../../world/dhakaTextures.js';
+import { ctex, stdc } from '../../world/dhakaTextures.js';
 import { PIGEON } from '../roof/kit.js';
 import { brkBreak, brkProp, hosRail } from '../hostage/kit.js';
 import { addPane } from '../../physics/glass.js';
@@ -310,6 +310,7 @@ function tmpDurga(T, x, y, z, s = 1, ry = 0) {
 
 /* ---- the pagoda's outside after Saimon's photo (2026-12-27): a Chinese-style Buddhist hall: gold glazed-tile roofs with upturned
    corners and ridge ornaments, red walls, lattice doors, round carved windows, a painted bracket band under the eaves, red lanterns ---- */
+const CJK = "'Noto Serif SC','Source Han Serif SC','Microsoft YaHei','PingFang SC','SimHei','WenQuanYi Zen Hei',serif";
 function tmpCnMats() {
   if (tmpCnMats.m) return tmpCnMats.m;
   const plain = (base, spots, tile = 3) => tex(256, (g, s) => { g.fillStyle = base; g.fillRect(0, 0, s, s); stains(g, s, 18, spots, .02, .07, 8, 50); grain(g, s, 10); }, tile);
@@ -346,9 +347,11 @@ function tmpCnMats() {
   });
   const plaque = ctex(256, 96, (g, w, h) => {
     g.fillStyle = '#1d3f6e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c25a'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12);
-    g.fillStyle = '#f2cf6a'; g.font = `700 50px ${BNF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('প্যাগোডা', w / 2, h / 2 + 4);
+    g.fillStyle = '#f2cf6a'; g.font = `700 60px ${CJK}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('宝塔寺', w / 2, h / 2 + 4); // Saimon asked for Chinese: 'Pagoda Temple'
   });
-  const couplet = ctex(64, 256, (g, w, h) => { g.fillStyle = '#1d3f6e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c25a'; g.lineWidth = 5; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#e8c25a'; for (let y = 30; y < h - 20; y += 40) { g.beginPath(); g.arc(w / 2, y, 7, 0, 7); g.fill(); g.fillRect(w / 2 - 2, y + 8, 4, 18); } });
+  // the boards beside the door: two common good-luck phrases, 风调雨顺 (good weather) and 国泰民安 (peace for the land), written top to bottom
+  const coupletOf = txt => ctex(64, 256, (g, w, h) => { g.fillStyle = '#1d3f6e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c25a'; g.lineWidth = 5; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#f2cf6a'; g.font = `700 44px ${CJK}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...txt].forEach((c, i) => g.fillText(c, w / 2, 34 + i * 62)); });
+  const couplet = coupletOf('风调雨顺'), couplet2 = coupletOf('国泰民安');
   const stencil = ctex(64, 256, (g, w, h) => {
     g.fillStyle = '#b8261a'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#e8b84a'; g.fillStyle = '#e8b84a'; g.lineWidth = 2.5;
@@ -392,7 +395,7 @@ function tmpCnMats() {
     tile: new THREE.MeshStandardMaterial({ map: tile, roughness: .4, metalness: .2, emissive: 0x7a5414, emissiveIntensity: .45, side: THREE.DoubleSide }),
     ridge: stdc(0xd8a238, { roughness: .4, metalness: .3, emissive: 0x6a4410, emissiveIntensity: .4 }),
     fascia: stdc(0x8e1e14, { roughness: .6, side: THREE.DoubleSide }), under: stdc(0x24575e, { roughness: .7, emissive: 0x0e2a30, emissiveIntensity: .35, side: THREE.DoubleSide }),
-    bracket: std(bracket, { roughness: .6 }), door: std(doorT, { roughness: .6 }), round: std(roundT, { roughness: .6 }), plaque: std(plaque, { roughness: .5 }), couplet: std(couplet, { roughness: .5 }),
+    bracket: std(bracket, { roughness: .6 }), door: std(doorT, { roughness: .6 }), round: std(roundT, { roughness: .6 }), plaque: std(plaque, { roughness: .5 }), couplet: std(couplet, { roughness: .5 }), couplet2: std(couplet2, { roughness: .5 }),
     pot: stdc(0x6e3a22, { roughness: .8 }), green: stdc(0x3f7a32, { roughness: .9 }), niche: stdc(0x2b5fa8, { roughness: .5 }),
     // inside, after Saimon's second photo (a Lanna-style viharn): red columns stencilled in gold, an open roof of red rafters, murals, a gold backdrop
     column: std(stencil, { roughness: .45, metalness: .25, emissive: 0x3a0a04, emissiveIntensity: .25 }),

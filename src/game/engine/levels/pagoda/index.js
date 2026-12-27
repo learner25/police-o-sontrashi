@@ -159,7 +159,7 @@ const pagodaLevel = {
     }
     for (const sx of [-1, 1]) {
       put(boxGeo(.22, 4.6, .14), T.gold, sx * 1.95, 2.3, ZF + .32);
-      put(new THREE.PlaneGeometry(.55, 2.8), C.couplet, sx * 2.5, 2.3, ZF + .29);
+      put(new THREE.PlaneGeometry(.55, 2.8), sx > 0 ? C.couplet : C.couplet2, sx * 2.5, 2.3, ZF + .29);
       tmpRoundWin(T, C, sx * 8.6, 2.9, ZF + .29, 1.25, 0);
       for (const x of [sx * 5.2, sx * 9.4]) { put(new THREE.PlaneGeometry(1.8, 2.2), T.lattice[1], x, 7.2, ZF + .28); put(boxGeo(2.0, .12, .1), T.gold, x, 8.35, ZF + .3); put(boxGeo(2.0, .12, .1), T.gold, x, 6.05, ZF + .3); }
       for (const x of [sx * 5.6, sx * 10]) tmpRedLanternB(T, C, x, HT - 1.6, ZF + 1.4, .58, .6);
@@ -215,20 +215,23 @@ const pagodaLevel = {
     for (let x = -12.6, k = 0; x <= 12.6; x += .7, k++) { put(boxGeo(.26, .36, .9), C.bracketBlk[k % 3], x, HT - .2, ZF + .7); put(boxGeo(.3, .14, 1.1), C.bracketBlk[(k + 1) % 3], x, HT + .02, ZF + .8); }
     // the upper storey over the front of the hall, as in Saimon's photo: red lattice walls between red posts, a painted bracket band and
     // a row of bracket blocks, the name board under its eave, and its own roof whose ridge runs across the front with a curl at each end
-    { const UX = 7.5, UZ0 = .3, UZ1 = -11.7, UT = HT + 7, UZ = (UZ0 + UZ1) / 2, UD = UZ0 - UZ1;
+    { const UX = 7.5, UZ0 = .3, UZ1 = -11.7, UT = HT + 10.6, ME = HT + 6.9, UZ = (UZ0 + UZ1) / 2, UD = UZ0 - UZ1; // three tiers of roofs, as in Saimon's second photo: a second eave halfway up the upper storey
       put(boxGeo(2 * UX, UT - HT - 1.8, .3), C.red, 0, (UT + HT + 1.8) / 2, UZ0); put(boxGeo(2 * UX, UT - HT - 2.8, .3), C.red, 0, (UT + HT + 2.8) / 2, UZ1);
       for (const sx of [-1, 1]) put(boxGeo(.3, UT - HT - 1.8, UD), C.red, sx * UX, (UT + HT + 1.8) / 2, UZ);
       for (const [w, x, z, ry] of [[2 * UX, 0, UZ0 + .16, 0], [2 * UX, 0, UZ1 - .16, Math.PI], [UD, UX + .16, UZ, Math.PI / 2], [UD, -UX - .16, UZ, -Math.PI / 2]]) {
         put(tmpUvPlane(w, .8, w / 4, 1), C.bracket, x, UT - .45, z, 0, ry, 0);
         const n = Math.round(w / 2.5), lw = w / n;
         for (let k = 0; k < n; k++) { const o = (k + .5) * lw - w / 2, px = x + Math.cos(ry) * o, pz = z - Math.sin(ry) * o;
-          put(tmpUvPlane(lw - .5, 2.6, (lw - .5) / 1.2, 2.6 / 1.2), C.lattice, px, HT + 4.6, pz, 0, ry, 0); }
+          put(tmpUvPlane(lw - .5, 2.6, (lw - .5) / 1.2, 2.6 / 1.2), C.lattice, px, HT + 4.6, pz, 0, ry, 0); put(tmpUvPlane(lw - .7, .95, (lw - .7) / 1.2, .95 / 1.2), C.lattice, px, HT + 9.15, pz, 0, ry, 0); }
+        put(tmpUvPlane(w, .8, w / 4, 1), C.bracket, x, ME - .45, z, 0, ry, 0);
         for (let k = 0; k <= n; k++) { const o = k * lw - w / 2; put(new THREE.CylinderGeometry(.17, .17, UT - HT - 2.6, 10), C.fascia, x + Math.cos(ry) * o + Math.sin(ry) * .08, (UT + HT + 2.6) / 2, z - Math.sin(ry) * o + Math.cos(ry) * .08); }
       }
       for (let x = -UX, k = 0; x <= UX; x += .6, k++) put(boxGeo(.24, .3, .8), C.bracketBlk[k % 3], x, UT - .15, UZ0 + .55);
-      put(boxGeo(4.0, 1.4, .12), T.gold, 0, HT + 6.15, UZ0 + .3); put(new THREE.PlaneGeometry(3.7, 1.15), C.plaque, 0, HT + 6.15, UZ0 + .37);
+      for (let x = -UX, k = 0; x <= UX; x += .6, k++) put(boxGeo(.24, .3, .8), C.bracketBlk[(k + 1) % 3], x, ME - .15, UZ0 + .55);
+      put(boxGeo(4.0, 1.4, .12), T.gold, 0, HT + 5.55, UZ0 + .3); put(new THREE.PlaneGeometry(3.7, 1.15), C.plaque, 0, HT + 5.55, UZ0 + .37);
+      tmpUpRoof(C, { x: 0, z: UZ, y0: ME, W: 2 * UX + 3.6, D: UD + 3.6, H: 1.6, tw: 2 * UX - .6, td: UD - .6, lift: 1.1, curve: 1.5, under: 1.8, rings: 6 });
       tmpUpRoof(C, { x: 0, z: UZ, y0: UT, W: 2 * UX + 4.4, D: UD + 4.4, H: 4.2, tw: 4, td: .02, lift: 1.5, curve: 1.6, under: 2.2, dragons: true, dragon: 1.5 });
-      for (const sx of [-1, 1]) tmpRedLanternB(T, C, sx * 5.5, UT - 1.4, UZ0 + 1.6, .5, .6);
+      for (const sx of [-1, 1]) { tmpRedLanternB(T, C, sx * 5.5, ME - 1.25, UZ0 + 1.4, .5, .5); tmpRedLanternB(T, C, sx * 5.5, UT - 1.3, UZ0 + 1.5, .45, .5); }
     }
     // the raised stone base round the hall (low enough to see over, too high to walk on), with steps at the porch
     for (const sx of [-1, 1]) { box(sx * 8.95, 6.85, 9.5, 1.2, .45, C.stone); box(sx * 13.1, -13.15, 1.2, 40.6, .45, C.stone); put(boxGeo(9.6, .06, 1.3), C.stoneLight, sx * 8.95, .48, 6.85); put(boxGeo(1.3, .06, 40.7), C.stoneLight, sx * 13.1, .48, -13.15); }
