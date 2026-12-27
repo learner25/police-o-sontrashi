@@ -329,6 +329,18 @@ function tmpCnMats() {
     g.fillStyle = '#e8c25a'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 4, w, 4);
   });
   bracket.wrapS = THREE.RepeatWrapping;
+  // Saimon asked for a Japanese-style door (2026-12-27): shoji leaves, white paper in a fine dark-wood grid over a wooden kickboard
+  const drawShoji = (g, w, h) => {
+    g.fillStyle = '#3a2416'; g.fillRect(0, 0, w, h);
+    const pad = 8, top = 8, bot = h * .78; g.fillStyle = '#f3ecdb'; g.fillRect(pad, top, w - 2 * pad, bot - top);
+    const grd = g.createLinearGradient(0, top, 0, bot); grd.addColorStop(0, 'rgba(255,240,200,.25)'); grd.addColorStop(1, 'rgba(120,90,50,.12)'); g.fillStyle = grd; g.fillRect(pad, top, w - 2 * pad, bot - top);
+    g.strokeStyle = '#3a2416'; g.lineWidth = 2.5; for (let i = 1; i < 4; i++) { const x = pad + (w - 2 * pad) * i / 4; g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); }
+    for (let j = 1; j < 9; j++) { const y = top + (bot - top) * j / 9; g.beginPath(); g.moveTo(pad, y); g.lineTo(w - pad, y); g.stroke(); }
+    g.fillStyle = '#5a3a22'; g.fillRect(pad, bot + 6, w - 2 * pad, h - bot - 14); g.strokeStyle = '#2a180e'; g.lineWidth = 2; g.strokeRect(pad + 4, bot + 10, w - 2 * pad - 8, h - bot - 22);
+    g.fillStyle = '#b8902e'; g.beginPath(); g.ellipse(w - 18, h * .5, 6, 9, 0, 0, 7); g.fill(); g.fillStyle = '#5a4014'; g.beginPath(); g.ellipse(w - 18, h * .5, 3.5, 6, 0, 0, 7); g.fill(); // the round brass pull
+  };
+  const norenT = ctex(128, 128, (g, w, h) => { g.fillStyle = '#1e2c52'; g.fillRect(0, 0, w, h); g.fillStyle = '#efe8d8'; g.beginPath(); g.arc(w / 2, h * .55, 30, 0, 7); g.fill(); g.fillStyle = '#1e2c52'; g.beginPath(); g.arc(w / 2, h * .55, 22, 0, 7); g.fill();
+    g.fillStyle = '#efe8d8'; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.beginPath(); g.ellipse(w / 2 + Math.cos(a) * 11, h * .55 + Math.sin(a) * 11, 7, 3, a, 0, 7); g.fill(); } g.fillRect(0, 6, w, 4); });
   const drawDoor = (g, w, h) => {
     g.fillStyle = '#9e2216'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#5a1008'; g.lineWidth = 3; for (let y = 12; y < 150; y += 12) { g.beginPath(); g.moveTo(8, y); g.lineTo(w - 8, y); g.stroke(); } for (let x = 8; x < w - 4; x += 12) { g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 150); g.stroke(); }
@@ -336,7 +348,7 @@ function tmpCnMats() {
     g.fillStyle = '#c9902c'; g.fillRect(10, 210, w - 20, 36); g.fillStyle = '#7a160e'; g.fillRect(16, 216, w - 32, 24);
     g.strokeStyle = '#e8c25a'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
   };
-  const doorT = ctex(128, 256, drawDoor), leafT = ctex(128, 256, drawDoor); leafT.wrapS = leafT.wrapT = THREE.RepeatWrapping; leafT.repeat.set(1 / 1.75, 1 / 4.2);
+  const doorT = ctex(128, 256, drawDoor), leafT = ctex(128, 256, drawShoji); leafT.wrapS = leafT.wrapT = THREE.RepeatWrapping; leafT.repeat.set(1 / 1.75, 1 / 4.2);
   const latT = ctex(128, 128, (g, w, h) => { g.fillStyle = '#3a0c06'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b8261a'; g.lineWidth = 5; for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.strokeStyle = '#d8a83a'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4); });
   latT.wrapS = latT.wrapT = THREE.RepeatWrapping;
   const roundT = ctex(128, 128, (g, w, h) => {
@@ -403,7 +415,7 @@ function tmpCnMats() {
     mural: std(mural, { roughness: .8, emissive: 0x5a4418, emissiveIntensity: .25 }),
     backdrop: std(backdrop, { roughness: .4, metalness: .5, emissive: 0x6a4a10, emissiveIntensity: .5 }),
     carpet: std(carpet, { roughness: .95 }), beam: std(beamT, { roughness: .5, metalness: .2 }),
-    leaf: std(leafT, { roughness: .6 }), lattice: std(latT, { roughness: .6 }), wood: stdc(0xb8803e, { roughness: .55 }), bracketBlk: [stdc(0x2f7d6a, { roughness: .6 }), stdc(0x2b5fa8, { roughness: .6 }), stdc(0xc23a22, { roughness: .6 })],
+    leaf: std(leafT, { roughness: .6, emissive: 0x2a2010, emissiveIntensity: .4 }), darkWood: stdc(0x3a2416, { roughness: .6 }), noren: std(norenT, { roughness: .9, side: THREE.DoubleSide }), bronze: stdc(0x6a4a2a, { roughness: .45, metalness: .6 }), ember: stdc(0xff6a1a, { emissive: 0xff4a0a, emissiveIntensity: 2 }), lattice: std(latT, { roughness: .6 }), wood: stdc(0xb8803e, { roughness: .55 }), bracketBlk: [stdc(0x2f7d6a, { roughness: .6 }), stdc(0x2b5fa8, { roughness: .6 }), stdc(0xc23a22, { roughness: .6 })],
     flag: std(flagT, { roughness: .85 }), inlay: stdc(0x6e1810, { roughness: .3, metalness: .1 }),
     lantern: stdc(0xd42a1a, { roughness: .6, emissive: 0x9a1408, emissiveIntensity: .7 }),
   };
@@ -466,6 +478,9 @@ function tmpUpRoof(C, o) {
     // at the upturned corner a dragon's head rears up, looking out along the hip; a row of little guardian beasts sits behind it
     const e = P[0][col], e2 = P[1][col], out = Math.atan2(e[0] - e2[0], e[2] - e2[2]), sc = o.beast || Math.min(1.2, Math.max(.45, W / 18));
     tmpDragonHead(C, x + e[0], e[1] + .05, z + e[2], out, sc);
+    if (o.bells !== false) { const bx = x + e[0] - Math.sin(out) * .35 * sc, bz = z + e[2] - Math.cos(out) * .35 * sc, by = e[1] - .5 * sc; // a bronze wind bell hanging under the corner
+      put(new THREE.CylinderGeometry(.006, .006, .45 * sc, 4), C.darkWood, bx, by + .35 * sc, bz); put(new THREE.CylinderGeometry(.07 * sc, .13 * sc, .26 * sc, 10, 1, true), C.bronze, bx, by, bz);
+      put(new THREE.SphereGeometry(.07 * sc, 8, 5, 0, 6.283, 0, Math.PI / 2), C.bronze, bx, by + .12 * sc, bz); put(new THREE.BoxGeometry(.1 * sc, .16 * sc, .01), C.bronze, bx, by - .25 * sc, bz); }
     if (ridge) for (let k = 1; k <= Math.min(5, rings - 2); k++) { const p = P[k][col], q = P[k + 1][col], dir = Math.atan2(p[0] - q[0], p[2] - q[2]); tmpBeast(C, x + p[0], p[1] + .08, z + p[2], dir, sc * (.75 - k * .05)); }
   }
   // the main ridge with a curled ornament at each end
@@ -574,5 +589,27 @@ function tmpBeast(C, x, y, z, ry, s = 1) {
   g.add(Mesh(boxGeo(.18, .04, .22), G, 0, 0, 0));
   g.scale.setScalar(s); g.position.set(x, y, z); g.rotation.y = ry; bake(g);
 }
+// a stone lantern on the path: a base, a post, the fire box with a warm glow, a curved cap and a knob on top
+function tmpStoneLantern(C, x, z, s = 1) {
+  const g = new THREE.Group(), S = C.stoneLight;
+  g.add(Mesh(new THREE.CylinderGeometry(.42, .48, .22, 6), S, 0, .11, 0)); g.add(Mesh(new THREE.CylinderGeometry(.14, .17, .9, 8), S, 0, .67, 0)); g.add(Mesh(new THREE.CylinderGeometry(.36, .2, .16, 6), S, 0, 1.2, 0));
+  g.add(Mesh(boxGeo(.5, .44, .5), S, 0, 1.5, 0)); for (const [dx, dz] of [[0, .251], [0, -.251], [.251, 0], [-.251, 0]]) g.add(Mesh(boxGeo(dz ? .22 : .01, .2, dz ? .01 : .22), C.ember, dx, 1.5, dz));
+  { const cap = new THREE.ConeGeometry(.62, .34, 6); g.add(Mesh(cap, S, 0, 1.89, 0)); g.add(Mesh(new THREE.SphereGeometry(.1, 8, 6), S, 0, 2.1, 0)); g.add(Mesh(new THREE.ConeGeometry(.06, .14, 6), S, 0, 2.22, 0)); }
+  g.scale.setScalar(s); g.position.set(x, 0, z); bake(g); const b = solid(x, z, .8 * s, .8 * s, 2.2 * s, 0, 'wall'); b.mat = C.stone; return b;
+}
+// a bronze incense burner: a round pot on three legs with lion-mask handles, a two-tier roof lid, incense sticks smouldering in sand
+function tmpCenser(C, T, x, z) {
+  const g = new THREE.Group(), B = C.bronze;
+  g.add(Mesh(new THREE.CylinderGeometry(.75, .8, .35, 6), C.stone, 0, .17, 0));
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + .5; g.add(Mesh(new THREE.CylinderGeometry(.06, .09, .55, 8), B, Math.cos(a) * .45, .62, Math.sin(a) * .45)); }
+  { const pts = [[.1, -.32], [.48, -.3], [.62, -.1], [.62, .16], [.55, .3], [.58, .34]].map(([a, b]) => new THREE.Vector2(a, b)); g.add(Mesh(new THREE.LatheGeometry(pts, 20), B, 0, 1.2, 0)); }
+  g.add(Mesh(new THREE.CylinderGeometry(.55, .55, .02, 20), C.stoneLight, 0, 1.52, 0));
+  for (const sx of [-1, 1]) { g.add(Mesh(new THREE.TorusGeometry(.12, .03, 6, 12), B, sx * .66, 1.32, 0, 0, Math.PI / 2, 0)); g.add(Mesh(new THREE.SphereGeometry(.07, 8, 6), B, sx * .63, 1.42, 0)); }
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, r = .1 + (i % 4) * .1, h = .3 + (i % 3) * .06; g.add(Mesh(new THREE.CylinderGeometry(.008, .008, h, 4), C.fascia, Math.cos(a) * r, 1.53 + h / 2, Math.sin(a) * r, (i % 3 - 1) * .08, 0, (i % 2 - .5) * .1)); g.add(Mesh(new THREE.SphereGeometry(.014, 5, 4), C.ember, Math.cos(a) * r, 1.53 + h, Math.sin(a) * r)); }
+  // the lid on four posts above the sticks
+  for (const [dx, dz] of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]]) g.add(Mesh(new THREE.CylinderGeometry(.03, .03, .7, 6), B, dx, 1.88, dz));
+  g.add(Mesh(new THREE.ConeGeometry(.75, .35, 4), B, 0, 2.4, 0, 0, Math.PI / 4, 0)); g.add(Mesh(new THREE.ConeGeometry(.45, .3, 4), B, 0, 2.7, 0, 0, Math.PI / 4, 0)); g.add(Mesh(new THREE.SphereGeometry(.09, 8, 6), T.gold, 0, 2.9, 0));
+  g.position.set(x, 0, z); bake(g); const b = solid(x, z, 1.5, 1.5, 1.6, 0, 'wall'); b.mat = C.stone; return b;
+}
 
-export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCnMats, tmpCompound, tmpDonBox, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpUpRoof, tmpUvPlane };
+export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCenser, tmpCnMats, tmpCompound, tmpDonBox, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpStoneLantern, tmpUpRoof, tmpUvPlane };

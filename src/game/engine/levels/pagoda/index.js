@@ -8,7 +8,7 @@ import { car } from '../../world/props.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gTree, gulshanMats, microbus } from '../gulshan/kit.js';
 import { brkClear, brkHitDecal, brkReset, hosAim, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosMats, hosPew, hosShoeRack, hosSpeaker, hosStandFan, hosTick, hosTube, hosVase, hosYardDoves } from '../hostage/kit.js';
-import { HOS_GAL_PAGODA, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBuddha, tmpCnMats, tmpCompound, tmpDonBox, tmpFlags, tmpFrontWall, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpUpRoof, tmpUvPlane } from '../temples/kit.js';
+import { HOS_GAL_PAGODA, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBuddha, tmpCenser, tmpCnMats, tmpCompound, tmpDonBox, tmpFlags, tmpFrontWall, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpStoneLantern, tmpUpRoof, tmpUvPlane } from '../temples/kit.js';
 import { PXK, pxpMats } from '../physx/kit.js';
 
 /* ---- প্যাগোডা, level ১৪: a hostage crisis in a Buddhist vihara in Dhaka. The gang has taken the compound; monks, novices and
@@ -143,13 +143,18 @@ const pagodaLevel = {
     for (let z = 13.5; z <= 29; z += 5) tmpRedLanternB(T, C, -28.6, 2.6, z + 1.25, .28, .3);
     for (let k = 0; k < 6; k++) { const a = 3.8 + k * .5; tmpOffer(T, PM, -14.5 + Math.cos(a) * 2.05, .62, 21.5 + Math.sin(a) * 2.05, k); }
     for (let x = -30; x <= 30; x += 7.5) if (Math.abs(x) > 5) tmpRedLanternB(T, C, x, 2.35, 35.9, .26, .2);
+    // stone lanterns down both sides of the path and a bronze incense burner in front of the hall
+    for (const sx of [-1, 1]) for (const z of [19.5, 26]) tmpStoneLantern(C, sx * 3.4, z, .95);
+    tmpCenser(C, T, 0, 21.5);
     microbus(M, 5.5, 20.5, .35); car(M, -10, 31.5, -.4);
     for (const [x, z] of [[-4, 30], [4, 30], [-4, 9.5], [4, 9.5]]) { put(new THREE.CylinderGeometry(.06, .08, 3.6, 8), H.iron, x, 1.8, z); put(new THREE.SphereGeometry(.18, 10, 8), H.bulb, x, 3.7, z); solid(x, z, .2, .2, 3.6, 0, 'c-pole'); PIGEON.perches.push({ p: V(x, 3.9, z), used: null }); }
     // ---- the prayer hall: x -12..12, z -32..6, walls 10 m high on two floors; red walls, gold trim, arched windows of amber glass ----
     const WX = 12.25, ZF = 6, ZB = -32, HT = 10, WINZ = [-1, -7, -13, -19, -25.5];
     put(tplane(24, 38), H.marble, 0, .013, -13, -Math.PI / 2);
     tmpFrontWall(this, { WX, ZF, HT, mat: C.red, door: C.leaf, iron: T.gold, noIron: true });
-    put(boxGeo(4.1, .3, .2), T.gold, 0, 4.35, ZF + .3);
+    put(boxGeo(4.4, .32, .24), C.darkWood, 0, 4.36, ZF + .33); put(boxGeo(4.8, .18, .3), C.darkWood, 0, 4.78, ZF + .36); put(boxGeo(4.1, .06, .26), C.darkWood, 0, .03, ZF + .34); // lintel, the beam above it, the threshold
+    // a short split curtain (noren) over the doorway: three panels of indigo cloth with a pale round crest, on a wooden rod
+    put(new THREE.CylinderGeometry(.03, .03, 3.8, 6), C.darkWood, 0, 4.12, ZF + .48, 0, 0, Math.PI / 2); for (let k = -1; k <= 1; k++) put(new THREE.PlaneGeometry(1.14, .95), C.noren, k * 1.17, 3.62, ZF + .5);
     tmpSideWalls({ WX, ZF, ZB, HT, WINZ, LOW: 1.2, W1: 3.6, B2: 5.6, W2: 7.8, mat: C.red, panes: T.lattice, trim: T.gold });
     // outside, after Saimon's photo: a grey stone base, a painted bracket band under the eaves, couplet boards beside the door,
     // round carved windows, lattice windows above, the name board (just the name, প্যাগোডা) and red lanterns
@@ -158,7 +163,7 @@ const pagodaLevel = {
       put(tmpUvPlane(w, .9, w / 4, 1), C.bracket, x, HT - .45, z, 0, ry, 0); put(new THREE.PlaneGeometry(w, .07), T.gold, x, HT - .93, z, 0, ry, 0);
     }
     for (const sx of [-1, 1]) {
-      put(boxGeo(.22, 4.6, .14), T.gold, sx * 1.95, 2.3, ZF + .32);
+      put(boxGeo(.3, 4.5, .2), C.darkWood, sx * 1.92, 2.25, ZF + .33); // the Japanese-style door's dark wooden frame
       put(new THREE.PlaneGeometry(.55, 2.8), sx > 0 ? C.couplet : C.couplet2, sx * 2.5, 2.3, ZF + .29);
       tmpRoundWin(T, C, sx * 8.6, 2.9, ZF + .29, 1.25, 0);
       for (const x of [sx * 5.2, sx * 9.4]) { put(new THREE.PlaneGeometry(1.8, 2.2), T.lattice[1], x, 7.2, ZF + .28); put(boxGeo(2.0, .12, .1), T.gold, x, 8.35, ZF + .3); put(boxGeo(2.0, .12, .1), T.gold, x, 6.05, ZF + .3); }
