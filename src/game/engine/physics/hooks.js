@@ -33,7 +33,8 @@ function resetPhysics() {
   for (const d of decals) if (d.parent !== scene) scene.add(d);
   for (const s of gusts) s.visible = false;
   if (LROUND) LROUND();
-  if (!LEVELS[levelId].hostage) { brkReset(); pxdReset(); } // PhysX props and cover back in place
+  if (!LEVELS[levelId].hostage) brkReset(); // PhysX props back in place (the hostage maps do it in their round hook)
+  pxdReset(); // cover and wrecks back in place
 }
 
 export { bulletPath, resetPhysics, updatePhysics };

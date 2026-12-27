@@ -191,9 +191,11 @@ const PXP_CFG = {
   train: { seed: 89, tops: ['seat'], nTop: 22, top: ['bag', 'bag', 'bottles', 'kettle', 'bag'], nGround: 0, nWall: 0, fans: true },
 };
 PXP_CFG.bomb = PXP_CFG.train;
+// the pagoda yard and hall: offerings, lamps' oil pots, tea things; nothing hung on holy walls
+PXP_CFG.pagoda = { seed: 131, tops: ['crate', 'wall'], nTop: 6, top: ['kettle', 'glasses', 'jar'], nGround: 16, ground: ['flowers', 'kolshi', 'plant', 'bucket', 'flowers', 'handi', 'chair'], nWall: 6, wall: ['bulb'] };
 // dress the map just built: on counters and crates, against the walls on the ground, and up on the walls
 function pxpDress(id) {
-  const C = PXP_CFG[id]; if (!C || LEVELS[id].hostage) return;
+  const C = PXP_CFG[id]; if (!C || (LEVELS[id].hostage && !PXD_HOST[id])) return;
   if (TRAIN_ID[id] && TRN.mode === 'roof') return; // on the roofs the wind has had everything
   const M = pxpMats(), R = seeded(C.seed * 7919 + 13), pick = (a, i) => a[i % a.length];
   const used = [], room = (x, z, r) => used.every(([a, b, q]) => (a - x) ** 2 + (b - z) ** 2 > (r + q) ** 2);
@@ -229,7 +231,7 @@ function pxpDress(id) {
   if (C.nWall) {
     const wm = C.wallM || ['wall', 'c-tin'], faces = [];
     for (const b of solids) {
-      if (!wm.includes(b.m) || b.veh || b.ghost || b.brk || b.min.y > .1 || b.max.y < 2.7) continue;
+      if (!wm.includes(b.m) || b.veh || b.ghost || b.brk || b.nomark || b.min.y > .1 || b.max.y < 2.7) continue;
       const w = b.max.x - b.min.x, d = b.max.z - b.min.z;
       for (const [nx, nz, L] of [[0, 1, w], [0, -1, w], [1, 0, d], [-1, 0, d]]) {
         if (L < 1.6) continue;
@@ -357,6 +359,9 @@ function pxpGround(fix) {
    shipping containers, the train coaches, the map's edges, the hostage halls' structure and every holy part. Each round puts
    everything back. ---- */
 const PXD = { id: '', list: [], wrecks: [], gridT: 0 };
+// hostage maps that join in (Saimon, 2026-12-27: "add it in pagoda level"); their holy parts stay fixed (nomark)
+const PXD_HOST = { pagoda: 1 };
+function pxdOn(id) { const L = LEVELS[id]; return !!L && !TRAIN_ID[id] && (!L.hostage || !!PXD_HOST[id]); }
 const PXD_RULES = [
   // [material, kind, max height, max length, hp]
   ['crate', 'break', 1.7, 2.6, 5], ['sack', 'break', 1.6, 4, 7], ['barrier', 'break', 1.6, 6.5, 9], ['c-bench', 'break', 1.2, 4.4, 6],
@@ -365,14 +370,16 @@ const PXD_RULES = [
 ];
 function pxdRule(b) {
   if (b.veh || b.ghost || b.brk || b.tgt || b.nomark || b.oil || b.soft || b.min.y > .1) return null;
-  const h = b.max.y - b.min.y, L = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
+  const h = b.max.y - b.min.y, L = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), T = Math.min(b.max.x - b.min.x, b.max.z - b.min.z);
+  if (b.m === 'crate' && T < .45) return null; // stair treads and thin trim, not crates
+  if (b.m === 'wall' && T > 1.1 && LEVELS[PXD.id].hostage) return null; // in the temple yards a thick low block is a plinth or a platform
   for (const r of PXD_RULES) if (b.m === r[0] && h <= r[2] && L <= r[3]) return r;
   return null;
 }
 // called by flushLevel before it merges the map's meshes: the meshes inside a dynamic box stay their own group
 function pxdSplit() {
   PXD.list.length = 0; PXD.wrecks.length = 0;
-  const L = LEVELS[PXD.id]; if (!L || L.hostage || TRAIN_ID[PXD.id]) return;
+  if (!pxdOn(PXD.id)) return;
   const cand = [];
   for (const b of solids) { const r = pxdRule(b); if (r) cand.push([b, r]); }
   if (!cand.length) return;
@@ -442,24 +449,25 @@ function pxdBreak(d, at, dir, pw) {
 }
 // a vehicle that has taken too much: the oil blast's fire and shock wave, then it flips as a rigid body
 function pxdBoom(v, sol, dir) {
-  if (v.dead || TRAIN_ID[levelId] || LEVELS[levelId].hostage) return;
+  if (v.dead || !pxdOn(levelId)) return;
   v.dead = true; v.smoke = true;
   const fire = v.kind !== 'rickshaw';
-  if (fire) explodeOil({ kind: 'veh', K: { R: v.mass > 3000 ? 10 : 8, big: v.mass > 3000 ? 1.6 : 1.25, chain: 0, rMax: 2.4 }, x: v.x, z: v.z, box: sol, leaks: [], state: 0, src: v.src || null, spill: null, mat: null, mesh: null, col: new THREE.Color(0x3a3532), top: v.h, inst: -1 });
+  const kg = v.mass * 1000; // vehicles keep their mass in tonnes
+  if (fire) explodeOil({ kind: 'veh', K: { R: kg > 3000 ? 10 : 8, big: kg > 3000 ? 1.6 : 1.25, chain: 0, rMax: 2.4 }, x: v.x, z: v.z, box: sol, leaks: [], state: 0, src: v.src || null, spill: null, mat: null, mesh: null, col: new THREE.Color(0x3a3532), top: v.h, inst: -1 });
   if (fire) { const wv = OIL.waves[OIL.waves.length - 1]; if (wv) wv.depth = v.depth || 0; } // how far down a chain this blast is
   else { SFX.thump(V(v.x, .6, v.z), 1); burst(V(v.x, .6, v.z), 14, 'dust', V(0, 1, 0), 3); pxSlow({ g: v.g, frag: false }, V(v.x, .6, v.z)); }
   if (sol) pxdGone(sol);
   // the wreck: blackened (its own copy of the materials), on a pivot at its centre so PhysX can turn it
   if (fire) v.g.traverse(o => { if (o.isMesh && o.material && !o.userData.mat0) { o.userData.mat0 = o.material; o.material = o.material.clone(); if (o.material.color) o.material.color.multiplyScalar(.18); if (o.material.emissive) o.material.emissive.setHex(0); } });
   const piv = new THREE.Object3D(); piv.position.set(v.g.position.x, v.h / 2, v.g.position.z); level.add(piv); piv.updateMatrixWorld(true); piv.attach(v.g);
-  const up = clamp(9000 / Math.sqrt(v.mass) / 14, 1.2, fire ? 6 : 4.5), side = (dir || V(gauss(), 0, gauss())).clone().setY(0).normalize();
-  const body = brkDyn(piv, v.w / 2, v.h / 2, v.d / 2, v.mass, side.multiplyScalar(up * .35).add(V(0, up, 0)), V(side.z * rand(1.5, 3.5), gauss() * 1.2, -side.x * rand(1.5, 3.5)), { heavy: true, bounce: .1 });
+  const up = clamp(9000 / Math.sqrt(kg) / 14, 1.2, fire ? 6 : 4.5), side = (dir || V(gauss(), 0, gauss())).clone().setY(0).normalize();
+  const body = brkDyn(piv, v.w / 2, v.h / 2, v.d / 2, kg, side.multiplyScalar(up * .35).add(V(0, up, 0)), V(side.z * rand(1.5, 3.5), gauss() * 1.2, -side.x * rand(1.5, 3.5)), { heavy: true, bounce: .1 });
   PXD.wrecks.push({ v, piv, body, t: 0, sol });
   for (const b of bots) if (b.alive && Math.hypot(b.pos.x - v.x, b.pos.z - v.z) < 2.6) damage(b, 400, v.src || ENV_SRC, 'body', 'বিস্ফোরণ');
 }
 // a blast wave reaching a car: damage, and a car hit hard enough goes up a moment later
 function pxdWave(v, w, d) {
-  if (v.dead || TRAIN_ID[levelId]) return;
+  if (v.dead || !pxdOn(levelId)) return;
   v.dmg = (v.dmg || 0) + 32 * w.big * (1 - d / (w.R * 1.6)); if (!v.src) v.src = w.src;
   // one hop only: a car set off by another car's blast does not set off a third (a whole jam going up kills the frame rate)
   if (v.dmg >= 34 && !(v.cook > 0) && !((w.depth ?? -1) >= 1)) { v.cook = .15 + d * .05; v.depth = (w.depth ?? -1) + 1; }
