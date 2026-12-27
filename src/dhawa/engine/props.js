@@ -4,6 +4,7 @@
 import * as THREE from 'three-r187/webgpu';
 import { obbHit, resolve } from './physics.js';
 import { clamp, R, wrapAngle } from './util.js';
+import { PX, pxBox, pxDrop } from './pxworld.js';
 
 const TRAFFIC = { rickshaw: 22, cng: 7 };
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(0, 0, 0, 'YXZ'), tmpV = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
@@ -50,7 +51,7 @@ export class Props {
       const t = R(0.15, 0.85), x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
       if (focus) { const d = Math.hypot(x - focus.x, z - focus.z); if (d < 70 || d > 160) continue; }
       Object.assign(p.drive, { a: a.id, b: bId, t, speed: p.type === 'cng' ? R(6, 9) : R(2.6, 4) }); p.awake = false;
-      p.x = x; p.z = z; p.vx = p.vz = p.w = p.vy = p.y = p.roll = p.pitch = p.rollV = p.pitchV = 0; p.rider = true; p.wrecked = false; p.shotHits = 0; p.fractured = false;
+      this.unphys(p); p.x = x; p.z = z; p.vx = p.vz = p.w = p.vy = p.y = p.roll = p.pitch = p.rollV = p.pitchV = 0; p.rider = true; p.wrecked = false; p.shotHits = 0; p.fractured = false;
       this.driveTo(p, 0); return;
     }
   }
@@ -70,8 +71,40 @@ export class Props {
     const k = dt ? Math.min(1, dt * 3) : 1;
     p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; p.h += wrapAngle(th - p.h) * k;
   }
+  // hand a prop to PhysX (NVIDIA PhysX 5): its 2D velocity, a toss and a spin; an impulse at the point a bullet struck
+  take(p, imp, at) {
+    if (!PX.ready) return false;
+    if (!p.px) {
+      tmpE.set(p.pitch, p.h, p.roll); const q = p.q ? p.q.clone() : new THREE.Quaternion().setFromEuler(tmpE);
+      const c = new THREE.Vector3(0, p.hh / 2, 0).applyQuaternion(q).add(tmpV.set(p.x, p.y, p.z));
+      const ch = Math.cos(p.h), sh = Math.sin(p.h); // spin: pitch about its own sideways axis, roll about its length, turn about up
+      p.px = pxBox(p.hw, p.hh / 2, p.hl, p.mass, c, q, { x: p.vx, y: Math.max(p.vy, 0), z: p.vz }, { x: ch * p.pitchV + sh * p.rollV, y: p.w, z: -sh * p.pitchV + ch * p.rollV });
+      if (!p.px) return false;
+      p.q = q; p.awake = true;
+    }
+    if (imp) p.px.push(imp.x * p.mass, imp.y * p.mass, imp.z * p.mass, at);
+    return true;
+  }
+  unphys(p) { if (p.px) pxDrop(p.px); p.px = null; p.q = null; }
+  // PhysX moved it: read the pose back; once it lies still it leaves PhysX and stays as it fell
+  fromPx(p) {
+    const b = p.px; b.pose(tmpV, p.q);
+    const r = new THREE.Vector3(0, -p.hh / 2, 0).applyQuaternion(p.q).add(tmpV);
+    p.x = r.x; p.y = Math.max(0, r.y); p.z = r.z; p.vx = p.vz = p.vy = 0;
+    tmpE.setFromQuaternion(p.q, 'YXZ'); p.h = tmpE.y;
+    if ((b.t > 1.2 && (b.sleeping() || (b.t > 2.5 && b.speed() < 0.08))) || b.t > 10) {
+      pxDrop(b); p.px = null; p.awake = false;
+      if (tmpV.set(0, 1, 0).applyQuaternion(p.q).y > 0.96) { p.q = null; p.pitch = p.roll = 0; p.y = 0; } // landed on its wheels: the 2D world (and its rider's lane) takes it back
+    }
+  }
   write(p) {
     const T = this.types[p.type];
+    if (p.q) { // posed by PhysX
+      tmpM.compose(tmpV.set(p.x, p.y, p.z), p.q, ONE);
+      for (const m of T.meshes) { m.setMatrixAt(p.idx, tmpM); m.instanceMatrix.needsUpdate = true; }
+      if (T.rider) { if (!p.rider) tmpM.compose(tmpV.set(0, -50, 0), p.q, ZERO); T.rider.setMatrixAt(p.idx, tmpM); T.rider.instanceMatrix.needsUpdate = true; }
+      return;
+    }
     tmpE.set(p.pitch, p.h, p.roll); tmpQ.setFromEuler(tmpE);
     // lift by the tipped half-width so a prop lying on its side rests on the ground
     const lift = Math.abs(Math.sin(p.roll)) * p.hw * 0.9 + Math.abs(Math.sin(p.pitch)) * p.hl * 0.5;
@@ -84,7 +117,8 @@ export class Props {
     this.bellT -= dt;
     for (const p of this.items) {
       const fd = p.drive ? Math.hypot(p.x - focus.x, p.z - focus.z) : 0;
-      if (p.drive && fd > 170 && (!p.wrecked || !p.awake)) { this.placeTraffic(p, focus); this.write(p); continue; }
+      if (p.drive && fd > 170 && (!p.wrecked || !p.awake || p.px)) { this.placeTraffic(p, focus); this.write(p); continue; }
+      if (p.px) { this.fromPx(p); this.write(p); continue; }
       if (p.drive && !p.wrecked) {
         // rickshaws ring their bells near the action
         if (p.type === 'rickshaw' && fd < 30 && this.bellT < 0 && Math.random() < dt * 0.6) { this.bellT = 1.5; this.onBell?.(p); }
@@ -95,12 +129,13 @@ export class Props {
       for (const c of cars) if (Math.abs(c.x - p.x) < 7 && Math.abs(c.z - p.z) < 7) near = true;
       if (near) this.collideCars(p, cars);
       if (!p.awake) continue;
+      if (p.q && this.take(p)) { this.write(p); continue; } // lying as PhysX left it: back into PhysX
       this.simulate(p, dt);
       this.write(p);
     }
   }
   collideCars(p, cars) {
-    if (p.y > 1.2) return;
+    if (p.y > 1.2 || p.px) return; // in PhysX the cars push it themselves
     for (const c of cars) {
       if (Math.abs(c.x - p.x) > 6 || Math.abs(c.z - p.z) > 6) continue;
       if ((c.y || 0) > p.hh * 1.05 + p.y) continue; // the motorbike sails over it
@@ -116,6 +151,7 @@ export class Props {
           p.w += R(-1, 1) * dv * 0.4;
         }
         if (wasDriving) p.wrecked = true;
+        if (dv > 2 || p.q) this.take(p);
         const riderOff = p.rider && dv > 2.5;
         if (riderOff) p.rider = false;
         // a hard hit slows the car a little more (the prop crumples)

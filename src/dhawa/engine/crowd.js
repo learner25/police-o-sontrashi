@@ -8,6 +8,8 @@ const SKIN = ['#8d5524', '#a0673f', '#7a4a2a', '#b07a52', '#6b4226', '#c08a5e'];
 const SHIRT = ['#f2efe6', '#e8e2d0', '#d9e4ea', '#3b5b8c', '#8c3b3b', '#4f7a4a', '#c9b27c', '#6d6d6d', '#e0b040', '#2f2f2f'];
 const LUNGI = ['#2e5e8c', '#6b3b2a', '#3e6b3a', '#4a3f6b', '#1f1f1f', '#7a6a4a', '#30404f'];
 const SARI = ['#c2185b', '#e53935', '#fb8c00', '#2e7d32', '#6a1b9a', '#00838f', '#f9a825', '#ad1457'];
+import { PX, pxBox, pxDrop } from './pxworld.js';
+const _pq = new THREE.Quaternion(), _pc = new THREE.Vector3(), _pe = new THREE.Euler(0, 0, 0, 'YXZ');
 const tmp = new THREE.Matrix4(), base = new THREE.Matrix4(), part = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
 
 export class Crowd {
@@ -41,6 +43,7 @@ export class Crowd {
   reset(focus) { for (const p of this.p) this.respawn(p, focus, 8, 110, true); }
   respawn(p, focus, dMin, dMax, anywhere) {
     const c = this.city;
+    if (p.px) { pxDrop(p.px); p.px = null; p.pxq = null; }
     for (let k = 0; k < 60; k++) {
       let x, z;
       if (k < 40 && Math.random() < 0.35 && c.peds.length) { const s = pick(c.peds); x = s.x + R(-3, 3); z = s.z + R(-3, 3); }
@@ -87,6 +90,7 @@ export class Crowd {
               if (p.state !== 'dive') this.diveClear(p, car, dx, dz);
             } else if (sp > 3.5) { // knocked over (they get back up)
               p.state = 'fly'; p.t = 0; p.vx = vx * 0.55 + (dx / (d || 1)) * 2.5; p.vz = vz * 0.55 + (dz / (d || 1)) * 2.5; p.vy = 2.2 + sp * 0.08; p.tiltV = R(5, 9);
+              this.toPx(p);
               onKnock?.(p, o, sp);
             } else { // shoved
               const push = (car.hw + 0.3 - Math.abs(ll)); p.x += Math.cos(car.h) * Math.sign(ll) * push; p.z -= Math.sin(car.h) * Math.sign(ll) * push;
@@ -129,10 +133,11 @@ export class Crowd {
         }
         case 'fly': {
           p.t += dt; p.speed = 0;
-          if (p.y <= 0 && p.t > 0.3) { p.state = 'down'; p.t = 0; }
+          if (p.px) { this.fromPx(p); if (p.t > 0.5 && p.px.speed() < 0.7) { p.state = 'down'; p.t = 0; } }
+          else if (p.y <= 0 && p.t > 0.3) { p.state = 'down'; p.t = 0; }
           break;
         }
-        case 'down': { p.t += dt; if (p.t > 2.6) { p.state = 'getup'; p.t = 0; } break; }
+        case 'down': { p.t += dt; if (p.px) this.fromPx(p); if (p.t > 2.6) { this.offPx(p); p.state = 'getup'; p.t = 0; } break; }
         case 'getup': {
           p.t += dt; p.tilt = Math.max(0, p.tilt - dt * 2.2); p.tiltV = 0;
           if (p.tilt <= 0) { p.state = 'flee'; p.t = 0; p.cool = 0; this.pickFlee(p, th); }
@@ -141,6 +146,7 @@ export class Crowd {
       }
       // integrate
       const moving = p.state === 'walk' || p.state === 'flee';
+      if (p.px) { p.vx = p.vz = 0; continue; } // PhysX has the body
       if (moving) { p.vx = Math.sin(p.h) * p.speed; p.vz = Math.cos(p.h) * p.speed; }
       else if (p.state === 'dive' || p.state === 'fly' || p.state === 'down') {
         p.vy -= 9.81 * dt; p.y += p.vy * dt;
@@ -160,6 +166,26 @@ export class Crowd {
     this.draw();
   }
   // a sideways dive out of a car's path
+  // NVIDIA PhysX: the knocked-over pedestrian becomes a body that tumbles, hits walls and stalls and comes to rest
+  toPx(p) {
+    if (!PX.ready || p.px) return;
+    const sc = p.scale; _pe.set(p.tilt, p.h, 0); _pq.setFromEuler(_pe);
+    _pc.set(0, 0.85 * sc, 0).applyQuaternion(_pq); _pc.x += p.x; _pc.y += p.y; _pc.z += p.z;
+    const ax = Math.cos(p.h), az = -Math.sin(p.h);
+    p.px = pxBox(0.22 * sc, 0.82 * sc, 0.14 * sc, 65 * sc, _pc, _pq, { x: p.vx, y: p.vy, z: p.vz }, { x: ax * p.tiltV, y: (Math.random() - 0.5) * 3, z: az * p.tiltV }, 'ped');
+    if (p.px) { p.pxq = new THREE.Quaternion().copy(_pq); p.pxc = _pc.clone(); }
+  }
+  fromPx(p) {
+    p.px.pose(_pc, p.pxq); const sc = p.scale;
+    p.pxc = (p.pxc || new THREE.Vector3()).copy(_pc);
+    const r = new THREE.Vector3(0, -0.85 * sc, 0).applyQuaternion(p.pxq).add(_pc);
+    p.x = r.x; p.z = r.z; p.y = 0; p.vx = p.vz = p.vy = 0;
+  }
+  offPx(p) { // back to the old animation to get up: face down, facing the way PhysX left them
+    if (!p.px) return;
+    _pe.setFromQuaternion(p.pxq, 'YXZ'); p.h = _pe.y; p.tilt = Math.PI / 2; p.tiltV = 0; p.y = 0;
+    pxDrop(p.px); p.px = null; p.pxq = null;
+  }
   diveClear(p, car, dx, dz) {
     const lx = Math.cos(car.h), lz = -Math.sin(car.h), side = Math.sign(dx * lx + dz * lz) || (Math.random() < 0.5 ? -1 : 1);
     p.state = 'dive'; p.t = 0; p.scared = 1; p.crouch = 0;
@@ -198,7 +224,8 @@ export class Crowd {
       const lie = Math.sin(p.tilt) * 0.12 * sc;
       e.set(p.tilt + lean, p.h, 0); q.setFromEuler(e);
       const bob = run ? Math.abs(Math.cos(p.phase)) * 0.06 : walk ? Math.abs(Math.cos(p.phase)) * 0.025 : 0;
-      base.compose(v.set(p.x, p.y + lie + bob - crouch * 0.42 * sc, p.z), q, s.set(sc, sc, sc));
+      if (p.pxq) base.compose(v.set(0, -0.85 * sc, 0).applyQuaternion(p.pxq).add(p.pxc), p.pxq, s.set(sc, sc, sc)); // PhysX's pose
+      else base.compose(v.set(p.x, p.y + lie + bob - crouch * 0.42 * sc, p.z), q, s.set(sc, sc, sc));
       const hip = 0.9;
       // torso (bent forward when crouching)
       part.makeRotationX(crouch * 0.7).setPosition(0, hip, 0); tmp.multiplyMatrices(base, part); m.torso.setMatrixAt(p.i, tmp);

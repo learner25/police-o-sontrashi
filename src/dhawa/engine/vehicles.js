@@ -214,6 +214,7 @@ export function buildSuspect() {
   // the driver, in a checked shirt with a gamchha round his neck, and a gunman in the middle row
   const driver = new Person(body, { shirt: 0x3f6d8a, check: true, pants: 0x2a2a30, skin: 0x7c5034, hair: 0x111111, scarf: 0xb8322a }, new THREE.Vector3(-0.42, 1.12, 0.62));
   const gunman = new Person(body, { raju: true, shirt: 0xe0d3b4, pants: 0x4a3f86, skin: 0x6e472f, hair: 0x0d0d0d, gun: true, moustache: 'big' }, new THREE.Vector3(0.3, 1.12, -0.66));
+  gunman.parts = body.children.slice(gunman.n0); // everything that makes up Raju, so his body can leave the microbus
   return { root, body, wheels, steering, driver, gunman, panes: body.children.filter(m => m.material === glass), mats: { glass,  paint } };
 }
 
@@ -257,7 +258,7 @@ function plaidMat(key, base, bands, rep = 1) {
 }
 export class Person {
   constructor(body, o, seat) {
-    this.body = body; this.seat = seat.clone(); this.hip = seat.clone();
+    this.body = body; this.seat = seat.clone(); this.hip = seat.clone(); this.n0 = body.children.length;
     const skin = pmat(o.skin, 0.6), shirt = o.check ? checkMat(o.shirt) : pmat(o.shirt), pants = pmat(o.pants);
     const legs = new THREE.Group(); legs.position.copy(seat); body.add(legs); this.legs = legs;
     const R = o.raju; // Mochwala Raju from Saimon's reference: cream kurta, purple plaid lungi, gamchhas, sandals

@@ -18,6 +18,8 @@ import { CameraDirector, MODES, MODE_NAMES } from './camera.js';
 import { Audio } from './audio.js';
 import { HUD, bn } from './hud.js';
 import { Extra } from './extra.js';
+import { PX, pxStart, pxStep, pxCars, pxClear, pxBox, pxDrop, PxChips } from './pxworld.js';
+import pxWasmUrl from 'physx-js-webidl/physx-js-webidl.wasm?url'; // PhysX's WebAssembly file, served from the build
 import { host } from '../host.js';
 // settings shared with the main game's page: volume, the bullet ripples, fullscreen with the keyboard held
 const OPT = { vol: 0.8, fx: true, full: true };
@@ -32,7 +34,7 @@ const PROP_DEBRIS = { rickshaw: ['#c9302c', '#e6c229', '#2d8a4e', '#c0c0c0'], cn
 const MAG = 8;
 
 let renderer, scene, camera, pipeline, sun, uHurt, uSat, extra;
-let T, city, world, graph, props, crowd, fx, dir, audio, hud;
+let T, city, world, graph, props, crowd, fx, dir, audio, hud, chips;
 let police, rigs = {}, suspectRig, player, suspect, ai, pai, policeLights = [];
 // how many hits (bullets and hard crashes) the police car can take before it is out of the chase
 const HIT_LIMIT = 20;
@@ -162,6 +164,8 @@ function buildWorld() {
   crowd = new Crowd(scene, city, 150);
   extra = new Extra(scene, camera, world, city);
   fx = new FX(scene, T);
+  chips = new PxChips(scene);
+  pxStart(world, globalThis.__PHYSX ? () => Promise.resolve(globalThis.__PHYSX) : () => import('physx-js-webidl').then(m => m.default({ locateFile: () => pxWasmUrl }))); // NVIDIA PhysX
 
   rigs.car = buildPolice(T); rigs.bike = buildBike(T); scene.add(rigs.car.root, rigs.bike.root); police = rigs.car; rigs.bike.root.visible = false;
   suspectRig = buildSuspect(); scene.add(suspectRig.root);
@@ -209,12 +213,13 @@ function resetRound() {
   placeCars();
   player.vmax = player.spec.vmax; player.engine = player.spec.engine;
   props.items.forEach((p, i) => {
+    props.unphys(p);
     if (p.drive) props.placeTraffic(p, player);
     else { const h = G.propHome[i]; Object.assign(p, { x: h.x, z: h.z, h: h.h, y: 0, vx: 0, vz: 0, w: 0, vy: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, awake: false, wrecked: false, damageTaka: 0, shotHits: 0, fractured: false }); p.rider = !!props.types[p.type].g.rider; }
     props.write(p);
   });
   crowd.reset(player);
-  fx.clear();
+  fx.clear(); chips.clear(); rajuFallReset();
   repairCar(rigs.car); repairCar(rigs.bike); repairCar(suspectRig);
   Object.assign(G, { hits: 0, time: 0, damage: 0, nearMisses: 0, civHits: 0, escape: 0, ammo: MAG, reloadT: 0, fireT: 0, arrestT: 0, result: null, impactMax: 0, disabledT: 0, boxT: 0 });
   dir.override = null; dir.whip = null; dir.bt = null; dir.slowT = 0; dir.worldSlowT = 0; dir.carScale = 1; dir.timeScale = 1; dir.trauma = 0;
@@ -288,6 +293,7 @@ const CAR_DEBRIS = { police: ['#f2f2f2', '#1f2b45', '#c0c0c0', '#2a2a2a'], suspe
 function smash(x, y, z, c, cols, power, big) {
   if (G.state !== 'playing') return;
   fx.burst(x, y, z, c.vx, c.vz, cols, Math.round(10 + power * 16), power);
+  chips.burst(x, y, z, c.vx, c.vz, cols, Math.round(3 + power * 5), 0.6 + power * 0.6); // PhysX planks and panels
   extra.dust(x, y, z, 0, 1, 0, '#a89a80', 1 + power, 3); extra.kick(x, 0, z, 2.5, 4);
   if (dir.bulletTime(x, y, z, power, ctx(), big)) audio.impact(clamp(power + 0.2, 0.4, 1), 'metal');
 }
@@ -584,6 +590,7 @@ function jolt(car, D, k = 1) {
 function propShot(p, P, D) {
   p.awake = true; p.vy = Math.max(p.vy, R(0.7, 1.5)); p.rollV += R(-2.6, 2.6); p.pitchV += R(-1.6, 1.6);
   p.vx += D.x * 0.7; p.vz += D.z * 0.7; p.w += R(-0.7, 0.7);
+  props.take(p, { x: D.x * 1.6, y: R(0.8, 1.6), z: D.z * 1.6 }, P); // PhysX: shoved where the round struck
   const cols = PROP_DEBRIS[p.type] || ['#888'];
   fx.chips(P.x, P.y, P.z, -D.x, -D.z, cols, 10, p.type === 'teaBench' || p.type === 'cng' ? 4 : 0);
   p.shotHits = (p.shotHits || 0) + 1;
@@ -591,6 +598,7 @@ function propShot(p, P, D) {
     p.fractured = true; p.wrecked = true; p.rider = false;
     p.rollV += (Math.random() < 0.5 ? -1 : 1) * 7.5; p.vy = 3.2;
     fx.burst(p.x, 0.8, p.z, D.x * 4, D.z * 4, cols, 28, 0.9);
+    chips.burst(p.x, 0.8, p.z, D.x * 4, D.z * 4, cols, 9, 1.2); if (p.px) p.px.push(D.x * p.mass * 3, p.mass * 4, D.z * p.mass * 3, P);
     const value = PROP_VALUE[p.type] || 2000, add = value - p.damageTaka; if (add > 0) { p.damageTaka += add; G.damage += add; }
     dir.bulletTime(p.x, 0.8, p.z, 0.8, ctx(), true);
     audio.impact(0.9, PROP_SOUND[p.type] || 'metal');
@@ -680,6 +688,31 @@ function focusUpdate(rdt) {
 // ───────────────────────────── মোচওয়ালা রাজু, the boss ─────────────────────────────
 const RH = new THREE.Vector3(), RT = new THREE.Vector3(), _rs = new THREE.Vector3();
 // which way is out of the van, from the window Raju leans through: the side the cameras must stay on
+// NVIDIA PhysX: Shot dead, Raju's body goes over the window frame and tumbles onto the road, as on the other maps
+const _rf = { P: new THREE.Vector3(), Q: new THREE.Quaternion(), M: new THREE.Matrix4(), off: new THREE.Matrix4() };
+function rajuFallTick(rdt) {
+  if (G.rajuFallT > 0 && (G.rajuFallT -= rdt) <= 0 && PX.ready && !G.rajuFall) {
+    const gm = suspectRig.gunman, body = suspectRig.body; body.updateMatrixWorld(true);
+    const parts = gm.parts;
+    const g = new THREE.Group(); g.matrixAutoUpdate = false; scene.add(g);
+    gm.torso.getWorldPosition(_rf.P); _rf.P.y += 0.25; // the body's centre
+    body.matrixWorld.decompose(new THREE.Vector3(), _rf.Q, new THREE.Vector3());
+    // g sits where the microbus body is; the rigid body's frame is offset from it by the torso's place
+    _rf.off.compose(_rf.P, _rf.Q, new THREE.Vector3(1, 1, 1)).invert().multiply(body.matrixWorld);
+    for (const c of parts) g.add(c);
+    const out = rajuOut(new THREE.Vector3()), sp = 1.4;
+    const b = pxBox(0.26, 0.45, 0.2, 75, _rf.P, _rf.Q, { x: suspect.vx * 0.9 + out.x * sp, y: 1.2, z: suspect.vz * 0.9 + out.z * sp }, { x: -out.z * 3, y: (Math.random() - 0.5) * 2, z: out.x * 3 }, 'raju');
+    if (!b) { for (const c of parts) body.add(c); scene.remove(g); return; }
+    G.rajuFall = { b, g, parts, off: _rf.off.clone() };
+    audio.impact(0.5, 'wood');
+  }
+  const F = G.rajuFall; if (!F) return;
+  F.b.pose(_rf.P, _rf.Q); F.g.matrix.compose(_rf.P, _rf.Q, new THREE.Vector3(1, 1, 1)).multiply(F.off); F.g.matrixWorldNeedsUpdate = true;
+}
+function rajuFallReset() {
+  G.rajuFallT = 0; const F = G.rajuFall; if (!F) return;
+  pxDrop(F.b); for (const c of F.parts) suspectRig.body.add(c); scene.remove(F.g); G.rajuFall = null;
+}
 function rajuOut(v) { v.set(RH.x - suspect.x, 0, RH.z - suspect.z); if (v.lengthSq() < 1e-6) v.set(1, 0, 0); return v.normalize(); }
 function rajuPoints() {
   const gm = suspectRig.gunman; suspectRig.body.updateMatrixWorld(true);
@@ -713,6 +746,7 @@ function killRaju(how) {
   rajuPoints();
   dir.killOrbit(v => (rajuPoints(), v.copy(RH)), 2.8, Math.atan2(camera.position.x - RH.x, camera.position.z - RH.z), rajuOut);
   G.bc = null; if (G.knife) G.knife.done = true;
+  G.rajuFallT = 0.3; // a moment later his body slumps out of the window
   hud.banner('মোচওয়ালা রাজু খতম!', how === 'head' ? 'মাথায় গুলি' : how === 'knife' ? 'প্রজাপতি ছুরিতে' : 'বুকে গুলি', 3, 'good');
   hud.feed('বস লড়াই জিতেছেন', 'good');
 }
@@ -881,6 +915,7 @@ function frame() {
     if (G.stuckT > 7) respawn(); // left too long: the constable finds his own way back to the road
     const stuckOffer = G.stuckT > 3.5;
     if (stuckOffer !== G.stuckOffer) { G.stuckOffer = stuckOffer; $('respawn')?.classList?.toggle('stuck', stuckOffer); if (stuckOffer) hud.feed('আটকে গেছেন? T চাপুন'); }
+    pxCars([player, suspect]); pxStep(sdt); chips.update(sdt); rajuFallTick(rdt);
     props.update(sdt, [player, suspect], player);
     crowd.update(sdt, [{ car: player, isPlayer: true }, { car: suspect, isPlayer: false }], player, onKnock);
     gameLogic(rdt, cdt);
@@ -1171,6 +1206,7 @@ function suspectCrew(t) {
   handsOnWheel(sd, suspectRig.steering);
   // the gunman: slides to the window, leans out and points the pistol at you
   const e = G.en || { lean: 0, side: 1 }, gm = suspectRig.gunman, EL = smooth(e.lean);
+  if (G.rajuFall) return; // PhysX has his body now
   if (G.raju.hp <= 0) { // slumped over the window frame, arms hanging
     gm.pose(e.side * 1.1, e.side * 0.25, e.side * 0.24, e.side * 0.5, 1.0, 0.45); gm.setGunSide(e.side);
     for (const sd of [1, -1]) aimArm(gm, suspectRig, sd, 1, cv.b.set(Math.cos(suspect.h) * e.side * 0.3, -1, -Math.sin(suspect.h) * e.side * 0.3), cv.r.copy(gm.hip));
@@ -1281,4 +1317,4 @@ $('menuBtn').addEventListener('click', () => { G.state = 'menu'; $('results').hi
 window.claude?.hot?.snapshot?.(() => ({ best: G.best }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 // exposed for the headless test
-window.__dhawa = { get extra() { return extra; }, rajuHit, throwKnife, startBulletCam, aimRay, G, frame: () => frame(), get player() { return player; }, get suspect() { return suspect; }, get dir() { return dir; }, get ai() { return ai; }, get pai() { return pai; }, get world() { return world; }, get props() { return props; }, get fx() { return fx; }, get police() { return police; }, get rigs() { return rigs; }, setVehicle, respawn, tryJump, get suspectRig() { return suspectRig; }, startGame, keys, mouse };
+window.__dhawa = { get extra() { return extra; }, rajuHit, throwKnife, startBulletCam, aimRay, G, frame: () => frame(), get player() { return player; }, get suspect() { return suspect; }, get dir() { return dir; }, get ai() { return ai; }, get pai() { return pai; }, get world() { return world; }, get props() { return props; }, get crowd() { return crowd; }, get chips() { return chips; }, PX, propShot, killRaju, get fx() { return fx; }, get police() { return police; }, get rigs() { return rigs; }, setVehicle, respawn, tryJump, get suspectRig() { return suspectRig; }, startGame, keys, mouse };
