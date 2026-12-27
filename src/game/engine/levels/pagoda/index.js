@@ -7,8 +7,8 @@ import { dhakaMats } from '../../world/dhakaTextures.js';
 import { car } from '../../world/props.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gTree, gulshanMats, microbus } from '../gulshan/kit.js';
-import { brkClear, brkHitDecal, brkReset, hosAim, hosChair, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosMats, hosShoeRack, hosSpeaker, hosStandFan, hosTick, hosTube, hosVase, hosYardDoves } from '../hostage/kit.js';
-import { HOS_GAL_PAGODA, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBuddha, tmpCnMats, tmpCompound, tmpFlags, tmpFrontWall, tmpLamps, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpUpRoof, tmpUvPlane } from '../temples/kit.js';
+import { brkClear, brkHitDecal, brkReset, hosAim, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosMats, hosPew, hosShoeRack, hosSpeaker, hosStandFan, hosTick, hosTube, hosVase, hosYardDoves } from '../hostage/kit.js';
+import { HOS_GAL_PAGODA, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBuddha, tmpCnMats, tmpCompound, tmpDonBox, tmpFlags, tmpFrontWall, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpUpRoof, tmpUvPlane } from '../temples/kit.js';
 import { PXK, pxpMats } from '../physx/kit.js';
 
 /* ---- প্যাগোডা, level ১৪: a hostage crisis in a Buddhist vihara in Dhaka. The gang has taken the compound; monks, novices and
@@ -81,7 +81,7 @@ const pagodaLevel = {
     for (const sx of [-1, 1]) { const g = new THREE.Group(); for (let k = 0; k < 9; k++) g.add(Mesh(boxGeo(.04, 2.4, .04), T.gold, sx * (.2 + k * .28), 1.2, 0)); g.add(Mesh(boxGeo(2.6, .06, .05), T.gold, sx * 1.3, 2.3, 0)); g.add(Mesh(boxGeo(2.6, .06, .05), T.gold, sx * 1.3, .2, 0)); g.position.set(sx * 2.6, 0, 36.5); g.rotation.y = sx * 1.25; bake(g); }
     // ---- the courtyard: a paved path to the porch, lawns, the stupa, the bodhi tree, the bell pavilion, the monks' quarters ----
     put(tplane(5, 28), H.marble, 0, .014, 21.5, -Math.PI / 2);
-    put(tplane(73, 30), H.courtTile, 0, .011, 21.5, -Math.PI / 2);
+    put(tplane(73, 30), C.flag, 0, .011, 21.5, -Math.PI / 2); // big grey flagstones, as in Saimon's photo
     for (const sx of [-1, 1]) put(tplane(14, 20), H.grass, sx * 11, .016, 22, -Math.PI / 2);
     for (const [x, z, h] of [[-25, 10, 6], [27, 32, 6.5], [-28, 33, 6], [29, 9, 6]]) gTree(Gm, R, x, z, h);
     { // the stupa: three square terraces, a drum, a white bell-shaped dome with gold bands, the gold spire with its rings
@@ -148,7 +148,7 @@ const pagodaLevel = {
     // ---- the prayer hall: x -12..12, z -32..6, walls 10 m high on two floors; red walls, gold trim, arched windows of amber glass ----
     const WX = 12.25, ZF = 6, ZB = -32, HT = 10, WINZ = [-1, -7, -13, -19, -25.5];
     put(tplane(24, 38), H.marble, 0, .013, -13, -Math.PI / 2);
-    tmpFrontWall(this, { WX, ZF, HT, mat: C.red, door: T.maroonP, iron: T.gold });
+    tmpFrontWall(this, { WX, ZF, HT, mat: C.red, door: C.leaf, iron: T.gold, noIron: true });
     put(boxGeo(4.1, .3, .2), T.gold, 0, 4.35, ZF + .3);
     tmpSideWalls({ WX, ZF, ZB, HT, WINZ, LOW: 1.2, W1: 3.6, B2: 5.6, W2: 7.8, mat: C.red, panes: T.lattice, trim: T.gold });
     // outside, after Saimon's photo: a grey stone base, a painted bracket band under the eaves, couplet boards beside the door,
@@ -162,8 +162,8 @@ const pagodaLevel = {
       put(new THREE.PlaneGeometry(.55, 2.8), C.couplet, sx * 2.5, 2.3, ZF + .29);
       tmpRoundWin(T, C, sx * 8.6, 2.9, ZF + .29, 1.25, 0);
       for (const x of [sx * 5.2, sx * 9.4]) { put(new THREE.PlaneGeometry(1.8, 2.2), T.lattice[1], x, 7.2, ZF + .28); put(boxGeo(2.0, .12, .1), T.gold, x, 8.35, ZF + .3); put(boxGeo(2.0, .12, .1), T.gold, x, 6.05, ZF + .3); }
-      for (const x of [sx * 5.6, sx * 10]) tmpRedLanternB(T, C, x, HT - 1.3, ZF + 1.05, .45, .5);
-      PXK.plant(PM, sx * 4.3, 0, 7.3, 0); PXK.plant(PM, sx * 4.3, 0, 10.6, 0);
+      for (const x of [sx * 5.6, sx * 10]) tmpRedLanternB(T, C, x, HT - 1.6, ZF + 1.4, .58, .6);
+      PXK.plant(PM, sx * 4.6, .45, 6.9, 0); PXK.plant(PM, sx * 4.3, 0, 10.6, 0);
     }
     put(boxGeo(3.7, 1.4, .1), T.gold, 0, 7.15, ZF + .3); put(new THREE.PlaneGeometry(3.4, 1.15), C.plaque, 0, 7.15, ZF + .36);
     // the back wall: behind the altar the whole middle never takes a mark; a gold sunburst painted on it
@@ -178,16 +178,17 @@ const pagodaLevel = {
     // gold bands round the walls inside
     for (const sx of [-1, 1]) for (const y of [1.15, 9.85]) put(new THREE.PlaneGeometry(38, .14), T.gold, sx * (WX - .26), y, -13, 0, -sx * Math.PI / 2, 0);
     // murals on the walls between the windows, as in Saimon's photo: hills, trees, little stupas and people in a golden light (no writing)
-    { const SEG = [[-32, -26.2], [-24.8, -19.7], [-18.3, -13.7], [-12.3, -7.7], [-6.3, -1.7], [-.3, 5.9]];
-      for (const sx of [-1, 1]) { for (const [z0, z1] of SEG) for (const [y0, y1] of [[1.35, 3.45], [5.75, 7.65]]) put(new THREE.PlaneGeometry(z1 - z0 - .2, y1 - y0), C.mural, sx * (WX - .26), (y0 + y1) / 2, (z0 + z1) / 2, 0, -sx * Math.PI / 2, 0);
-        for (const [z0, z1] of [[-32, -19.5], [-19.5, -7], [-7, 5.9]]) put(new THREE.PlaneGeometry(z1 - z0 - .1, 1.7), C.mural, sx * (WX - .26), 8.85, (z0 + z1) / 2, 0, -sx * Math.PI / 2, 0);
-        put(new THREE.PlaneGeometry(4.8, 3), C.mural, sx * 8.6, 7.5, ZF - .26, 0, Math.PI, 0); } }
+    { const SEG = [[-32, -26.2], [-24.8, -19.7], [-18.3, -13.7], [-12.3, -7.7], [-6.3, -1.7], [-.3, 5.9]], MP = (w, h) => tmpUvPlane(w, h, 1, Math.max(1, Math.round(h / (w / 2))));
+      for (const sx of [-1, 1]) { const x = sx * (WX - .26), ry = -sx * Math.PI / 2;
+        for (const [z0, z1] of SEG) put(MP(z1 - z0 - .1, 8.4), C.mural, x, 5.45, (z0 + z1) / 2, 0, ry, 0); // floor-to-roof murals between the windows
+        for (const wz of [-1, -7, -13, -19, -25.5]) for (const [y0, y1] of [[3.65, 5.55], [7.85, 9.65]]) put(MP(1.4, y1 - y0), C.mural, x, (y0 + y1) / 2, wz, 0, ry, 0);
+        put(MP(9.4, 8.4), C.mural, sx * 7.3, 5.45, ZF - .26, 0, Math.PI, 0); } }
     // the roof inside, after Saimon's photo: open red rafters rising from the side walls, red tie beams with gold stencils across the hall.
     // Between z Z1 and Z0 the roof goes up to a ridge 4 m over the walls; the bay over the door and the bay round the altar keep a flat ceiling at HT
-    { const Z0 = 2, Z1 = -28, XC = 6.5, YC = HT + 3, YR = HT + 4, zl = Z0 - Z1, zc = (Z0 + Z1) / 2;
+    { const Z0 = 0, Z1 = -26, XC = 6.5, YC = HT + 2, YR = HT + 2.6, zl = Z0 - Z1, zc = (Z0 + Z1) / 2;
       solid(0, (ZF + .25 + Z0) / 2, 25, ZF + .25 - Z0, .4, HT, 'roof'); solid(0, (Z1 + ZB - .25) / 2, 25, Z1 - ZB + .25, .4, HT, 'roof');
       put(tplane(24.5, ZF + .25 - Z0), C.rafters, 0, HT - .01, (ZF + .25 + Z0) / 2, Math.PI / 2); put(tplane(24.5, Z1 - ZB + .25), C.rafters, 0, HT - .01, (Z1 + ZB - .25) / 2, Math.PI / 2);
-      const yAt = ax => ax > XC ? HT + 3 * (WX - ax) / (WX - XC) : YC + (YR - YC) * (XC - ax) / XC;
+      const yAt = ax => ax > XC ? HT + 2 * (WX - ax) / (WX - XC) : YC + (YR - YC) * (XC - ax) / XC;
       for (const sx of [-1, 1]) {
         // the slopes: outer from the wall top to XC, inner from XC to the ridge (rafters run up the slope)
         for (const [xa, xb] of [[WX, XC], [XC, 0]]) { const ya = yAt(xa), yb = yAt(xb), L = Math.hypot(xa - xb, ya - yb);
@@ -200,7 +201,7 @@ const pagodaLevel = {
       put(boxGeo(.4, .44, zl), C.beam, 0, YR - .2, zc); // the ridge beam
       // the end walls of the high part, red with a gold band
       for (const [z, ry] of [[Z0, Math.PI], [Z1, 0]]) { const sh = new THREE.Shape([new THREE.Vector2(-WX, HT), new THREE.Vector2(WX, HT), new THREE.Vector2(XC, YC), new THREE.Vector2(0, YR), new THREE.Vector2(-XC, YC)]);
-        put(new THREE.ShapeGeometry(sh), C.fascia, 0, 0, z, 0, ry, 0); solid(0, z, 25, .3, 4.1, HT, 'wall');
+        put(new THREE.ShapeGeometry(sh), C.fascia, 0, 0, z, 0, ry, 0); solid(0, z, 25, .3, 2.7, HT, 'wall');
         put(boxGeo(24.5, .45, .36), C.beam, 0, HT - .1, z); }
       // tie beams across the hall at each column row, short king posts up to the ridge
       for (const z of [-3, -9, -15, -21]) { put(boxGeo(24.5, .45, .36), C.beam, 0, HT - .1, z); put(boxGeo(.3, YR - HT - .2, .3), C.beam, 0, (HT + YR) / 2, z);
@@ -208,21 +209,32 @@ const pagodaLevel = {
     }
     // ---- outside, after Saimon's photo: a lower roof of gold glazed tiles with upturned corners all round the hall, a red upper storey
     // with lattice windows and a painted bracket band, then the upper roof with ridge ornaments and a gold finial ----
-    tmpUpRoof(C, { x: 0, z: -13, y0: HT, W: 2 * WX + 3.2, D: ZF - ZB + .5 + 3.2, H: 4.8, tw: 13, td: 30, lift: 1.2, under: 1.6 });
-    { const UY = HT + 4.2, UH = 3.4, UW = 12, UD = 30, UZ = -13;
-      put(boxGeo(UW, UH, UD), C.red, 0, UY + UH / 2, UZ);
-      for (const [w, x, z, ry] of [[UW, 0, UZ + UD / 2 + .01, 0], [UW, 0, UZ - UD / 2 - .01, Math.PI], [UD, UW / 2 + .01, UZ, Math.PI / 2], [UD, -UW / 2 - .01, UZ, -Math.PI / 2]]) {
-        put(tmpUvPlane(w, .8, w / 4, 1), C.bracket, x, UY + UH - .4, z, 0, ry, 0);
-        const n = Math.round(w / 3.2); for (let k = 0; k < n; k++) { const o = (k + .5) * w / n - w / 2; put(new THREE.PlaneGeometry(1.7, 1.6), T.lattice[1], x + Math.cos(ry) * o, UY + 1.4, z - Math.sin(ry) * o, 0, ry, 0); }
+    // the lower roof over the whole hall: a hip of gold tiles with deep upturned eaves
+    tmpUpRoof(C, { x: 0, z: -13, y0: HT, W: 2 * WX + 4, D: ZF - ZB + .5 + 4, H: 6.5, tw: .02, td: 14, lift: 1.5, curve: 1.4, under: 2, rings: 10, per: 12, dragons: true, dragon: 1.5 });
+    // brackets under its eave along the front (blue, green and red blocks), as in the photo
+    for (let x = -12.6, k = 0; x <= 12.6; x += .7, k++) { put(boxGeo(.26, .36, .9), C.bracketBlk[k % 3], x, HT - .2, ZF + .7); put(boxGeo(.3, .14, 1.1), C.bracketBlk[(k + 1) % 3], x, HT + .02, ZF + .8); }
+    // the upper storey over the front of the hall, as in Saimon's photo: red lattice walls between red posts, a painted bracket band and
+    // a row of bracket blocks, the name board under its eave, and its own roof whose ridge runs across the front with a curl at each end
+    { const UX = 7.5, UZ0 = .3, UZ1 = -11.7, UT = HT + 7, UZ = (UZ0 + UZ1) / 2, UD = UZ0 - UZ1;
+      put(boxGeo(2 * UX, UT - HT - 1.8, .3), C.red, 0, (UT + HT + 1.8) / 2, UZ0); put(boxGeo(2 * UX, UT - HT - 2.8, .3), C.red, 0, (UT + HT + 2.8) / 2, UZ1);
+      for (const sx of [-1, 1]) put(boxGeo(.3, UT - HT - 1.8, UD), C.red, sx * UX, (UT + HT + 1.8) / 2, UZ);
+      for (const [w, x, z, ry] of [[2 * UX, 0, UZ0 + .16, 0], [2 * UX, 0, UZ1 - .16, Math.PI], [UD, UX + .16, UZ, Math.PI / 2], [UD, -UX - .16, UZ, -Math.PI / 2]]) {
+        put(tmpUvPlane(w, .8, w / 4, 1), C.bracket, x, UT - .45, z, 0, ry, 0);
+        const n = Math.round(w / 2.5), lw = w / n;
+        for (let k = 0; k < n; k++) { const o = (k + .5) * lw - w / 2, px = x + Math.cos(ry) * o, pz = z - Math.sin(ry) * o;
+          put(tmpUvPlane(lw - .5, 2.6, (lw - .5) / 1.2, 2.6 / 1.2), C.lattice, px, HT + 4.6, pz, 0, ry, 0); }
+        for (let k = 0; k <= n; k++) { const o = k * lw - w / 2; put(new THREE.CylinderGeometry(.17, .17, UT - HT - 2.6, 10), C.fascia, x + Math.cos(ry) * o + Math.sin(ry) * .08, (UT + HT + 2.6) / 2, z - Math.sin(ry) * o + Math.cos(ry) * .08); }
       }
-      for (const [x, z] of [[-6.05, 2.05], [6.05, 2.05], [-6.05, -28.05], [6.05, -28.05]]) put(new THREE.CylinderGeometry(.22, .22, UH, 10), C.fascia, x, UY + UH / 2, z);
-      tmpUpRoof(C, { x: 0, z: UZ, y0: UY + UH, W: UW + 3.4, D: UD + 3.4, H: 3.6, tw: .02, td: 20, lift: 1.1, under: 1.7 });
-      const yt = UY + UH + 3.6; // the gold finial over the middle of the ridge: a bell on a base, rings, a point
-      put(boxGeo(1.1, .6, 1.1), C.ridge, 0, yt + .45, UZ); const bl = new THREE.SphereGeometry(.7, 16, 10, 0, 6.283, 0, Math.PI / 2); bl.scale(1, 1.2, 1); put(bl, C.ridge, 0, yt + .75, UZ);
-      put(new THREE.ConeGeometry(.42, 2.2, 12), C.ridge, 0, yt + 2.6, UZ); for (let k = 0; k < 6; k++) put(new THREE.TorusGeometry(.42 - k * .05, .045, 6, 14), C.ridge, 0, yt + 1.75 + k * .3, UZ, Math.PI / 2);
-      put(new THREE.SphereGeometry(.16, 10, 8), C.ridge, 0, yt + 3.8, UZ);
+      for (let x = -UX, k = 0; x <= UX; x += .6, k++) put(boxGeo(.24, .3, .8), C.bracketBlk[k % 3], x, UT - .15, UZ0 + .55);
+      put(boxGeo(4.0, 1.4, .12), T.gold, 0, HT + 6.15, UZ0 + .3); put(new THREE.PlaneGeometry(3.7, 1.15), C.plaque, 0, HT + 6.15, UZ0 + .37);
+      tmpUpRoof(C, { x: 0, z: UZ, y0: UT, W: 2 * UX + 4.4, D: UD + 4.4, H: 4.2, tw: 4, td: .02, lift: 1.5, curve: 1.6, under: 2.2, dragons: true, dragon: 1.5 });
+      for (const sx of [-1, 1]) tmpRedLanternB(T, C, sx * 5.5, UT - 1.4, UZ0 + 1.6, .5, .6);
     }
-    // the porch: two red columns, the stone steps, a little upturned roof, red lanterns hanging from it
+    // the raised stone base round the hall (low enough to see over, too high to walk on), with steps at the porch
+    for (const sx of [-1, 1]) { box(sx * 8.95, 6.85, 9.5, 1.2, .45, C.stone); box(sx * 13.1, -13.15, 1.2, 40.6, .45, C.stone); put(boxGeo(9.6, .06, 1.3), C.stoneLight, sx * 8.95, .48, 6.85); put(boxGeo(1.3, .06, 40.7), C.stoneLight, sx * 13.1, .48, -13.15); }
+    box(0, -33.05, 27.4, 1.2, .45, C.stone); put(boxGeo(27.5, .06, 1.3), C.stoneLight, 0, .48, -33.05);
+    // the porch: two red columns, the stone steps, a little upturned roof, red lanterns hanging from it; stone lions and red donation boxes beside the steps
+    for (const sx of [-1, 1]) { tmpLion(C, sx * 5.0, 11.6, -sx * .25, .9); tmpDonBox(T, C, PM, sx * 3.7, 11.9, 0); }
     for (const [w, z, h] of [[8.2, 11.1, .02], [7.6, 10.6, .04], [7.0, 10.1, .06]]) put(boxGeo(w, h, .6), C.stoneLight, 0, h / 2, z);
     put(boxGeo(7.4, .03, 3.9), C.stoneLight, 0, .015, 7.95);
     for (const sx of [-1, 1]) { put(new THREE.CylinderGeometry(.24, .28, 4.4, 14), T.maroonP, sx * 2.6, 2.2, 8.8); put(new THREE.CylinderGeometry(.3, .3, .3, 14), T.gold, sx * 2.6, 4.2, 8.8); solid(sx * 2.6, 8.8, .5, .5, 4.4, 0, 'wall').mat = T.maroonP; }
@@ -230,7 +242,7 @@ const pagodaLevel = {
     tmpUpRoof(C, { x: 0, z: 8.0, y0: 4.75, W: 7.8, D: 4.6, H: 1.5, tw: 5, td: .02, lift: .6, rings: 6, per: 8, under: .6 });
     for (const sx of [-1, 1]) tmpRedLanternB(T, C, sx * 3.4, 3.6, 10.0, .36, .5);
     for (let k = 0; k < 6; k++) PIGEON.perches.push({ p: V(-2.8 + k * 1.1, 4.78, 9.6), used: null });
-    for (const [x, ry] of [[-6.3, 0], [6.3, 0]]) hosShoeRack(H, x, 6.7, ry);
+    for (const [x, ry] of [[-6.3, 0], [6.3, 0]]) hosShoeRack(H, x, 8.3, ry);
     tmpFlags(T, V(-3.3, 4.7, 9.6), V(-11, 2.9, 36.3), .9, 20); tmpFlags(T, V(3.3, 4.7, 9.6), V(11, 2.9, 36.3), .9, 20);
     // ---- inside, the north end: a marble dais, the altar on three stepped plinths, the golden Buddha seated on a lotus (Saimon asked for him, 2026-12-26), two small chaityas; none of it is ever touched ----
     put(boxGeo(23.8, .35, 6.3), H.marble, 0, .175, -29); solid(0, -29, 23.8, 6.3, .35, 0, 'wall').nomark = true;
@@ -239,28 +251,32 @@ const pagodaLevel = {
       g.add(Mesh(boxGeo(3.8, .5, 1.7), T.maroonP, 0, .75, -.15)); g.add(Mesh(boxGeo(3.84, .06, 1.74), T.gold, 0, 1.0, -.15));
       g.add(Mesh(boxGeo(2.6, .5, 1.3), T.gold, 0, 1.25, -.3));
       // the lotus: two rings of petals
-      for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283; const p = new THREE.SphereGeometry(.3, 8, 6); p.scale(.55, 1, .3); g.add(Mesh(p, T.lotus, Math.cos(a) * .98, 1.72, -.3 + Math.sin(a) * .62, Math.sin(a) * .5, -a, -Math.cos(a) * .5)); }
-      g.add(Mesh(new THREE.CylinderGeometry(1.0, .85, .3, 24), T.gold, 0, 1.65, -.3));
+      for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; const p = new THREE.SphereGeometry(.4, 8, 6); p.scale(.55, 1, .3); g.add(Mesh(p, T.gold, Math.cos(a) * 1.45, 1.72, -.3 + Math.sin(a) * .85, Math.sin(a) * .5, -a, -Math.cos(a) * .5)); }
+      g.add(Mesh(new THREE.CylinderGeometry(1.5, 1.3, .3, 28), T.gold, 0, 1.65, -.3));
       g.position.set(0, .35, -29.4); bake(g);
-      tmpBuddha(T, 0, 2.15, -29.75, 1.5); // the Buddha on the lotus; two smaller seated figures on gold pedestals beside him, as in Saimon's photo
-      for (const sx of [-1, 1]) { put(boxGeo(1.0, 1.0, .9), T.gold, sx * 2.6, .85, -28.95); put(boxGeo(1.1, .08, 1.0), T.maroonP, sx * 2.6, 1.37, -28.95); tmpBuddha(T, sx * 2.6, 1.41, -29.0, .6); }
-      solid(0, -29.4, 6.6, 2.2, 4.6, .35, 'wall').nomark = true;
+      tmpBuddha(T, 0, 2.15, -29.9, 2.5); // the Buddha on the lotus; two smaller seated figures on gold pedestals beside him, as in Saimon's photo
+      for (const sx of [-1, 1]) { put(boxGeo(1.2, 1.0, 1.0), T.gold, sx * 3.05, .85, -28.95); put(boxGeo(1.3, .08, 1.1), T.maroonP, sx * 3.05, 1.37, -28.95); tmpBuddha(T, sx * 3.05, 1.41, -29.0, .85); }
+      solid(0, -29.4, 7.6, 2.2, 7.2, .35, 'wall').nomark = true;
     }
     tmpLamps(T, -2.3, 2.3, .86, -28.15, 14); tmpLamps(T, -1.7, 1.7, 1.36, -28.6, 10);
     for (const sx of [-1, 1]) { // flower vases and tall candle stands beside the altar: part of the shrine, not targets
       const g = new THREE.Group(); g.add(Mesh(new THREE.CylinderGeometry(.14, .2, .6, 12), T.gold, 0, .3, 0));
       for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; g.add(Mesh(new THREE.SphereGeometry(.07, 6, 5), i % 2 ? T.marigold : T.lotus, Math.cos(a) * .14, .7 + Math.sin(i * 3) * .05, Math.sin(a) * .14)); }
-      g.position.set(sx * 3.75, .35, -28.6); bake(g);
+      g.position.set(sx * 4.0, .35, -27.9); bake(g);
       put(new THREE.CylinderGeometry(.03, .05, 1.5, 8), T.gold, sx * 4.6, 1.1, -28.8); put(new THREE.CylinderGeometry(.04, .04, .26, 8), H.candle, sx * 4.6, 1.98, -28.8); put(new THREE.SphereGeometry(.025, 6, 5), T.flame, sx * 4.6, 2.14, -28.8);
       solid(sx * 4.2, -28.7, 1.6, .5, 1.9, .35, 'wall').nomark = true;
     }
+    // the floor: polished marble with dark red inlaid bands along the walls, round the columns and either side of the carpet, a star at each crossing
+    for (const sx of [-1, 1]) { put(new THREE.PlaneGeometry(.18, 31.6), C.inlay, sx * 1.95, .017, -10.15, -Math.PI / 2); put(new THREE.PlaneGeometry(.25, 38), C.inlay, sx * 11.6, .017, -13, -Math.PI / 2); put(new THREE.PlaneGeometry(.12, 31.6), C.inlay, sx * 4.9, .017, -10.15, -Math.PI / 2); }
+    for (const z of [3.2, -3, -9, -15, -21]) { put(new THREE.PlaneGeometry(23.2, .12), C.inlay, 0, .017, z, -Math.PI / 2); for (const sx of [-1, 1]) { put(new THREE.RingGeometry(.6, .72, 24), C.inlay, sx * 6.1, .018, z, -Math.PI / 2); put(new THREE.CircleGeometry(.22, 8), T.gold, sx * 4.9, .018, z, -Math.PI / 2); } }
+    put(new THREE.PlaneGeometry(23.2, .25), C.inlay, 0, .017, 5.6, -Math.PI / 2); put(new THREE.PlaneGeometry(23.2, .25), C.inlay, 0, .017, -25.6, -Math.PI / 2);
     // a red carpet down the middle from the door to the dais
     put(tmpUvPlane(3.2, 31.4, 1, 31.4 / 4), C.carpet, 0, .02, -10.15, -Math.PI / 2);
     // prayer mats in rows on the floor
     for (const z of [-2, -6, -10, -18, -22]) for (const x of [-3.2, 3.2, -9.2, 9.2]) put(tplane(3, 1.1), T.mat, x, .016, z, -Math.PI / 2);
     // columns down the hall, after Saimon's photo: red, stencilled with gold diamonds, a gold base and a gold lotus capital; under the high roof they reach the purlin
     const COLZ = [3.2, -3, -9, -15, -21];
-    for (const sx of [-1, 1]) for (const z of COLZ) { const ch = z > 2 ? HT : HT + 3;
+    for (const sx of [-1, 1]) for (const z of COLZ) { const ch = z > 0 ? HT : HT + 2;
       put(boxGeo(.7, ch, .7), C.column, sx * 6.1, ch / 2, z); solid(sx * 6.1, z, .7, .7, ch, 0, 'wall').mat = C.red;
       put(boxGeo(.86, .55, .86), T.gold, sx * 6.1, .275, z); put(boxGeo(.8, .12, .8), C.fascia, sx * 6.1, .61, z);
       put(new THREE.CylinderGeometry(.66, .42, .9, 4, 1), T.gold, sx * 6.1, ch - .55, z, 0, Math.PI / 4, 0); put(boxGeo(.95, .14, .95), T.gold, sx * 6.1, ch - .05, z); }
@@ -274,8 +290,10 @@ const pagodaLevel = {
     }
     // ---- the doors ----
     // ---- low reading desks in rows: cover that breaks and flies ----
-    for (const z of [.5, -3.5, -12, -16]) for (const sx of [-1, 1]) for (const [x, L] of [[sx * 3.2, 3.4], [sx * 9.2, 4.2]]) {
-      const d = hosDesk(T, x, z, L, 0), n = L > 4 ? 3 : 2;
+    // wooden benches facing the altar in the side aisles, as in Saimon's photo (the back can be shot off, the bench knocked about)
+    for (const z of [.5, -3.5, -12, -16]) for (const sx of [-1, 1]) hosPew(H, sx * 9.2, z, 4.2, Math.PI);
+    for (const z of [.5, -3.5, -12, -16]) for (const sx of [-1, 1]) for (const [x, L] of [[sx * 3.2, 3.4]]) {
+      const d = hosDesk(T, x, z, L, 0, C.wood), n = 2;
       for (let i = 0; i < n; i++) { const it = tmpOffer(T, PM, x - L / 2 + (i + .5) * L / n, .42, z + (i % 2 ? .06 : -.06), Math.abs(Math.round(x * 3 + z * 5 + i))); TMP_ON.push([it, d]); }
     }
     // red lanterns under the galleries, offering flowers and water pots along the walls under them
@@ -284,10 +302,10 @@ const pagodaLevel = {
     // up on the galleries: water pots and flower buckets along the walls
     for (const sx of [-1, 1]) for (const z of [-5, -11, -17, -23]) { PXK.kolshi(PM, sx * 11.6, 4.6, z, z); PXK.flowers(PM, sx * 11.6, 4.6, z + .9, 0, (z + 9) & 3); }
     // ---- the fittings that break: big lanterns with their own light, small ones, fans, tubes, clocks, speakers, vases ----
-    for (const z of [-1, -10, -19]) hosLantern(T, 0, 7.6, z, 0, .6, 12, 5.5);
-    for (const z of [-4, -7, -13, -16]) for (const sx of [-1, 1]) hosLantern(T, sx * 3.3, 7.9, z, (z + sx * 3) & 1 ? 1 : 2, .3, 0, 5.15);
-    for (const z of [-2.5, -15]) for (const x of [-9.2, 9.2]) hosFan(H, x, 8.6, z, 9 + R() * 4, 2.95);
-    for (const z of [-6, -13]) hosFan(H, 0, 8.6, z, 9 + R() * 4, 5.2);
+    for (const z of [-1, -10, -19]) hosLantern(T, 0, 7.6, z, 0, .6, 12, 4.15);
+    for (const z of [-4, -7, -13, -16]) for (const sx of [-1, 1]) hosLantern(T, sx * 3.3, 7.9, z, (z + sx * 3) & 1 ? 1 : 2, .3, 0, 3.95);
+    for (const z of [-2.5, -15]) for (const x of [-9.2, 9.2]) hosFan(H, x, 8.6, z, 9 + R() * 4, 2.45);
+    for (const z of [-6, -14]) hosChandelier(H, 0, 8.2, z, 1.1, 10, 4.1); // crystal chandeliers down the middle, as in the photo
     for (const sx of [-1, 1]) for (const z of [-3, -15]) hosTube(H, sx * 5.78, 3.2, z, sx > 0 ? -Math.PI / 2 : Math.PI / 2, z === -3 ? 6 : 0);
     for (const sx of [-1, 1]) for (const z of [-4, -10, -16, 1.8]) hosTube(H, sx * (WX - .3), 3.0, z, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
     hosClock(H, -5, 7, ZF - .3, Math.PI); hosClock(H, 9.6, 2.6, ZB + .3, 0);

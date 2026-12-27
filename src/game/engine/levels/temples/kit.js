@@ -166,7 +166,7 @@ function tmpFrontWall(L, o) {
   const { WX, ZF, HT, mat, door, iron } = o, IW = WX - .25;
   box(-(1.75 + IW) / 2, ZF, IW - 1.75, .5, HT, mat); box((1.75 + IW) / 2, ZF, IW - 1.75, .5, HT, mat); box(0, ZF, 3.5, .5, HT - 4.2, mat, 4.2);
   for (const sx of [-1, 1]) {
-    const g = new THREE.Group(); g.add(Mesh(boxGeo(1.75, 4.2, .12), door, -sx * .875, 2.1, 0)); for (let k = 0; k < 3; k++) g.add(Mesh(boxGeo(1.4, .08, .14), iron, -sx * .875, .9 + k * 1.3, 0));
+    const g = new THREE.Group(); g.add(Mesh(boxGeo(1.75, 4.2, .12), door, -sx * .875, 2.1, 0)); if (!o.noIron) for (let k = 0; k < 3; k++) g.add(Mesh(boxGeo(1.4, .08, .14), iron, -sx * .875, .9 + k * 1.3, 0));
     g.position.set(sx * 1.75, 0, ZF); level.add(g); L.hostage.doors.push({ g, closed: 0, open: sx * -1.45 });
   }
   L.hostage.doorSolids.push(solid(0, ZF, 3.5, .5, 4.2, 0, 'crate'));
@@ -187,23 +187,47 @@ function tmpLimb(g, mat, a, b, r) {
   const d = b.clone().sub(a), L = d.length(), m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(.01, L - 2 * r), 4, 8), mat);
   m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.copy(_tfq.setFromUnitVectors(_tfu, d.normalize())); g.add(m); return m;
 }
-// the Buddha seated in meditation on a lotus, hands resting in his lap, in gold; s = scale (1 is about 1.65 m from seat to crown)
+// the Buddha seated on his base, in gold, after the figure in Saimon's photo (Thai style): legs crossed with the right foot on the left
+// thigh, the left hand open in the lap, the right hand over the right knee with the fingers down to touch the earth, a slim waist and broad
+// shoulders, the robe's sash over the left shoulder, snail-shell curls, a raised crown and a tall flame on top, long ears, eyes cast down.
+// s = scale (1 is about 1.9 m from the seat to the tip of the flame). Decoration only: no collision of its own
 function tmpBuddha(T, x, y, z, s = 1, ry = 0) {
-  const g = new THREE.Group(), G = T.gold, E = (sx, sy, sz, px, py, pz, r = 1) => { const o = new THREE.SphereGeometry(r, 18, 12); o.scale(sx, sy, sz); g.add(Mesh(o, G, px, py, pz)); };
-  E(.62, .2, .42, 0, .13, .02); // the crossed legs
-  for (const sx of [-1, 1]) { E(.2, .13, .2, sx * .42, .13, .16); E(.11, .05, .16, sx * .16, .25, .2); } // knees, the soles turned up
-  E(.32, .46, .23, 0, .64, 0); // the body
-  E(.36, .12, .25, 0, .95, -.01); // the shoulders
-  { const robe = new THREE.TorusGeometry(.28, .035, 6, 18, Math.PI * .9); g.add(Mesh(robe, G, -.02, .78, .03, .3, 0, 2.2)); } // the robe's fold over the left shoulder
-  for (const sx of [-1, 1]) { tmpLimb(g, G, V(sx * .34, .92, 0), V(sx * .38, .5, .08), .075); tmpLimb(g, G, V(sx * .38, .5, .08), V(sx * .1, .33, .22), .065); }
-  E(.2, .06, .13, 0, .32, .23); // the hands, one resting in the other
-  g.add(Mesh(new THREE.CylinderGeometry(.085, .1, .16, 12), G, 0, 1.08, 0));
-  E(.19, .225, .2, 0, 1.31, .01); // the head
-  { const hair = new THREE.SphereGeometry(.2, 16, 10, 0, 6.283, 0, Math.PI * .48); g.add(Mesh(hair, G, 0, 1.35, -.005)); for (let i = 0; i < 26; i++) { const a = i * 2.4, b = .15 + (i % 7) * .09; g.add(Mesh(new THREE.SphereGeometry(.028, 6, 5), G, Math.sin(a) * Math.sin(b * 3) * .19, 1.37 + Math.cos(b * 3) * .17, Math.cos(a) * Math.sin(b * 3) * .19)); } }
-  E(.09, .08, .09, 0, 1.55, 0); g.add(Mesh(new THREE.ConeGeometry(.04, .18, 10), G, 0, 1.69, 0)); // the crown of the head and its flame
-  for (const sx of [-1, 1]) E(.035, .12, .05, sx * .195, 1.24, -.01); // the long ears
-  for (const sx of [-1, 1]) g.add(Mesh(new THREE.BoxGeometry(.06, .008, .01), T.basalt, sx * .07, 1.32, .195)); // the eyes, closed in meditation
-  g.add(Mesh(new THREE.TorusGeometry(.42, .03, 6, 32), G, 0, 1.3, -.22)); // a halo behind the head
+  const g = new THREE.Group(), G = T.gold, E = (sx, sy, sz, px, py, pz, rx = 0, ryy = 0, rz = 0) => { const o = new THREE.SphereGeometry(1, 20, 14); o.scale(sx, sy, sz); g.add(Mesh(o, G, px, py, pz, rx, ryy, rz)); };
+  // the crossed legs and the robe's hem fanned out in front of them
+  E(.66, .17, .4, 0, .14, .04);
+  for (const sx of [-1, 1]) E(.22, .12, .21, sx * .44, .14, .16);
+  E(.18, .055, .1, .12, .27, .2, 0, .5, 0); E(.07, .04, .1, .27, .27, .24, 0, .3, 0); // the right foot on the left thigh, sole up
+  { const hem = new THREE.CylinderGeometry(.02, .2, .26, 12, 1, false, -Math.PI / 2, Math.PI); hem.scale(1, 1, .3); g.add(Mesh(hem, G, 0, .1, .41)); }
+  // the body: a slim waist, a full chest, broad round shoulders
+  E(.23, .3, .17, 0, .52, .02); E(.29, .22, .19, 0, .8, .02); E(.36, .1, .2, 0, .98, 0);
+  for (const sx of [-1, 1]) E(.1, .1, .11, sx * .33, .95, 0);
+  // the sash: over the left shoulder, down the chest to the waist, its folded end hanging to the navel
+  tmpLimb(g, G, V(-.22, 1.03, .1), V(-.12, .7, .2), .035); tmpLimb(g, G, V(-.12, .7, .2), V(-.04, .48, .19), .03);
+  { const end = new THREE.BoxGeometry(.09, .2, .015); g.add(Mesh(end, G, -.04, .36, .2)); }
+  { const band = new THREE.TorusGeometry(.27, .018, 6, 24, Math.PI); g.add(Mesh(band, G, 0, .38, .02, Math.PI / 2 + .1, 0, 0)); } // the robe's band at the waist
+  // the left arm: down to the lap, the hand open, palm up
+  tmpLimb(g, G, V(-.34, .94, 0), V(-.39, .55, .06), .07); tmpLimb(g, G, V(-.39, .55, .06), V(-.09, .33, .2), .058);
+  E(.13, .04, .09, -.04, .31, .21);
+  // the right arm: the forearm over the right knee, the hand hanging over it with the fingers pointing to the ground
+  tmpLimb(g, G, V(.34, .94, 0), V(.41, .55, .04), .07); tmpLimb(g, G, V(.41, .55, .04), V(.44, .3, .3), .056);
+  E(.055, .13, .07, .45, .19, .36, .2, 0, 0); for (let k = 0; k < 4; k++) tmpLimb(g, G, V(.42 + k * .018, .12, .37), V(.42 + k * .018, .03, .38), .012);
+  // the neck with its three folds
+  g.add(Mesh(new THREE.CylinderGeometry(.085, .1, .16, 14), G, 0, 1.08, .005)); for (let k = 0; k < 3; k++) g.add(Mesh(new THREE.TorusGeometry(.092, .008, 5, 16), G, 0, 1.03 + k * .04, .005, Math.PI / 2, 0, 0));
+  // the head: an oval face, arched brows, eyes cast down, a straight nose, a small smile, long ears
+  E(.175, .225, .185, 0, 1.31, .01);
+  for (const sx of [-1, 1]) {
+    g.add(Mesh(new THREE.TorusGeometry(.055, .009, 5, 12, Math.PI * .8), G, sx * .065, 1.355, .17, 0, 0, Math.PI * .1));
+    E(.045, .016, .02, sx * .065, 1.315, .172, 0, 0, -sx * .12); g.add(Mesh(new THREE.BoxGeometry(.06, .006, .008), T.basalt, sx * .065, 1.305, .19, 0, 0, -sx * .12));
+    E(.033, .13, .05, sx * .19, 1.22, -.01); E(.02, .04, .03, sx * .19, 1.1, .0); // the long ears, the lobes
+  }
+  { const nose = new THREE.ConeGeometry(.024, .09, 8); g.add(Mesh(nose, G, 0, 1.27, .19, .25, 0, 0)); }
+  E(.04, .013, .015, 0, 1.2, .175); // the lips
+  // the curls over the head, the raised crown covered in curls, the flame
+  { const cap = new THREE.SphereGeometry(.19, 18, 10, 0, 6.283, 0, Math.PI * .5); g.add(Mesh(cap, G, 0, 1.37, -.005)); }
+  for (let i = 0; i < 60; i++) { const a = i * 2.399, t = (i + .5) / 60, ph = Math.acos(1 - t * 1.05), r = .195; g.add(Mesh(new THREE.SphereGeometry(.024, 6, 5), G, Math.sin(ph) * Math.cos(a) * r, 1.37 + Math.cos(ph) * r * .95, Math.sin(ph) * Math.sin(a) * r)); }
+  E(.1, .085, .1, 0, 1.56, 0); for (let i = 0; i < 16; i++) { const a = i * 2.399, t = (i + .5) / 16, ph = Math.acos(1 - t), r = .1; g.add(Mesh(new THREE.SphereGeometry(.018, 6, 5), G, Math.sin(ph) * Math.cos(a) * r, 1.56 + Math.cos(ph) * r * .85, Math.sin(ph) * Math.sin(a) * r)); }
+  { const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(new THREE.Vector2(.055 * (1 - t) * (1 + .25 * Math.sin(t * 18)), t * .38)); } g.add(Mesh(new THREE.LatheGeometry(pts, 12), G, 0, 1.63, 0)); }
+  g.add(Mesh(new THREE.TorusGeometry(.06, .012, 5, 14), G, 0, 1.64, 0, Math.PI / 2, 0, 0));
   g.scale.setScalar(s); g.position.set(x, y, z); g.rotation.y = ry; bake(g);
 }
 // a small gold chaitya (stupa) on a lotus
@@ -304,13 +328,16 @@ function tmpCnMats() {
     g.fillStyle = '#e8c25a'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 4, w, 4);
   });
   bracket.wrapS = THREE.RepeatWrapping;
-  const doorT = ctex(128, 256, (g, w, h) => {
+  const drawDoor = (g, w, h) => {
     g.fillStyle = '#9e2216'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#5a1008'; g.lineWidth = 3; for (let y = 12; y < 150; y += 12) { g.beginPath(); g.moveTo(8, y); g.lineTo(w - 8, y); g.stroke(); } for (let x = 8; x < w - 4; x += 12) { g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 150); g.stroke(); }
     g.fillStyle = '#c9902c'; g.fillRect(10, 162, w - 20, 40); g.fillStyle = '#7a160e'; g.fillRect(16, 168, w - 32, 28); g.fillStyle = '#e8c25a'; g.beginPath(); g.arc(w / 2, 182, 9, 0, 7); g.fill();
     g.fillStyle = '#c9902c'; g.fillRect(10, 210, w - 20, 36); g.fillStyle = '#7a160e'; g.fillRect(16, 216, w - 32, 24);
     g.strokeStyle = '#e8c25a'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
-  });
+  };
+  const doorT = ctex(128, 256, drawDoor), leafT = ctex(128, 256, drawDoor); leafT.wrapS = leafT.wrapT = THREE.RepeatWrapping; leafT.repeat.set(1 / 1.75, 1 / 4.2);
+  const latT = ctex(128, 128, (g, w, h) => { g.fillStyle = '#3a0c06'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b8261a'; g.lineWidth = 5; for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.strokeStyle = '#d8a83a'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4); });
+  latT.wrapS = latT.wrapT = THREE.RepeatWrapping;
   const roundT = ctex(128, 128, (g, w, h) => {
     g.fillStyle = '#5a1810'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c23a22'; g.lineWidth = 4;
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; g.beginPath(); g.moveTo(64 - Math.cos(a) * 64, 64 - Math.sin(a) * 64); g.lineTo(64 + Math.cos(a) * 64, 64 + Math.sin(a) * 64); g.stroke(); }
@@ -338,7 +365,7 @@ function tmpCnMats() {
   });
   rafters.wrapS = rafters.wrapT = THREE.RepeatWrapping;
   const mural = ctex(512, 256, (g, w, h) => {
-    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#f3d98a'); sky.addColorStop(1, '#e6b860'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#f8e4a0'); sky.addColorStop(1, '#ecc070'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
     const r = seeded(77);
     g.fillStyle = 'rgba(255,248,220,.7)'; for (let i = 0; i < 6; i++) { const x = r() * w, y = 20 + r() * 50; g.beginPath(); g.ellipse(x, y, 30 + r() * 30, 8 + r() * 6, 0, 0, 7); g.fill(); }
     g.fillStyle = '#9fae6a'; g.beginPath(); g.moveTo(0, h * .62); for (let x = 0; x <= w; x += 32) g.lineTo(x, h * (.5 + .12 * Math.sin(x * .02) + r() * .05)); g.lineTo(w, h); g.lineTo(0, h); g.fill();
@@ -348,6 +375,7 @@ function tmpCnMats() {
     for (let i = 0; i < 14; i++) { const x = r() * w, y = h * (.78 + r() * .14), c = ['#a8321e', '#2b5fa8', '#d89a2a', '#f0e6d0'][i % 4]; g.fillStyle = c; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x + 3, y - 14); g.lineTo(x - 3, y - 14); g.fill(); g.fillStyle = '#c99a6a'; g.beginPath(); g.arc(x, y - 17, 3.5, 0, 7); g.fill(); }
     g.strokeStyle = '#8a1e12'; g.lineWidth = 10; g.strokeRect(0, 0, w, h); g.strokeStyle = '#e8b84a'; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16);
   });
+  mural.wrapS = mural.wrapT = THREE.RepeatWrapping;
   const backdrop = ctex(256, 256, (g, w, h) => {
     const gr = g.createRadialGradient(w / 2, h * .55, 10, w / 2, h * .55, w * .7); gr.addColorStop(0, '#fff0b0'); gr.addColorStop(.5, '#f0c860'); gr.addColorStop(1, '#c08a28'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(150,95,20,.55)'; g.lineWidth = 1.5; for (let y = 6; y < h; y += 12) for (let x = (y / 12 & 1) * 6; x < w; x += 12) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.stroke(); }
@@ -356,11 +384,14 @@ function tmpCnMats() {
   carpet.wrapT = THREE.RepeatWrapping;
   const beamT = ctex(256, 32, (g, w, h) => { g.fillStyle = '#b02a1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8b84a'; g.fillRect(0, 2, w, 3); g.fillRect(0, h - 5, w, 3); for (let x = 8; x < w; x += 24) { g.beginPath(); g.moveTo(x, h / 2); g.lineTo(x + 8, 8); g.lineTo(x + 16, h / 2); g.lineTo(x + 8, h - 8); g.fill(); } });
   beamT.wrapS = beamT.wrapT = THREE.RepeatWrapping; beamT.repeat.set(.5, 1 / .45);
+  const flagT = ctex(256, 256, (g, w, h) => { const r = seeded(9); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = 150 + r() * 30 | 0; g.fillStyle = `rgb(${v},${v - 2},${v - 8})`; g.fillRect(i * 64, j * 64, 64, 64); for (let k = 0; k < 30; k++) { g.fillStyle = `rgba(60,55,50,${.05 + r() * .08})`; g.fillRect(i * 64 + r() * 60, j * 64 + r() * 60, 2 + r() * 6, 2 + r() * 6); } }
+    g.strokeStyle = 'rgba(55,50,45,.75)'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } });
+  flagT.wrapS = flagT.wrapT = THREE.RepeatWrapping; flagT.repeat.set(1 / 4.8, 1 / 4.8);
   const m = tmpCnMats.m = {
     red: std(plain('#a52a1c', '60,10,5', 4)), stone: std(plain('#8c8a84', '50,50,45', 2)), stoneLight: std(plain('#b9b5aa', '80,80,70', 2)),
     tile: new THREE.MeshStandardMaterial({ map: tile, roughness: .4, metalness: .2, emissive: 0x7a5414, emissiveIntensity: .45, side: THREE.DoubleSide }),
     ridge: stdc(0xd8a238, { roughness: .4, metalness: .3, emissive: 0x6a4410, emissiveIntensity: .4 }),
-    fascia: stdc(0x8e1e14, { roughness: .6, side: THREE.DoubleSide }), under: stdc(0x2f7480, { roughness: .7, emissive: 0x143c44, emissiveIntensity: .5, side: THREE.DoubleSide }),
+    fascia: stdc(0x8e1e14, { roughness: .6, side: THREE.DoubleSide }), under: stdc(0x24575e, { roughness: .7, emissive: 0x0e2a30, emissiveIntensity: .35, side: THREE.DoubleSide }),
     bracket: std(bracket, { roughness: .6 }), door: std(doorT, { roughness: .6 }), round: std(roundT, { roughness: .6 }), plaque: std(plaque, { roughness: .5 }), couplet: std(couplet, { roughness: .5 }),
     pot: stdc(0x6e3a22, { roughness: .8 }), green: stdc(0x3f7a32, { roughness: .9 }), niche: stdc(0x2b5fa8, { roughness: .5 }),
     // inside, after Saimon's second photo (a Lanna-style viharn): red columns stencilled in gold, an open roof of red rafters, murals, a gold backdrop
@@ -369,6 +400,8 @@ function tmpCnMats() {
     mural: std(mural, { roughness: .8, emissive: 0x5a4418, emissiveIntensity: .25 }),
     backdrop: std(backdrop, { roughness: .4, metalness: .5, emissive: 0x6a4a10, emissiveIntensity: .5 }),
     carpet: std(carpet, { roughness: .95 }), beam: std(beamT, { roughness: .5, metalness: .2 }),
+    leaf: std(leafT, { roughness: .6 }), lattice: std(latT, { roughness: .6 }), wood: stdc(0xb8803e, { roughness: .55 }), bracketBlk: [stdc(0x2f7d6a, { roughness: .6 }), stdc(0x2b5fa8, { roughness: .6 }), stdc(0xc23a22, { roughness: .6 })],
+    flag: std(flagT, { roughness: .85 }), inlay: stdc(0x6e1810, { roughness: .3, metalness: .1 }),
     lantern: stdc(0xd42a1a, { roughness: .6, emissive: 0x9a1408, emissiveIntensity: .7 }),
   };
   return m;
@@ -403,21 +436,61 @@ function tmpUpRoof(C, o) {
   if (o.under) { const k = o.under, ix = W / 2 - k, iz = D / 2 - k, cl = (v, m) => Math.max(-m, Math.min(m, v));
     for (let i = 0; i < 4 * per; i++) { const a = P[0][i], b = P[0][i + 1], sa = [cl(a[0], ix), y0 - .3, cl(a[2], iz)], sb = [cl(b[0], ix), y0 - .3, cl(b[2], iz)]; tri(upos, [a[0], a[1] - .3, a[2]], [b[0], b[1] - .3, b[2]], sb); tri(upos, [a[0], a[1] - .3, a[2]], sb, sa); }
     const ug = new THREE.BufferGeometry(); ug.setAttribute('position', new THREE.Float32BufferAttribute(upos, 3)); ug.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(upos.length / 3 * 2), 2)); ug.computeVertexNormals(); put(ug, C.under, x, 0, z); }
+  // raised rows of round tiles running straight down each slope from the eave, stopping at the hips (as on real glazed-tile roofs)
+  if (o.ribs !== false) { const sp = o.ribGap || .45;
+    for (let c = 0; c < 4; c++) { const ax = c % 2 === 0 ? 0 : 2, base = c * per;
+      const lo = Math.min(P[0][base][ax], P[0][base + per][ax]), hi = Math.max(P[0][base][ax], P[0][base + per][ax]);
+      for (let u = lo + sp * .7; u < hi - sp * .7; u += sp) {
+        let prev = null;
+        for (let r = 0; r <= rings; r++) {
+          const ring = P[r]; let pt = null;
+          for (let k = base; k < base + per; k++) { const a = ring[k], b = ring[k + 1], ua = a[ax], ub = b[ax]; if ((u - ua) * (u - ub) <= 0 && ua !== ub) { const f = (u - ua) / (ub - ua); pt = V(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + .06, a[2] + (b[2] - a[2]) * f); break; } }
+          if (!pt) break;
+          if (prev) { const d = pt.clone().sub(prev), L = d.length(); if (L > .02) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, L, 4), C.ridge); m.position.set(x + (pt.x + prev.x) / 2, (pt.y + prev.y) / 2, z + (pt.z + prev.z) / 2); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); bake(m); } }
+          prev = pt;
+        }
+      }
+    }
+  }
+  // round tile ends along the eave
+  if (o.caps !== false) for (let i = 0; i < 4 * per; i++) { const a = P[0][i], b = P[0][i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / .42));
+    for (let k = 0; k < n; k++) { const f = (k + .5) / n, px = a[0] + (b[0] - a[0]) * f, py = a[1] + (b[1] - a[1]) * f, pz = a[2] + (b[2] - a[2]) * f, ang = Math.atan2(b[0] - a[0], b[2] - a[2]);
+      put(new THREE.CylinderGeometry(.12, .12, .07, 6), C.ridge, x + px, py + .02, z + pz, Math.PI / 2, ang + Math.PI / 2, 0); } }
   // the hip ridges with a row of little figures near the eave, a curled horn at each corner
   for (let c = 0; c < 4; c++) {
     const col = c * per;
     for (let r = 0; r < rings; r++) { const a = P[r][col], b = P[r + 1][col], d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, L, 6), C.ridge); m.position.set(x + (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); bake(m); }
-    const e = P[0][col]; put(new THREE.ConeGeometry(.1, .6, 6), C.ridge, x + e[0] * 1.01, e[1] + .3, z + e[2] * 1.01, Math.sign(e[2]) * .5, 0, -Math.sign(e[0]) * .5);
-    if (ridge) for (let k = 1; k <= 3; k++) { const p = P[k][col]; put(new THREE.SphereGeometry(.11, 8, 6), C.ridge, x + p[0], p[1] + .16, z + p[2]); put(new THREE.ConeGeometry(.06, .16, 6), C.ridge, x + p[0], p[1] + .32, z + p[2]); }
+    // at the upturned corner a dragon's head rears up, looking out along the hip; a row of little guardian beasts sits behind it
+    const e = P[0][col], e2 = P[1][col], out = Math.atan2(e[0] - e2[0], e[2] - e2[2]), sc = o.beast || Math.min(1.2, Math.max(.45, W / 18));
+    tmpDragonHead(C, x + e[0], e[1] + .05, z + e[2], out, sc);
+    if (ridge) for (let k = 1; k <= Math.min(5, rings - 2); k++) { const p = P[k][col], q = P[k + 1][col], dir = Math.atan2(p[0] - q[0], p[2] - q[2]); tmpBeast(C, x + p[0], p[1] + .08, z + p[2], dir, sc * (.75 - k * .05)); }
   }
   // the main ridge with a curled ornament at each end
   const yt = y0 + H;
   if (ridge && (tw < .05 || td < .05)) {
     const alongZ = tw < .05, L = alongZ ? td : tw;
     put(boxGeo(alongZ ? .32 : L + .2, .36, alongZ ? L + .2 : .32), C.ridge, x, yt + .16, z);
-    for (const s of [-1, 1]) { const ex = alongZ ? 0 : s * (L / 2 + .1), ez = alongZ ? s * (L / 2 + .1) : 0;
-      const orn = new THREE.TorusGeometry(.42, .1, 6, 12, Math.PI * 1.25); const m = new THREE.Mesh(orn, C.ridge); m.position.set(x + ex, yt + .7, z + ez); m.rotation.set(0, alongZ ? Math.PI / 2 : 0, s > 0 ? -.5 : Math.PI + .5); bake(m);
-      put(new THREE.ConeGeometry(.1, .5, 6), C.ridge, x + ex * 1.02, yt + 1.15, z + ez * 1.02); }
+    for (const s of [-1, 1]) { const ex = alongZ ? 0 : s * (L / 2 + .1), ez = alongZ ? s * (L / 2 + .1) : 0, k = o.dragon || 1;
+      // a ridge-end dragon: a gaping head facing in along the ridge, a tall curled fish tail, a row of spines
+      const g = new THREE.Group();
+      g.add(Mesh(boxGeo(.5, .7, .45), C.ridge, 0, .45, 0)); g.add(Mesh(boxGeo(.5, .16, .5), C.ridge, -.32, .3, 0, 0, 0, -.25)); g.add(Mesh(boxGeo(.5, .14, .45), C.ridge, -.32, .62, 0, 0, 0, .3));
+      for (const sz of [-1, 1]) g.add(Mesh(new THREE.SphereGeometry(.07, 8, 6), C.fascia, -.1, .72, sz * .2));
+      const tail = new THREE.TorusGeometry(.55, .12, 6, 14, Math.PI * 1.35); g.add(Mesh(tail, C.ridge, .15, 1.35, 0, 0, 0, -.9));
+      for (let i = 0; i < 5; i++) g.add(Mesh(new THREE.ConeGeometry(.07, .3, 5), C.ridge, .05 + i * .1, .95 + i * .22, 0, 0, 0, -.5));
+      g.add(Mesh(new THREE.ConeGeometry(.06, .5, 5), C.ridge, .5, 1.9, 0, 0, 0, -.3));
+      g.scale.setScalar(k); g.position.set(x + ex, yt + .1, z + ez); g.rotation.y = alongZ ? (s > 0 ? -Math.PI / 2 : Math.PI / 2) : (s > 0 ? 0 : Math.PI); bake(g);
+      // a relief band along the ridge
+    }
+    { const n = Math.floor(L / .5); for (let i = 1; i < n; i++) { const f = i / n - .5; put(new THREE.SphereGeometry(.09, 6, 5), C.ridge, x + (alongZ ? 0 : f * L), yt + .38, z + (alongZ ? f * L : 0)); } }
+    if (o.dragons) { // two long dragons along the ridge, facing a flaming pearl in the middle
+      const along = (u, h) => alongZ ? V(x, yt + h, z + u) : V(x + u, yt + h, z);
+      for (const sd of [-1, 1]) { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, u = sd * (L / 2 - t * (L / 2 - .9)); pts.push(along(u, .55 + .28 * Math.sin(t * Math.PI * 3) + t * .25)); }
+        const cur = new THREE.CatmullRomCurve3(pts), tube = new THREE.TubeGeometry(cur, 60, .11, 7, false); put(tube, C.ridge, 0, 0, 0);
+        for (let i = 1; i < 24; i += 2) { const p = pts[i]; put(new THREE.ConeGeometry(.05, .2, 5), C.ridge, p.x, p.y + .14, p.z); }
+        for (const i of [6, 16]) { const p = pts[i]; put(new THREE.CylinderGeometry(.03, .03, .45, 5), C.ridge, p.x, p.y - .2, p.z); }
+        const hd = pts[24], dirv = pts[24].clone().sub(pts[22]); tmpDragonHead(C, hd.x, hd.y - .25, hd.z, Math.atan2(dirv.x, dirv.z), .8); }
+      const pc = along(0, .95); put(new THREE.SphereGeometry(.24, 12, 10), C.fascia, pc.x, pc.y, pc.z); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; put(new THREE.ConeGeometry(.07, .45, 5), C.ridge, pc.x + Math.cos(a) * .24, pc.y + .1 + Math.sin(a) * .24, pc.z, 0, 0, a - Math.PI / 2); }
+    }
     put(new THREE.SphereGeometry(.28, 12, 8), C.ridge, x, yt + .55, z); put(new THREE.ConeGeometry(.08, .7, 8), C.ridge, x, yt + 1.0, z);
   }
   return P;
@@ -463,6 +536,40 @@ function tmpOffer(T, PM, x, y, z, k = 0) {
   return brkProp(g, { x, y: y + .16, z, kind: 'vase', hp: .4, mass: .9, size: [.2, .32, .2], glass: true, frag: { n: 10, mats: [PM.white, PM.white, PM.marigold, PM.H.rose, PM.leaf], s: .06, spread: 1.8 }, m: 'c-fit', shadow: false, name: 'ফুলদানি' });
 }
 // whatever stood on a desk falls when the desk goes
-function tmpOnTick() { for (const [it, base] of TMP_ON) if (base.state && !it.state) { it.hp = 0; brkBreak(it, it.g.position.clone(), V(gauss() * .5, -.4, gauss() * .5).normalize(), .5); } }
+function tmpOnTick() { for (const [it, base] of TMP_ON) if (base.state && !it.state) { it.hp = 0; brkBreak(it, it.g.position.clone(), V(gauss() * .5, -.4, gauss() * .5).normalize(), .5); } } // (pxSlow's 2.5 s gap keeps this from a second slow motion)
+// a stone guardian lion on its plinth (decoration at the porch steps), facing +z turned by ry
+function tmpLion(C, x, z, ry = 0, s = 1) {
+  const g = new THREE.Group(), S = C.stoneLight, E = (sx, sy, sz, px, py, pz) => { const o = new THREE.SphereGeometry(1, 14, 10); o.scale(sx, sy, sz); g.add(Mesh(o, S, px, py, pz)); };
+  g.add(Mesh(boxGeo(.9, .7, 1.1), C.stone, 0, .35, 0)); g.add(Mesh(boxGeo(1.0, .1, 1.2), S, 0, .72, 0));
+  E(.3, .32, .4, 0, 1.05, -.1); E(.28, .3, .26, 0, 1.45, .12); // the body sitting up, the chest
+  E(.27, .25, .24, 0, 1.78, .2); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; E(.07, .07, .07, Math.cos(a) * .24, 1.8 + Math.sin(a) * .22, .14); } // the head, the curled mane
+  E(.11, .08, .08, 0, 1.72, .43); for (const sx of [-1, 1]) { E(.045, .045, .03, sx * .1, 1.86, .4); tmpLimb(g, S, V(sx * .14, 1.4, .3), V(sx * .15, .82, .36), .07); }
+  E(.12, .1, .12, .18, .86, .45); // a paw on a ball
+  g.scale.setScalar(s); g.position.set(x, 0, z); g.rotation.y = ry; bake(g); const b = solid(x, z, 1.0 * s, 1.2 * s, 2.0 * s, 0, 'wall'); b.mat = C.stone; return b;
+}
+// a small red donation box with gold edges: it bursts open, coins and notes fly
+function tmpDonBox(T, C, PM, x, z, ry = 0) {
+  const g = new THREE.Group(); g.add(Mesh(boxGeo(.5, .7, .4), C.lantern, 0, 0, 0)); g.add(Mesh(boxGeo(.54, .05, .44), T.gold, 0, .36, 0)); g.add(Mesh(boxGeo(.54, .05, .44), T.gold, 0, -.33, 0)); g.add(Mesh(boxGeo(.22, .02, .02), T.basalt, 0, .385, 0));
+  return brkProp(g, { x, y: .35, z, ry, kind: 'box', hp: 1.2, mass: 6, size: [.5, .7, .4], frag: { n: 14, mats: [C.lantern, T.gold, T.gold, PM.white], s: .08, spread: 2 }, m: 'crate', name: 'দানবাক্স' });
+}
+// a dragon's head in gold looking along ry (yaw; 0 faces +z), its jaws open, horns swept back, a curl of mane; base at (x, y, z)
+function tmpDragonHead(C, x, y, z, ry, s = 1) {
+  const g = new THREE.Group(), G = C.ridge;
+  g.add(Mesh(boxGeo(.26, .22, .5), G, 0, .2, .05, -.25, 0, 0)); // the neck rearing up
+  g.add(Mesh(boxGeo(.3, .2, .34), G, 0, .38, .3)); // the head
+  g.add(Mesh(boxGeo(.22, .08, .3), G, 0, .43, .55, -.15, 0, 0)); g.add(Mesh(boxGeo(.2, .06, .26), G, 0, .27, .52, .25, 0, 0)); // upper and lower jaws, gaping
+  for (const sx of [-1, 1]) { g.add(Mesh(new THREE.SphereGeometry(.05, 8, 6), C.fascia, sx * .12, .47, .38)); g.add(Mesh(new THREE.ConeGeometry(.035, .38, 5), G, sx * .09, .6, .12, -1.0, 0, sx * .2));
+    g.add(Mesh(new THREE.CylinderGeometry(.008, .008, .5, 4), G, sx * .1, .44, .78, -1.2, 0, sx * .4)); } // eyes, horns, whiskers
+  g.add(Mesh(new THREE.TorusGeometry(.18, .045, 5, 10, Math.PI * 1.3), G, 0, .5, -.05, 0, Math.PI / 2, .6)); // the mane curling back
+  g.scale.setScalar(s); g.position.set(x, y, z); g.rotation.y = ry; bake(g);
+}
+// a little guardian beast sitting on a hip ridge, facing down the hip
+function tmpBeast(C, x, y, z, ry, s = 1) {
+  const g = new THREE.Group(), G = C.ridge;
+  g.add(Mesh(new THREE.SphereGeometry(.11, 8, 6), G, 0, .12, 0)); g.add(Mesh(new THREE.SphereGeometry(.08, 8, 6), G, 0, .27, .05));
+  g.add(Mesh(boxGeo(.07, .05, .08), G, 0, .25, .14)); for (const sx of [-1, 1]) g.add(Mesh(new THREE.ConeGeometry(.025, .08, 4), G, sx * .05, .36, .03));
+  g.add(Mesh(boxGeo(.18, .04, .22), G, 0, 0, 0));
+  g.scale.setScalar(s); g.position.set(x, y, z); g.rotation.y = ry; bake(g);
+}
 
-export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCnMats, tmpCompound, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpUpRoof, tmpUvPlane };
+export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCnMats, tmpCompound, tmpDonBox, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpUpRoof, tmpUvPlane };
