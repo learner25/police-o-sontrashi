@@ -1,11 +1,11 @@
 import '../hostage/kit.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
-import { V, rand } from '../../core/util.js';
+import { V, gauss, rand } from '../../core/util.js';
 import { boxGeo, grain, stains, std, tex } from '../../world/textures.js';
-import { Mesh, bake, box, level, pickR, put, solid, tplane, wire } from '../builder.js';
-import { ctex, stdc } from '../../world/dhakaTextures.js';
+import { Mesh, bake, box, level, pickR, put, seeded, solid, tplane, wire } from '../builder.js';
+import { BNF, ctex, stdc } from '../../world/dhakaTextures.js';
 import { PIGEON } from '../roof/kit.js';
-import { brkProp, hosRail } from '../hostage/kit.js';
+import { brkBreak, brkProp, hosRail } from '../hostage/kit.js';
 import { addPane } from '../../physics/glass.js';
 
 /* ==== Hostage levels kit, part two (১৪ প্যাগোডা in a Buddhist vihara, ১৫ ঢাকেশ্বরী at Dhakeshwari temple) ====
@@ -284,4 +284,185 @@ function tmpDurga(T, x, y, z, s = 1, ry = 0) {
   g.scale.setScalar(s); g.position.set(x, y, z); g.rotation.y = ry; bake(g);
 }
 
-export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpChaitya, tmpCompound, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls, tmpTiers };
+/* ---- the pagoda's outside after Saimon's photo (2026-12-27): a Chinese-style Buddhist hall: gold glazed-tile roofs with upturned
+   corners and ridge ornaments, red walls, lattice doors, round carved windows, a painted bracket band under the eaves, red lanterns ---- */
+function tmpCnMats() {
+  if (tmpCnMats.m) return tmpCnMats.m;
+  const plain = (base, spots, tile = 3) => tex(256, (g, s) => { g.fillStyle = base; g.fillRect(0, 0, s, s); stains(g, s, 18, spots, .02, .07, 8, 50); grain(g, s, 10); }, tile);
+  const tile = ctex(128, 128, (g, w, h) => {
+    for (let x = 0; x < w; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, '#8a5a12'); gr.addColorStop(.35, '#f2c457'); gr.addColorStop(.6, '#d9a23a'); gr.addColorStop(1, '#7a4c0e'); g.fillStyle = gr; g.fillRect(x, 0, 16, h); }
+    g.fillStyle = 'rgba(90,50,8,.35)'; for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 3);
+  });
+  tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
+  const bracket = ctex(256, 64, (g, w, h) => {
+    g.fillStyle = '#1d4a52'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 32) {
+      g.fillStyle = '#2f7d6a'; g.fillRect(x + 4, 6, 24, 14); g.fillStyle = '#c23a22'; g.fillRect(x + 10, 22, 12, 16); g.fillStyle = '#2b5fa8'; g.fillRect(x + 2, 40, 28, 12);
+      g.strokeStyle = '#e8c25a'; g.lineWidth = 2; g.strokeRect(x + 4, 6, 24, 14); g.strokeRect(x + 2, 40, 28, 12);
+      g.fillStyle = '#f4ecd2'; g.beginPath(); g.arc(x + 16, 46, 3, 0, 7); g.fill();
+    }
+    g.fillStyle = '#e8c25a'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 4, w, 4);
+  });
+  bracket.wrapS = THREE.RepeatWrapping;
+  const doorT = ctex(128, 256, (g, w, h) => {
+    g.fillStyle = '#9e2216'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#5a1008'; g.lineWidth = 3; for (let y = 12; y < 150; y += 12) { g.beginPath(); g.moveTo(8, y); g.lineTo(w - 8, y); g.stroke(); } for (let x = 8; x < w - 4; x += 12) { g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 150); g.stroke(); }
+    g.fillStyle = '#c9902c'; g.fillRect(10, 162, w - 20, 40); g.fillStyle = '#7a160e'; g.fillRect(16, 168, w - 32, 28); g.fillStyle = '#e8c25a'; g.beginPath(); g.arc(w / 2, 182, 9, 0, 7); g.fill();
+    g.fillStyle = '#c9902c'; g.fillRect(10, 210, w - 20, 36); g.fillStyle = '#7a160e'; g.fillRect(16, 216, w - 32, 24);
+    g.strokeStyle = '#e8c25a'; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
+  });
+  const roundT = ctex(128, 128, (g, w, h) => {
+    g.fillStyle = '#5a1810'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c23a22'; g.lineWidth = 4;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; g.beginPath(); g.moveTo(64 - Math.cos(a) * 64, 64 - Math.sin(a) * 64); g.lineTo(64 + Math.cos(a) * 64, 64 + Math.sin(a) * 64); g.stroke(); }
+    for (const r of [18, 34, 50]) { g.beginPath(); g.arc(64, 64, r, 0, 7); g.stroke(); }
+    g.fillStyle = '#e8c25a'; g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill();
+  });
+  const plaque = ctex(256, 96, (g, w, h) => {
+    g.fillStyle = '#1d3f6e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c25a'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = '#f2cf6a'; g.font = `700 50px ${BNF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('প্যাগোডা', w / 2, h / 2 + 4);
+  });
+  const couplet = ctex(64, 256, (g, w, h) => { g.fillStyle = '#1d3f6e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c25a'; g.lineWidth = 5; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#e8c25a'; for (let y = 30; y < h - 20; y += 40) { g.beginPath(); g.arc(w / 2, y, 7, 0, 7); g.fill(); g.fillRect(w / 2 - 2, y + 8, 4, 18); } });
+  const stencil = ctex(64, 256, (g, w, h) => {
+    g.fillStyle = '#b8261a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e8b84a'; g.fillStyle = '#e8b84a'; g.lineWidth = 2.5;
+    for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(w / 2, y + 2); g.lineTo(w - 4, y + 16); g.lineTo(w / 2, y + 30); g.lineTo(4, y + 16); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(w / 2, y + 9); g.lineTo(w - 18, y + 16); g.lineTo(w / 2, y + 23); g.lineTo(18, y + 16); g.closePath(); g.fill();
+      g.fillStyle = '#b8261a'; g.beginPath(); g.arc(w / 2, y + 16, 3, 0, 7); g.fill(); g.fillStyle = '#e8b84a';
+      for (const x of [3, w - 3]) { g.beginPath(); g.arc(x, y + 2, 2.5, 0, 7); g.fill(); } }
+  });
+  stencil.wrapS = stencil.wrapT = THREE.RepeatWrapping; stencil.repeat.set(1 / .7, .18);
+  const rafters = ctex(256, 256, (g, w, h) => {
+    g.fillStyle = '#80543a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(30,15,8,.45)'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 4); // the battens and tile rows seen from below
+    g.fillStyle = '#b02a1c'; for (let x = 0; x < w; x += 64) { g.fillRect(x, 0, 14, h); g.fillStyle = '#7a1a10'; g.fillRect(x + 12, 0, 3, h); g.fillStyle = '#b02a1c'; }
+  });
+  rafters.wrapS = rafters.wrapT = THREE.RepeatWrapping;
+  const mural = ctex(512, 256, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#f3d98a'); sky.addColorStop(1, '#e6b860'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    const r = seeded(77);
+    g.fillStyle = 'rgba(255,248,220,.7)'; for (let i = 0; i < 6; i++) { const x = r() * w, y = 20 + r() * 50; g.beginPath(); g.ellipse(x, y, 30 + r() * 30, 8 + r() * 6, 0, 0, 7); g.fill(); }
+    g.fillStyle = '#9fae6a'; g.beginPath(); g.moveTo(0, h * .62); for (let x = 0; x <= w; x += 32) g.lineTo(x, h * (.5 + .12 * Math.sin(x * .02) + r() * .05)); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    g.fillStyle = '#6f8a48'; g.beginPath(); g.moveTo(0, h * .8); for (let x = 0; x <= w; x += 24) g.lineTo(x, h * (.72 + .06 * Math.sin(x * .05 + 1))); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    for (let i = 0; i < 9; i++) { const x = r() * w, y = h * (.55 + r() * .25); g.fillStyle = '#4c6a34'; g.beginPath(); g.arc(x, y - 22, 12 + r() * 8, 0, 7); g.fill(); g.fillStyle = '#6a4a2a'; g.fillRect(x - 2, y - 14, 4, 16); }
+    for (let i = 0; i < 3; i++) { const x = 60 + i * 180 + r() * 40, y = h * .6; g.fillStyle = '#f4ecd8'; g.beginPath(); g.moveTo(x - 14, y); g.lineTo(x + 14, y); g.lineTo(x + 8, y - 18); g.quadraticCurveTo(x, y - 34, x - 8, y - 18); g.fill(); g.fillStyle = '#d8a83a'; g.beginPath(); g.moveTo(x - 3, y - 30); g.lineTo(x + 3, y - 30); g.lineTo(x, y - 56); g.fill(); }
+    for (let i = 0; i < 14; i++) { const x = r() * w, y = h * (.78 + r() * .14), c = ['#a8321e', '#2b5fa8', '#d89a2a', '#f0e6d0'][i % 4]; g.fillStyle = c; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x + 3, y - 14); g.lineTo(x - 3, y - 14); g.fill(); g.fillStyle = '#c99a6a'; g.beginPath(); g.arc(x, y - 17, 3.5, 0, 7); g.fill(); }
+    g.strokeStyle = '#8a1e12'; g.lineWidth = 10; g.strokeRect(0, 0, w, h); g.strokeStyle = '#e8b84a'; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16);
+  });
+  const backdrop = ctex(256, 256, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h * .55, 10, w / 2, h * .55, w * .7); gr.addColorStop(0, '#fff0b0'); gr.addColorStop(.5, '#f0c860'); gr.addColorStop(1, '#c08a28'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(150,95,20,.55)'; g.lineWidth = 1.5; for (let y = 6; y < h; y += 12) for (let x = (y / 12 & 1) * 6; x < w; x += 12) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.stroke(); }
+  });
+  const carpet = ctex(64, 256, (g, w, h) => { g.fillStyle = '#b8231c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0b048'; g.fillRect(0, 0, 4, h); g.fillRect(w - 4, 0, 4, h); g.fillStyle = 'rgba(0,0,0,.08)'; for (let y = 0; y < h; y += 8) g.fillRect(6, y, w - 12, 1); });
+  carpet.wrapT = THREE.RepeatWrapping;
+  const beamT = ctex(256, 32, (g, w, h) => { g.fillStyle = '#b02a1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8b84a'; g.fillRect(0, 2, w, 3); g.fillRect(0, h - 5, w, 3); for (let x = 8; x < w; x += 24) { g.beginPath(); g.moveTo(x, h / 2); g.lineTo(x + 8, 8); g.lineTo(x + 16, h / 2); g.lineTo(x + 8, h - 8); g.fill(); } });
+  beamT.wrapS = beamT.wrapT = THREE.RepeatWrapping; beamT.repeat.set(.5, 1 / .45);
+  const m = tmpCnMats.m = {
+    red: std(plain('#a52a1c', '60,10,5', 4)), stone: std(plain('#8c8a84', '50,50,45', 2)), stoneLight: std(plain('#b9b5aa', '80,80,70', 2)),
+    tile: new THREE.MeshStandardMaterial({ map: tile, roughness: .4, metalness: .2, emissive: 0x7a5414, emissiveIntensity: .45, side: THREE.DoubleSide }),
+    ridge: stdc(0xd8a238, { roughness: .4, metalness: .3, emissive: 0x6a4410, emissiveIntensity: .4 }),
+    fascia: stdc(0x8e1e14, { roughness: .6, side: THREE.DoubleSide }), under: stdc(0x2f7480, { roughness: .7, emissive: 0x143c44, emissiveIntensity: .5, side: THREE.DoubleSide }),
+    bracket: std(bracket, { roughness: .6 }), door: std(doorT, { roughness: .6 }), round: std(roundT, { roughness: .6 }), plaque: std(plaque, { roughness: .5 }), couplet: std(couplet, { roughness: .5 }),
+    pot: stdc(0x6e3a22, { roughness: .8 }), green: stdc(0x3f7a32, { roughness: .9 }), niche: stdc(0x2b5fa8, { roughness: .5 }),
+    // inside, after Saimon's second photo (a Lanna-style viharn): red columns stencilled in gold, an open roof of red rafters, murals, a gold backdrop
+    column: std(stencil, { roughness: .45, metalness: .25, emissive: 0x3a0a04, emissiveIntensity: .25 }),
+    rafters: new THREE.MeshStandardMaterial({ map: rafters, roughness: .8, emissive: 0x2a140a, emissiveIntensity: .5, side: THREE.DoubleSide }),
+    mural: std(mural, { roughness: .8, emissive: 0x5a4418, emissiveIntensity: .25 }),
+    backdrop: std(backdrop, { roughness: .4, metalness: .5, emissive: 0x6a4a10, emissiveIntensity: .5 }),
+    carpet: std(carpet, { roughness: .95 }), beam: std(beamT, { roughness: .5, metalness: .2 }),
+    lantern: stdc(0xd42a1a, { roughness: .6, emissive: 0x9a1408, emissiveIntensity: .7 }),
+  };
+  return m;
+}
+// a hip roof of glazed tiles whose eaves curve up at the corners. The eave is a W x D rectangle at y0, centred on (x, z); the roof rises
+// H to a top rectangle tw x td (td ~ 0: a ridge along x; tw ~ 0: a ridge along z; both > 0: a skirt round an upper storey)
+function tmpUpRoof(C, o) {
+  const { x, z, y0, W, D, H, tw, td, lift = 1, curve = 1.7, rings = 9, per = 10, ridge = true } = o;
+  const pos = [], uv = [], fpos = [], upos = [], P = [], slope = Math.hypot((W - tw) / 2, H);
+  for (let r = 0; r <= rings; r++) {
+    const t = r / rings, hx = W / 2 + (tw / 2 - W / 2) * t, hz = D / 2 + (td / 2 - D / 2) * t, y = y0 + H * Math.pow(t, curve);
+    const C4 = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]], ring = []; let acc = 0;
+    for (let c = 0; c < 4; c++) { const [ax, az] = C4[c], [bx, bz] = C4[(c + 1) % 4]; const L = Math.hypot(bx - ax, bz - az);
+      for (let k = 0; k < per; k++) { const f = k / per, cf = Math.max(0, 1 - Math.min(f, 1 - f) / .22), e = cf * cf * Math.pow(1 - t, 1.4);
+        const px = ax + (bx - ax) * f, pz = az + (bz - az) * f, sx = Math.sign(px) || 0, sz = Math.sign(pz) || 0;
+        ring.push([px + sx * e * lift * .45, y + e * lift, pz + sz * e * lift * .45, acc + f * L]); }
+      acc += L; }
+    ring.push([...ring[0].slice(0, 3), acc]); P.push(ring);
+  }
+  const tri = (A, a, b, c) => { for (const p of [a, b, c]) A.push(p[0], p[1], p[2]); };
+  for (let r = 0; r < rings; r++) for (let i = 0; i < 4 * per; i++) {
+    const a = P[r][i], b = P[r][i + 1], c = P[r + 1][i + 1], d = P[r + 1][i];
+    tri(pos, a, c, b); tri(pos, a, d, c);
+    const va = r / rings * slope, vb = (r + 1) / rings * slope;
+    uv.push(a[3] / 2, va, c[3] / 2, vb, b[3] / 2, va, a[3] / 2, va, d[3] / 2, vb, c[3] / 2, vb);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  put(g, C.tile, x, 0, z);
+  // the eave's red fascia and the painted underside back to the wall
+  for (let i = 0; i < 4 * per; i++) { const a = P[0][i], b = P[0][i + 1]; tri(fpos, a, b, [b[0], b[1] - .3, b[2]]); tri(fpos, a, [b[0], b[1] - .3, b[2]], [a[0], a[1] - .3, a[2]]); }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fpos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(fpos.length / 3 * 2), 2)); fg.computeVertexNormals(); put(fg, C.fascia, x, 0, z);
+  if (o.under) { const k = o.under, ix = W / 2 - k, iz = D / 2 - k, cl = (v, m) => Math.max(-m, Math.min(m, v));
+    for (let i = 0; i < 4 * per; i++) { const a = P[0][i], b = P[0][i + 1], sa = [cl(a[0], ix), y0 - .3, cl(a[2], iz)], sb = [cl(b[0], ix), y0 - .3, cl(b[2], iz)]; tri(upos, [a[0], a[1] - .3, a[2]], [b[0], b[1] - .3, b[2]], sb); tri(upos, [a[0], a[1] - .3, a[2]], sb, sa); }
+    const ug = new THREE.BufferGeometry(); ug.setAttribute('position', new THREE.Float32BufferAttribute(upos, 3)); ug.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(upos.length / 3 * 2), 2)); ug.computeVertexNormals(); put(ug, C.under, x, 0, z); }
+  // the hip ridges with a row of little figures near the eave, a curled horn at each corner
+  for (let c = 0; c < 4; c++) {
+    const col = c * per;
+    for (let r = 0; r < rings; r++) { const a = P[r][col], b = P[r + 1][col], d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, L, 6), C.ridge); m.position.set(x + (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); bake(m); }
+    const e = P[0][col]; put(new THREE.ConeGeometry(.1, .6, 6), C.ridge, x + e[0] * 1.01, e[1] + .3, z + e[2] * 1.01, Math.sign(e[2]) * .5, 0, -Math.sign(e[0]) * .5);
+    if (ridge) for (let k = 1; k <= 3; k++) { const p = P[k][col]; put(new THREE.SphereGeometry(.11, 8, 6), C.ridge, x + p[0], p[1] + .16, z + p[2]); put(new THREE.ConeGeometry(.06, .16, 6), C.ridge, x + p[0], p[1] + .32, z + p[2]); }
+  }
+  // the main ridge with a curled ornament at each end
+  const yt = y0 + H;
+  if (ridge && (tw < .05 || td < .05)) {
+    const alongZ = tw < .05, L = alongZ ? td : tw;
+    put(boxGeo(alongZ ? .32 : L + .2, .36, alongZ ? L + .2 : .32), C.ridge, x, yt + .16, z);
+    for (const s of [-1, 1]) { const ex = alongZ ? 0 : s * (L / 2 + .1), ez = alongZ ? s * (L / 2 + .1) : 0;
+      const orn = new THREE.TorusGeometry(.42, .1, 6, 12, Math.PI * 1.25); const m = new THREE.Mesh(orn, C.ridge); m.position.set(x + ex, yt + .7, z + ez); m.rotation.set(0, alongZ ? Math.PI / 2 : 0, s > 0 ? -.5 : Math.PI + .5); bake(m);
+      put(new THREE.ConeGeometry(.1, .5, 6), C.ridge, x + ex * 1.02, yt + 1.15, z + ez * 1.02); }
+    put(new THREE.SphereGeometry(.28, 12, 8), C.ridge, x, yt + .55, z); put(new THREE.ConeGeometry(.08, .7, 8), C.ridge, x, yt + 1.0, z);
+  }
+  return P;
+}
+// a red lantern hanging still (decoration)
+function tmpRedLantern(T, C, x, y, z, r = .4) { const b = new THREE.SphereGeometry(r, 14, 10); b.scale(1, .85, 1); put(b, C.lantern, x, y, z); for (const s of [-1, 1]) put(new THREE.CylinderGeometry(r * .5, r * .5, .08, 12), T.gold, x, y + s * r * .85, z); put(new THREE.CylinderGeometry(.01, .01, .5, 4), T.basalt, x, y + r + .25, z); for (let i = 0; i < 5; i++) put(new THREE.CylinderGeometry(.008, .008, .35, 4), T.saffron, x + Math.cos(i * 1.3) * r * .3, y - r - .2, z + Math.sin(i * 1.3) * r * .3); }
+// a round carved window in a stone ring (decoration on a wall face): ry turns it to face its wall's outside
+function tmpRoundWin(T, C, x, y, z, r, ry) { put(new THREE.CircleGeometry(r, 28), C.round, x, y, z, 0, ry, 0); const t = new THREE.TorusGeometry(r, .1, 8, 28); put(t, T.gold, x, y, z, 0, ry, 0); put(new THREE.RingGeometry(r + .08, r + .45, 28), C.stoneLight, x - Math.sin(ry) * -.005, y, z - Math.cos(ry) * -.005, 0, ry, 0); }
+// a potted plant
+function tmpPot(C, x, z, h = .9) { put(new THREE.CylinderGeometry(.32, .24, .5, 12), C.pot, x, .25, z); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; const l = new THREE.ConeGeometry(.08, h, 5); put(l, C.green, x + Math.cos(a) * .12, .5 + h / 2, z + Math.sin(a) * .12, Math.sin(a) * .5, 0, -Math.cos(a) * .5); } }
+// a plane w x h whose texture repeats su times across and sv times up
+function tmpUvPlane(w, h, su, sv) { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); return g; }
+// a quad through four points (counter-clockwise seen from its front) with uvs
+function tmpQuad(mat, p, uv) { const pos = [], u = []; for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(p[i][0], p[i][1], p[i][2]); u.push(uv[i][0], uv[i][1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.computeVertexNormals(); put(g, mat); }
+/* ---- more that breaks in the pagoda (Saimon 2026-12-27, "200% nvidia physics"): red lanterns that drop, offering bowls, brass lamps and
+   flower vases on the reading desks, clay pots and flower buckets in the courtyard. Small things standing on a desk fall with it ---- */
+const TMP_ON = [];
+// a red lantern on a cord: shoot the cord or the lantern and it drops, still glowing for a moment
+function tmpRedLanternB(T, C, x, y, z, r = .4, cord = .5) {
+  const g = new THREE.Group(), p = C.lantern.clone(); p.ei0 = C.lantern.emissiveIntensity;
+  const b = new THREE.SphereGeometry(r, 14, 10); b.scale(1, .85, 1); g.add(Mesh(b, p, 0, 0, 0));
+  for (const s of [-1, 1]) g.add(Mesh(new THREE.CylinderGeometry(r * .5, r * .5, .08, 12), T.gold, 0, s * r * .85, 0));
+  for (let i = 0; i < 5; i++) g.add(Mesh(new THREE.CylinderGeometry(.008, .008, .35, 4), T.saffron, Math.cos(i * 1.3) * r * .3, -r - .2, Math.sin(i * 1.3) * r * .3));
+  g.add(Mesh(new THREE.CylinderGeometry(.01, .01, cord, 4), T.basalt, 0, r * .85 + cord / 2, 0));
+  return brkProp(g, { x, y, z, kind: 'lantern', hp: .8, hang: true, mass: 1.4, size: [r * 2.1, r * 1.9, r * 2.1], bulbs: p, frag: { n: 10, mats: [p, p, T.gold, T.saffron], s: .12, spread: 1.6 }, m: 'c-fit', shadow: false, name: 'লাল ফানুস' });
+}
+// an offering on a desk or a ledge, y = the top it stands on: k 0 a brass bowl of fruit, 1 a brass oil lamp, 2 a small vase of flowers
+function tmpOffer(T, PM, x, y, z, k = 0) {
+  const g = new THREE.Group();
+  if (k % 3 === 0) {
+    g.add(Mesh(new THREE.SphereGeometry(.16, 14, 8, 0, 6.283, Math.PI / 2, Math.PI / 2), T.brass, 0, .02, 0)); g.add(Mesh(new THREE.CylinderGeometry(.06, .08, .05, 10), T.brass, 0, -.11, 0));
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; g.add(Mesh(new THREE.SphereGeometry(.055, 8, 6), i % 3 === 0 ? PM.marigold : i % 3 === 1 ? PM.banana : PM.H.rose, Math.cos(a) * .07, .06 + (i % 2) * .04, Math.sin(a) * .07)); }
+    return brkProp(g, { x, y: y + .135, z, kind: 'offer', hp: .5, mass: 1.2, size: [.34, .27, .34], metal: true, frag: { n: 10, mats: [T.brass, PM.marigold, PM.banana, PM.H.rose], s: .07, spread: 1.6 }, m: 'c-fit', shadow: false, name: 'নৈবেদ্যর থালা' });
+  }
+  if (k % 3 === 1) {
+    g.add(Mesh(new THREE.CylinderGeometry(.09, .12, .03, 12), T.brass, 0, -.2, 0)); g.add(Mesh(new THREE.CylinderGeometry(.02, .03, .3, 8), T.brass, 0, -.04, 0));
+    g.add(Mesh(new THREE.CylinderGeometry(.08, .04, .06, 12), T.brass, 0, .14, 0)); g.add(Mesh(new THREE.SphereGeometry(.025, 6, 5), T.flame, 0, .2, 0));
+    return brkProp(g, { x, y: y + .215, z, kind: 'lamp', hp: .5, mass: 1, size: [.24, .43, .24], metal: true, m: 'c-fit', shadow: false, name: 'পিতলের প্রদীপ' });
+  }
+  g.add(Mesh(new THREE.CylinderGeometry(.06, .085, .24, 10), PM.white, 0, -.04, 0));
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; g.add(Mesh(new THREE.SphereGeometry(.045, 6, 5), i % 2 ? PM.marigold : PM.H.rose, Math.cos(a) * .06, .13 + Math.sin(i * 2) * .03, Math.sin(a) * .06)); }
+  return brkProp(g, { x, y: y + .16, z, kind: 'vase', hp: .4, mass: .9, size: [.2, .32, .2], glass: true, frag: { n: 10, mats: [PM.white, PM.white, PM.marigold, PM.H.rose, PM.leaf], s: .06, spread: 1.8 }, m: 'c-fit', shadow: false, name: 'ফুলদানি' });
+}
+// whatever stood on a desk falls when the desk goes
+function tmpOnTick() { for (const [it, base] of TMP_ON) if (base.state && !it.state) { it.hp = 0; brkBreak(it, it.g.position.clone(), V(gauss() * .5, -.4, gauss() * .5).normalize(), .5); } }
+
+export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCnMats, tmpCompound, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpUpRoof, tmpUvPlane };

@@ -508,4 +508,4 @@ function pxdReset() {
   if (any) { rebuildGrid(); BRK.gen++; }
 }
 
-export { PXD, PXP, PXS, pxBlast, pxSlow, pxdBoom, pxdHit, pxdReset, pxdSplit, pxdWave, pxpClear, pxpDress, pxpGround, pxpImpact, pxpTick };
+export { PXD, PXK, PXP, PXS, pxBlast, pxSlow, pxdBoom, pxdHit, pxdReset, pxdSplit, pxdWave, pxpClear, pxpDress, pxpGround, pxpImpact, pxpMats, pxpTick };
