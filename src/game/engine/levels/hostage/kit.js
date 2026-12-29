@@ -381,7 +381,7 @@ function hosFallTick(b, dt) {
 }
 // a stage's spot for a gunman up on a gallery: g gives the gallery's floor height, its inner edge on the sides (x = ±ex, from z0 to z1)
 // and the edge of the stretch over the door (z = rz, out to x = ±rx). Defaults: রথ's galleries
-const HOS_GAL_CHURCH = { y: 4.7, ex: 5.5, z0: -23.4, z1: 2.1, rz: 2.6, rx: 5 }, HOS_GAL_MOSQUE = { y: 4.0, ex: 9.85, z0: -23.4, z1: -.4, rz: .25, rx: 9.2 };
+const HOS_GAL_CHURCH = { y: 4.7, ex: 5.5, z0: -23.4, z1: 2.1, rz: 2.6, rx: 5 }, HOS_GAL_MOSQUE = { y: 5.0, ex: 9.85, z0: -23.4, z1: -.4, rz: .25, rx: 9.2 };
 function hosGal(x, z, wid, g = HOS_GAL_CHURCH) {
   const sx = Math.sign(x) || 1;
   return [x, z, null, wid, z > g.rz - .2 ? { y: g.y, box: [-g.rx, g.rz + .3, g.rx, g.rz + .8], yaw: Math.PI, ax: [1, 0], out: [0, -1], edge: g.rz }

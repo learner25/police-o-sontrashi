@@ -31,7 +31,7 @@ const MESS = {
   shahbag: { seed: 113, patches: { oil: 14, tire: 14, dust: 22, dirt: 18, paan: 22, trash: 10 }, litter: 820, heaps: 3, heap: 'trash', grime: .6,
     mix: { paper: .4, bag: .14, bottle: .22, can: .08, brick: .02, card: .08, leaf: .06 } },
   church: { seed: 123, patches: { dust: 10, dirt: 8, oil: 3 }, litter: 90, heaps: 0, heap: 'trash', grime: .18, mix: { paper: .5, leaf: .3, bottle: .1, card: .1 } },
-  mosque: { seed: 133, patches: { dust: 10, dirt: 8, oil: 3 }, litter: 80, heaps: 0, heap: 'trash', grime: .18, mix: { paper: .4, leaf: .35, bottle: .1, bag: .15 } },
+  mosque: { seed: 133, patches: { dust: 6, dirt: 4, oil: 1 }, litter: 26, heaps: 0, heap: 'trash', grime: .08, mix: { paper: .4, leaf: .35, bottle: .1, bag: .15 } },
   pagoda: { seed: 143, patches: { dust: 8, dirt: 6, oil: 2 }, litter: 70, heaps: 0, heap: 'trash', grime: .15, mix: { paper: .3, leaf: .5, bottle: .1, card: .1 } },
   dhakeshwari: { seed: 153, patches: { dust: 10, dirt: 10, oil: 3, paan: 4 }, litter: 110, heaps: 0, heap: 'trash', grime: .2, mix: { paper: .35, leaf: .35, bottle: .1, bag: .1, card: .1 } },
 };
