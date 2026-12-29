@@ -1,14 +1,16 @@
 import '../shahbag/index.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, irand } from '../../core/util.js';
 import { boxGeo, grain, stains, std, tex } from '../../world/textures.js';
-import { Mesh, bake, box, floorPlanes, level, pickR, put, seeded, solid, tplane } from '../builder.js';
+import { bake, box, buckets, floorPlanes, level, Mesh, pickR, put, seeded, solid, solids, tplane } from '../builder.js';
 import { ctex, dhakaMats, stdc } from '../../world/dhakaTextures.js';
 import { car } from '../../world/props.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gTree, gulshanMats, microbus } from '../gulshan/kit.js';
 import { brkClear, brkProp, brkHitDecal, brkReset, hosAim, hosCandleStand, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosHymnBoard, hosMats, hosPew, hosPipe, hosRail, hosSconce, hosSpeaker, hosStandFan, hosTick, hosVase, hosYardDoves } from '../hostage/kit.js';
 import { addPane } from '../../physics/glass.js';
+
 
 
 
@@ -233,6 +235,22 @@ const churchLevel = {
     brkClear(); this.hostage.doorSolids = []; this.hostage.doors = [];
     floorPlanes(M.walk, M.asphalt);
     PIGEON.perches = []; PIGEON.beacon = null; PIGEON.spin = [];
+    // fittings that go to PhysX (Saimon 2026-12-29, "Add PhysX to রথ too"): parts placed in the world, merged per material round the fitting's centre
+    const kit = (parts, x, y, z) => { const g = new THREE.Group(), by = new Map(); for (const [geo, mat] of parts) { geo.translate(-x, -y, -z); if (!by.has(mat)) by.set(mat, []); by.get(mat).push(geo.index ? geo.toNonIndexed() : geo); } for (const [mat, gs] of by) g.add(new THREE.Mesh(gs.length > 1 ? mergeGeometries(gs) : gs[0], mat)); return g; };
+    const part = (geo, mat, x, y, z) => { geo.translate(x, y, z); return [geo, mat]; };
+    // a tree that falls when shot enough: built the usual way, then lifted out of the merged scenery into a fitting of its own
+    const treeB = (x, z, h) => {
+      const n0 = new Map([...buckets].map(([m, l]) => [m, l.length])), s0 = solids.length; gTree(Gm, R, x, z, h); solids.splice(s0);
+      const P = []; for (const [m, l] of buckets) P.push(...l.splice(n0.get(m) || 0).map(g => [g, m]));
+      return brkProp(kit(P, x, h * .275, z), { x, y: h * .275, z, kind: 'tree', hp: 10, mass: 300, size: [.45, h * .55, .45], m: 'wall', mat: Gm.bark, name: 'গাছ' });
+    };
+    // a brass lantern hung from the gallery's underside: shoot it and it drops
+    const pendant = (x, y, z) => {
+      const bul = H.bulb.clone(); bul.ei0 = H.bulb.emissiveIntensity; const P = [part(new THREE.CylinderGeometry(.012, .012, .7, 4), H.iron, x, y + .55, z), part(new THREE.CylinderGeometry(.08, .16, .1, 6), H.brass, x, y + .2, z), part(new THREE.CylinderGeometry(.14, .14, .3, 6, 1, true), H.crystal, x, y, z), part(new THREE.SphereGeometry(.07, 8, 6), bul, x, y, z), part(new THREE.CylinderGeometry(.16, .12, .05, 6), H.brass, x, y - .17, z)];
+      return brkProp(kit(P, x, y + .2, z), { x, y: y + .2, z, kind: 'lantern', hp: .8, hang: true, mass: 2.5, size: [.34, 1.0, .34], bulbs: bul, glass: true, metal: true, frag: { n: 9, mats: [H.crystal, H.brass, bul], s: .06, spread: 1.4 }, m: 'c-fit', shadow: false, name: 'লণ্ঠন' });
+    };
+    // a lamp post by the path: it topples
+    const lampB = (x, z) => { const bul = H.bulb.clone(); bul.ei0 = H.bulb.emissiveIntensity; brkProp(kit([part(new THREE.CylinderGeometry(.06, .08, 3.6, 8), H.iron, x, 1.8, z), part(new THREE.SphereGeometry(.18, 10, 8), bul, x, 3.7, z)], x, 1.8, z), { x, y: 1.8, z, kind: 'lamppost', hp: 3, mass: 40, size: [.2, 3.6, .2], bulbs: bul, glass: true, metal: true, m: 'c-pole', name: 'বাতির খুঁটি' }); PIGEON.perches.push({ p: V(x, 3.9, z), used: null }); };
     // ---- the compound: a yellow-washed wall all round, the gate in the south wall; town houses beyond ----
     for (const [x, z, w, d] of [[-19.75, 36.5, 33.5, .5], [19.75, 36.5, 33.5, .5], [0, -36.5, 73.5, .5], [-36.5, 0, .5, 73.5], [36.5, 0, .5, 73.5]]) box(x, z, w, d, 2.8, H.yellowWash);
     for (const x of [-3, 3]) box(x, 36.5, .7, .7, 3.4, H.whiteWash);
@@ -243,7 +261,7 @@ const churchLevel = {
     put(tplane(5, 28), H.courtTile, 0, .014, 21.5, -Math.PI / 2);
     put(tplane(73, 30), H.courtTile, 0, .011, 21.5, -Math.PI / 2);
     for (const sx of [-1, 1]) put(tplane(14, 20), H.grass, sx * 11, .016, 22, -Math.PI / 2);
-    for (const [x, z, h] of [[-13, 28, 7], [13, 27, 6.5], [-18, 14, 7.5], [18, 15, 7], [-25, 24, 6], [26, 25, 6.5], [-28, 8, 7], [29, 10, 6]]) gTree(Gm, R, x, z, h);
+    for (const [x, z, h] of [[-13, 28, 7], [13, 27, 6.5], [-18, 14, 7.5], [18, 15, 7], [-25, 24, 6], [26, 25, 6.5], [-28, 8, 7], [29, 10, 6]]) treeB(x, z, h);
     { // the well under its little tin roof
       put(new THREE.CylinderGeometry(.9, .95, .8, 18), H.whiteWash, 8, .4, 13.5); put(new THREE.CylinderGeometry(.75, .75, .05, 18), M.water, 8, .74, 13.5);
       for (const sx of [-1, 1]) put(boxGeo(.1, 2.2, .1), H.woodDark, 8 + sx * .95, 1.1, 13.5);
@@ -252,7 +270,7 @@ const churchLevel = {
     }
     for (const [x, z, ry] of [[-6, 25, 0], [6, 25, 0], [-11, 9.5, Math.PI / 2], [11, 9.5, -Math.PI / 2]]) { const g = new THREE.Group(); g.add(Mesh(boxGeo(1.8, .08, .45), H.concrete || M.concrete, 0, .45, 0)); for (const sx of [-.7, .7]) g.add(Mesh(boxGeo(.12, .45, .4), M.concrete, sx, .22, 0)); g.position.set(x, 0, z); g.rotation.y = ry; bake(g); const q = Math.abs(ry) > .1; solid(x, z, q ? .45 : 1.8, q ? 1.8 : .45, .5, 0, 'wall').mat = M.concrete; }
     microbus(M, -8.5, 17.5, .35); car(M, 10.5, 20.5, -.5);
-    for (const [x, z] of [[-4, 30], [4, 30], [-4, 9], [4, 9]]) { put(new THREE.CylinderGeometry(.06, .08, 3.6, 8), H.iron, x, 1.8, z); put(new THREE.SphereGeometry(.18, 10, 8), H.bulb, x, 3.7, z); solid(x, z, .2, .2, 3.6, 0, 'c-pole'); PIGEON.perches.push({ p: V(x, 3.9, z), used: null }); }
+    for (const [x, z] of [[-4, 30], [4, 30], [-4, 9], [4, 9]]) lampB(x, z);
     { // a guard hut by the gate
       box(7.5, 32.2, 3, 2.4, 2.5, H.whiteWash); put(boxGeo(3.4, .1, 2.8), M.roofTin, 7.5, 2.58, 32.2);
       for (let k = 0; k < 3; k++) PIGEON.perches.push({ p: V(6.4 + k * 1.1, 2.66, 32.2), used: null });
@@ -671,6 +689,7 @@ const churchLevel = {
     for (const [x, z] of [[-2.9, -4], [2.9, -4], [-2.9, -16], [2.9, -16]]) hosChandelier(H, x, 7.4, z, .9, 10, this.archY(4.85, CW, VH, x) - 7.4 - .45); // hung on long chains from the vault, clear of the view to the rood
     for (const z of [-2.5, -15]) for (const x of [-7.8, 7.8]) hosFan(H, x, 10.0, z, 9 + R() * 4, 1.5);
     for (const sx of [-1, 1]) for (const z of COLZ) hosSconce(H, sx * 4.6, 3.3, z, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
+    for (const sx of [-1, 1]) for (const z of [-21, -15, -9, -3]) pendant(sx * 8.2, 3.45, z); // lanterns under the galleries
     for (const sx of [-1, 1]) for (const z of [-4, -10, -16, 1.8]) hosSconce(H, sx * 10.83, 3.0, z, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
     for (const sx of [-1, 1]) { hosCandleStand(H, sx * 2.4, -27.2, 1.55, .35); hosCandleStand(H, sx * 4.2, -27.2, 1.4, .35); hosCandleStand(H, sx * 10.3, -24.9, 1.6); hosVase(H, sx * 6.5, -27.4, 0, .35); hosVase(H, sx * 9.6, -30.6, 0, .35); }
     for (const sx of [-1, 1]) hosHymnBoard(H, sx * 10.95, 2.4, -26.5, sx > 0 ? -Math.PI / 2 : Math.PI / 2);
