@@ -2,17 +2,23 @@ import '../hud/hud.js'; // keeps the original order: the part before this one ru
 import { $, LEVEL_EN, MENU_EN, OPT, enNum, numL, tr } from '../core/util.js';
 import { renderer } from '../core/renderer.js';
 import { levelId } from '../levels/builder.js';
-import { hosDive } from '../levels/hostage/kit.js';
+import { TRN } from '../levels/train/coach.js';
+import { trStopSound } from '../levels/train/scenery.js';
+import { MIS, misHide } from '../levels/train/mission.js';
+import { HOS, hosDive } from '../levels/hostage/kit.js';
 import { LEVELS, buildLevel } from '../levels/index.js';
 import { ac, initAudio, master } from '../audio/sfx.js';
 import { SFX } from '../levels/street/metro.js';
 import { PRIMARIES, SECONDARIES, WEAPONS } from '../weapons/models.js';
+import { later, spinAudio } from '../weapons/shells.js';
+import { KC, endKillCam } from '../cams/bulletCam.js';
 import { G, P, W, __set_diff, __set_sens, curId, diff, save, sens, toast, toggleOptic } from './state.js';
 import { TUT } from './tutorial.js';
 import { TP, __set_TP } from '../actors/playerBody.js';
 import { __set_mdx, __set_mdy, __set_runOn, __set_specI, closeBuy, equip, keys, mdx, mdy, openBuy, playerShoot, runOn, specI, startReload, switchTo } from './player.js';
-import { showBanner, startMatch } from './rounds.js';
+import { setupRound, showBanner, startMatch } from './rounds.js';
 import { BUYKEYS } from '../hud/hud.js';
+import { SM } from './slowmo.js';
 
 /* ---------------- input ---------------- */
 const cv = renderer.domElement;
@@ -111,6 +117,26 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; W.trigge
 
 $('resume').onclick = e => { e.stopPropagation(); lock(); };
 $('pause').onclick = e => { if (e.target === $('pause')) lock(); };
+// back to the main menu from the pause or end screen: the round stops, the mouse and fullscreen are let go, and the map is
+// built fresh behind the menu, as when the page first opens
+function goMenu() {
+  if (KC.on) endKillCam();
+  G.mode = 'menu'; G.paused = false; G.buying = false; // set first, so letting go of the mouse below doesn't pause
+  for (const id of ['pause', 'end', 'buy', 'hud', 'tut', 'board', 'scopeov', 'lockmsg', 'spec']) { const el = $(id); if (el) el.hidden = true; }
+  $('hud').style.opacity = '';
+  misHide(); MIS.lines.length = 0; HOS.lines.length = 0;
+  TUT.on = false; MIS.on = false; HOS.on = false; TRN.live = false;
+  if (HOS.prevSec) { W.secondary = HOS.prevSec; HOS.prevSec = null; }
+  later.length = 0; SM.t = 0; SM.f = ''; renderer.domElement.style.filter = '';
+  for (const k in keys) keys[k] = false; W.trigger = false; W.ads = false; W.zoom = 0; __set_mdx(__set_mdy(0));
+  spinAudio(0); trStopSound();
+  document.exitPointerLock?.();
+  try { navigator.keyboard?.unlock?.(); } catch { }
+  if (document.fullscreenElement) { try { const q = document.exitFullscreen(); if (q && q.catch) q.catch(() => { }); } catch { } }
+  buildLevel(levelId); setupRound(); G.phase = 'freeze'; G.phaseT = 999;
+  mapUI(); $('menu').hidden = false;
+}
+for (const b of document.querySelectorAll('.tomenu')) b.onclick = e => { e.stopPropagation(); goMenu(); };
 $('again').onclick = () => { $('end').hidden = true; closeBuy(false); G.mode = 'play'; G.paused = false; startMatch(); lock(); };
 $('diff').onclick = e => { const d = e.target.dataset.d; if (!d) return; __set_diff(d); for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === d); save(); };
 for (const b of $('diff').children) b.setAttribute('aria-pressed', b.dataset.d === diff);
