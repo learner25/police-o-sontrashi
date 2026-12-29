@@ -197,6 +197,8 @@ PXP_CFG.pagoda = { seed: 131, tops: ['crate', 'wall'], nTop: 6, top: ['kettle', 
 PXP_CFG.mosque = { seed: 137, tops: ['crate'], nTop: 4, top: ['kettle', 'glasses'], nGround: 18, ground: ['flowers', 'kolshi', 'plant', 'bucket', 'flowers', 'chair', 'kolshi'], nWall: 6, wall: ['bulb'] };
 // the church yard and hall: flower pots, water pots, buckets, chairs and bulbs; nothing on the altar's walls (nomark)
 PXP_CFG.church = { seed: 127, tops: ['crate', 'c-bench'], nTop: 4, top: ['kettle', 'glasses'], nGround: 16, ground: ['flowers', 'plant', 'bucket', 'chair', 'kolshi', 'flowers'], nWall: 6, wall: ['bulb'] };
+// the Dhakeshwari court and hall: flower pots, water pots, buckets, chairs, kettles and tea glasses at the stalls; nothing on holy walls (nomark)
+PXP_CFG.dhakeshwari = { seed: 151, tops: ['crate'], nTop: 8, top: ['kettle', 'glasses', 'jar', 'bottles'], nGround: 20, ground: ['flowers', 'kolshi', 'plant', 'bucket', 'flowers', 'chair', 'kolshi', 'handi'], nWall: 8, wall: ['bulb', 'tube'] };
 // dress the map just built: on counters and crates, against the walls on the ground, and up on the walls
 function pxpDress(id) {
   const C = PXP_CFG[id]; if (!C || (LEVELS[id].hostage && !PXD_HOST[id])) return;
@@ -364,7 +366,7 @@ function pxpGround(fix) {
    everything back. ---- */
 const PXD = { id: '', list: [], wrecks: [], gridT: 0 };
 // hostage maps that join in (Saimon, 2026-12-27: "add it in pagoda level"); their holy parts stay fixed (nomark)
-const PXD_HOST = { pagoda: 1, mosque: 1, church: 1 }; // চেতনা joined 2026-12-29 (Saimon: "add nvidia physx")
+const PXD_HOST = { pagoda: 1, mosque: 1, church: 1, dhakeshwari: 1 }; // চেতনা joined 2026-12-29 (Saimon: "add nvidia physx")
 function pxdOn(id) { const L = LEVELS[id]; return !!L && !TRAIN_ID[id] && (!L.hostage || !!PXD_HOST[id]); }
 const PXD_RULES = [
   // [material, kind, max height, max length, hp]

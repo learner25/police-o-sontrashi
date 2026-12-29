@@ -612,4 +612,187 @@ function tmpCenser(C, T, x, z) {
   g.position.set(x, 0, z); bake(g); const b = solid(x, z, 1.5, 1.5, 1.6, 0, 'wall'); b.mat = C.stone; return b;
 }
 
-export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCenser, tmpCnMats, tmpCompound, tmpDonBox, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpStoneLantern, tmpUpRoof, tmpUvPlane };
+/* ---- ঢাকেশ্বরী after the photos of the real temple (2026-12-29, Saimon: "this is not the same"): peach walls with bright red trim,
+   scalloped (many-lobed) red arches, domed sikharas striped with red arcs, the four Shiva temples joined in a row on one high plinth,
+   the deep bell gate, the gate house with its arched music room, a court of red tiles with white joints, the Durga stage ---- */
+function dhkMats() {
+  if (dhkMats.m) return dhkMats.m;
+  const plain = (base, spots, tile = 3) => tex(256, (g, s) => { g.fillStyle = base; g.fillRect(0, 0, s, s); stains(g, s, 20, spots, .03, .08, 8, 50); grain(g, s, 10); }, tile);
+  const face = (third) => ctex(128, 128, (g) => {
+    g.fillStyle = '#f2bd5a'; g.beginPath(); g.ellipse(64, 66, 58, 62, 0, 0, 7); g.fill();
+    g.strokeStyle = '#2a1408'; g.lineWidth = 3; g.fillStyle = '#fbf6ea';
+    for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(64 + sx * 8, 62); g.quadraticCurveTo(64 + sx * 26, 48, 64 + sx * 48, 56); g.quadraticCurveTo(64 + sx * 26, 72, 64 + sx * 8, 62); g.fill(); g.stroke();
+      g.fillStyle = '#1a0e06'; g.beginPath(); g.arc(64 + sx * 24, 60, 6, 0, 7); g.fill(); g.fillStyle = '#fbf6ea';
+      g.beginPath(); g.moveTo(64 + sx * 8, 44); g.quadraticCurveTo(64 + sx * 28, 33, 64 + sx * 50, 44); g.stroke(); }
+    g.fillStyle = '#c0141e'; g.beginPath(); g.arc(64, third ? 30 : 38, third ? 5 : 4, 0, 7); g.fill();
+    g.strokeStyle = '#8a4a1a'; g.beginPath(); g.moveTo(64, 60); g.lineTo(60, 84); g.lineTo(66, 86); g.stroke();
+    g.fillStyle = '#b0141c'; g.beginPath(); g.ellipse(64, 100, 9, 4.5, 0, 0, 7); g.fill();
+  });
+  // red tiles with white joints, the court and the paths (1.2 m squares)
+  const court = tex(256, (g, s) => { g.fillStyle = '#f4efe6'; g.fillRect(0, 0, s, s); const c = s / 2;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? '#a9503a' : '#b25a41'; g.fillRect(i * c + 4, j * c + 4, c - 8, c - 8); }
+    stains(g, s, 14, '70,30,20', .03, .08, 6, 40); grain(g, s, 10); }, 2.4);
+  const marbleG = tex(256, (g, s) => { g.fillStyle = '#c9c7c2'; g.fillRect(0, 0, s, s); for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(120,118,112,${rand(.1, .3)})`; g.lineWidth = rand(.5, 2); g.beginPath(); let x = rand(0, s), y = rand(0, s); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += rand(-40, 40); y += rand(-40, 40); g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(90,88,84,.35)'; g.lineWidth = 2; g.strokeRect(0, 0, s, s); grain(g, s, 6); }, 1.2);
+  // an iron lattice in an arched window over pale glass (it breaks like glass)
+  const iron = ctex(128, 256, (g, w, h) => { g.fillStyle = 'rgba(150,170,175,.55)'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1c1c1e'; g.lineWidth = 5;
+    for (let y = 0; y <= h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let x = 0; x <= w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8); });
+  // the gold mountains painted behind the Durga stage
+  const hills = ctex(512, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4a2412'); gr.addColorStop(1, '#8a5a24'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (const [y0, col, amp] of [[90, '#a87a3a', 60], [130, '#c99a4a', 50], [175, '#e0b862', 40], [215, '#b8863a', 30]]) { g.fillStyle = col; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 16) g.lineTo(x, y0 - Math.abs(Math.sin(x * .013 + y0)) * amp - Math.sin(x * .05) * 8); g.lineTo(w, h); g.fill(); }
+    g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = 2; for (let i = 0; i < 40; i++) { const x = rand(0, w), y = rand(60, 200); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-14, 14), y + rand(10, 30)); g.stroke(); } });
+  // the stage's maroon front with gold flowers
+  const flowers = ctex(512, 128, (g, w, h) => { g.fillStyle = '#6e1414'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e2b44a'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
+    for (let x = 64; x < w; x += 128) { g.fillStyle = '#e2b44a'; for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; g.beginPath(); g.ellipse(x + Math.cos(a) * 22, 64 + Math.sin(a) * 22, 11, 5, a, 0, 7); g.fill(); } g.beginPath(); g.arc(x, 64, 10, 0, 7); g.fill(); g.fillStyle = '#6e1414'; g.beginPath(); g.arc(x, 64, 5, 0, 7); g.fill(); }
+    g.fillStyle = '#e2b44a'; for (let x = 16; x < w; x += 16) { g.beginPath(); g.arc(x, 16, 2.5, 0, 7); g.arc(x, h - 16, 2.5, 0, 7); g.fill(); } });
+  const m = dhkMats.m = {
+    peach: std(plain('#f1cfb1', '150,100,70', 4)), peachD: std(plain('#e2b896', '120,80,50', 3)), red: std(plain('#cf2a1f', '90,15,10', 3)), redD: std(plain('#a31d16', '60,10,5', 3)),
+    orange: std(plain('#e07a2f', '120,50,15', 3)), roofBr: std(plain('#9c4d27', '60,25,10', 3)), green: stdc(0x2f8a4a, { roughness: .6 }), teal: stdc(0x4fa7a0, { roughness: .6 }),
+    blue: stdc(0x23305e, { roughness: .4, metalness: .3 }), white: std(plain('#f2efe8', '150,150,140', 3)), iron: stdc(0x1d1d20, { roughness: .5, metalness: .6 }), steel: stdc(0x9aa0a4, { roughness: .35, metalness: .8 }),
+    court: std(court, { roughness: .6 }), marbleG: std(marbleG, { roughness: .25 }), corbel: std(plain('#b5652c', '70,30,10', 2)),
+    pane: [new THREE.MeshStandardMaterial({ map: iron, transparent: true, side: THREE.DoubleSide, roughness: .3, metalness: .3 })],
+    win: new THREE.MeshStandardMaterial({ map: ctex(128, 256, (g, w, h) => { g.fillStyle = '#2e2622'; g.fillRect(0, 0, w, h); g.strokeStyle = '#121214'; g.lineWidth = 5; for (let y = 0; y <= h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let x = 0; x <= w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8); }), roughness: .5 }),
+    peachDS: std(plain('#f1cfb1', '150,100,70', 4), { side: THREE.DoubleSide }),
+    hills: new THREE.MeshStandardMaterial({ map: hills, roughness: .6, metalness: .2, emissive: 0x2a1406, emissiveIntensity: .5 }),
+    flowers: new THREE.MeshStandardMaterial({ map: flowers, roughness: .5, metalness: .2 }),
+    face: new THREE.MeshStandardMaterial({ map: face(0), roughness: .5, transparent: true }), skin: stdc(0xf2bd5a, { roughness: .55 }), skinO: stdc(0xe8873a, { roughness: .55 }), skinB: stdc(0x6a8fd0, { roughness: .55 }),
+    sariR: stdc(0xc0141e, { roughness: .7 }), sariW: stdc(0xf4efe4, { roughness: .7 }), sariY: stdc(0xe8b21e, { roughness: .7 }), sariG: stdc(0x2f8a4a, { roughness: .7 }),
+    dhak: stdc(0xd8401c, { roughness: .6 }), skinD: stdc(0xf1ece2, { roughness: .8 }), plume: stdc(0xf7f4ee, { roughness: 1 }),
+    bands: {},
+  };
+  return m;
+}
+// a sikhara skin: rows of red arcs, one arc per face
+function dhkBands(D, rows, faces) {
+  const k = rows + '_' + faces; if (D.bands[k]) return D.bands[k];
+  const t = ctex(256, 512, (g, w, h) => { g.fillStyle = '#f3d2b4'; g.fillRect(0, 0, w, h); const rh = h / rows; g.strokeStyle = '#cf2a1f'; g.lineWidth = rh * .3;
+    for (let r = 0; r < rows; r++) { const y = h - (r + .25) * rh; g.beginPath(); g.moveTo(-4, y); g.quadraticCurveTo(w / 2, y - rh * 1.15, w + 4, y); g.stroke(); }
+    g.fillStyle = '#cf2a1f'; g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h); grain(g, w, 8); });
+  t.wrapS = THREE.RepeatWrapping; t.repeat.set(faces, 1);
+  return D.bands[k] = new THREE.MeshStandardMaterial({ map: t, roughness: .75 });
+}
+// a domed sikhara: a bell-shaped dome (radius R at its foot, height H) striped with red arcs; returns the height of its top
+function dhkDome(D, x, y, z, R, H, rows = 6, faces = 4, ry = 0, bulge = .1, close = .12) {
+  const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new THREE.Vector2(Math.max(R * close, R * (1 + bulge * Math.sin(t * Math.PI * .9)) * Math.pow(1 - Math.pow(t, 2.2), .6)), t * H)); }
+  put(new THREE.LatheGeometry(pts, faces * 6, -Math.PI / faces + ry), dhkBands(D, rows, faces), x, y, z);
+  put(new THREE.TorusGeometry(R * 1.01, .08, 6, faces * 6), D.red, x, y + .04, z, Math.PI / 2);
+  return y + H;
+}
+// the crown of a sikhara: a ribbed amalaka, the gold kalasa, a little stepped spire in red and cream, a dark blue tip
+function dhkFinial(D, T, x, y, z, s = 1) {
+  const a = new THREE.SphereGeometry(.42 * s, 16, 8); a.scale(1, .42, 1); put(a, D.peach, x, y + .12 * s, z); put(new THREE.TorusGeometry(.42 * s, .05 * s, 6, 16), D.red, x, y + .12 * s, z, Math.PI / 2);
+  let yy = y + .28 * s; for (let k = 0; k < 4; k++) { const r = (.2 - k * .035) * s, h = .2 * s; put(new THREE.CylinderGeometry(r * .8, r, h, 10), k % 2 ? D.red : D.peach, x, yy + h / 2, z); yy += h; }
+  put(new THREE.SphereGeometry(.12 * s, 10, 8), T.gold, x, yy + .08 * s, z); put(new THREE.ConeGeometry(.05 * s, .45 * s, 6), D.blue, x, yy + .4 * s, z);
+  for (const dx of [-1, 1]) put(new THREE.ConeGeometry(.025 * s, .2 * s, 5), D.blue, x + dx * .08 * s, yy + .38 * s, z, 0, 0, -dx * .3);
+  return yy + .62 * s;
+}
+// a scalloped arch: an outer red ring of radius r over (x, y) and a row of little lobes along its inside, facing along ry
+function dhkCusp(D, g, x, y, z, r, ry = 0, n = 7, t = .1, mat) {
+  const q = new THREE.Group(); mat = mat || D.red;
+  q.add(Mesh(new THREE.TorusGeometry(r, t, 5, 20, Math.PI), mat, 0, 0, 0));
+  const rl = r * Math.sin(Math.PI / (2 * n)) * 1.15;
+  for (let i = 0; i < n; i++) { const a = (i + .5) / n * Math.PI; q.add(Mesh(new THREE.TorusGeometry(rl, t * .7, 4, 8, Math.PI), mat, Math.cos(a) * (r - t * .4), Math.sin(a) * (r - t * .4), 0, 0, 0, a + Math.PI / 2)); }
+  q.position.set(x, y, z); q.rotation.y = ry; (g || level).add(q); if (!g) bake(q), level.remove(q);
+}
+// a red cusped arch over a dark iron grille panel: a window or a doorway, wide w, the arch springing at y1, on a wall facing ry
+function dhkGrilleArch(D, g, x, y0, y1, z, w, ry = 0, mat) {
+  const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, y1 - y0); sh.absarc(0, y1 - y0, w / 2, 0, Math.PI, false); sh.closePath();
+  const geo = new THREE.ShapeGeometry(sh, 12), uv = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, p.getY(i) / (y1 - y0 + w / 2));
+  const q = new THREE.Group(); q.add(Mesh(geo, mat || D.pane[0], 0, 0, 0));
+  q.position.set(x, y0, z); q.rotation.y = ry; (g || level).add(q); if (!g) { bake(q); level.remove(q); }
+}
+// the four Shiva temples joined in a row on one high plinth, facing +z (south): square cells, a big scalloped arch on every face,
+// the striped bell-shaped sikharas with their crowns, grilled arched doors, white steps with brick planters between. Holy: no marks
+function dhkShivaRow(D, T, x0, z, n = 4, W = 4.0) {
+  const NM = o => { o.nomark = true; return o; }, L = n * W, xc = x0 + (L - W) / 2, PH = 1.0, CH = 3.0, y1 = PH + CH;
+  put(boxGeo(L + .4, PH, W + .8), D.peach, xc, PH / 2, z); put(boxGeo(L + .46, .14, W + .86), D.red, xc, PH - .07, z); put(boxGeo(L + .46, .1, W + .86), D.red, xc, .05, z);
+  NM(solid(xc, z, L + .4, W + .8, PH, 0, 'wall')).mat = D.peach;
+  put(boxGeo(L, CH, W), D.peach, xc, PH + CH / 2, z); NM(solid(xc, z, L, W, CH, PH, 'wall')).mat = D.peach;
+  NM(solid(xc, z, L, W * .8, 5, y1, 'wall')).mat = D.peach;
+  const g = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + i * W;
+    for (const [fz, ry] of [[z + W / 2 + .01, 0], [z - W / 2 - .01, Math.PI]]) { // front and back faces
+      const s = ry ? -1 : 1, f = new THREE.Group(); f.position.set(cx, 0, fz); f.rotation.y = ry; g.add(f);
+      for (const px of [-W / 2 + .14, W / 2 - .14]) f.add(Mesh(boxGeo(.28, CH, .06), D.red, px, PH + CH / 2, 0));
+      for (const yy of [PH + .1, PH + CH * .78, y1 - .08]) f.add(Mesh(boxGeo(W - .2, .14, .06), D.red, 0, yy, 0));
+      for (const px of [-W / 2 + .7, W / 2 - .7]) { f.add(Mesh(boxGeo(.16, CH * .7, .06), D.red, px, PH + CH * .4, 0)); }
+      // the tympanum: a half disc on the wall top, a big scalloped arch round it
+      const td = new THREE.CircleGeometry(W / 2 - .05, 20, 0, Math.PI); f.add(Mesh(td, D.peach, 0, y1, .02)); f.add(Mesh(td, D.peach, 0, y1, -.3, 0, Math.PI, 0));
+      dhkCusp(D, f, 0, y1, .05, W / 2 - .12, 0, 9, .11);
+      f.add(Mesh(new THREE.TorusGeometry(W / 2 - .02, .08, 5, 20, Math.PI), D.red, 0, y1, .04));
+      dhkCusp(D, f, 0, y1 + .2, .06, .9, 0, 5, .06);
+      // the doorway (front) or a blind arch (back), and small blind arches at the sides
+      if (!ry) { dhkGrilleArch(D, f, 0, PH + .02, PH + 1.65, .03, 1.1); dhkCusp(D, f, 0, PH + 1.65, .05, .58, 0, 5, .07); }
+      else { f.add(Mesh(boxGeo(1.0, 1.6, .02), D.peachD, 0, PH + .9, .02)); dhkCusp(D, f, 0, PH + 1.7, .05, .55, 0, 5, .06); }
+      for (const px of [-1.25, 1.25]) { f.add(Mesh(boxGeo(.6, 1.1, .02), D.peachD, px, PH + 1.1, .02)); dhkCusp(D, f, px, PH + 1.65, .04, .32, 0, 5, .05); }
+    }
+    dhkCusp(D, g, cx, y1 + .2, z, .9, Math.PI / 2, 5, .06); // nothing hides the side tympana under the dome's foot
+    const top = dhkDome(D, cx, y1 - .1, z, W * .5, 5.6, 7, 4, 0, .12, .14);
+    dhkFinial(D, T, cx, top - .05, z, 1.1);
+    // steps: four white treads, the easternmost in marble
+    for (let k = 0; k < 4; k++) put(boxGeo(1.5, PH * (k + 1) / 4, .32), i === n - 1 ? T.white : D.white, cx, PH * (k + 1) / 8, z + W / 2 + .4 + (3 - k) * .32);
+    NM(solid(cx, z + W / 2 + .9, 1.5, 1.3, PH * .5, 0, 'wall'));
+  }
+  // the side tympana at the two ends
+  for (const sx of [-1, 1]) { const ex = sx < 0 ? x0 - W / 2 - .01 : x0 + L - W / 2 + .01, f = new THREE.Group(); f.position.set(ex, 0, z); f.rotation.y = sx * Math.PI / 2; g.add(f);
+    const td = new THREE.CircleGeometry(W / 2 - .05, 20, 0, Math.PI); f.add(Mesh(td, D.peach, 0, y1, .02)); dhkCusp(D, f, 0, y1, .05, W / 2 - .12, 0, 9, .11);
+    for (const px of [-W / 2 + .14, W / 2 - .14]) f.add(Mesh(boxGeo(.28, CH, .06), D.red, px, PH + CH / 2, 0)); f.add(Mesh(boxGeo(W - .2, .14, .06), D.red, 0, PH + CH * .78, 0)); f.add(Mesh(boxGeo(1.0, 1.6, .02), D.peachD, 0, PH + .9, .02)); dhkCusp(D, f, 0, PH + 1.7, .05, .55, 0, 5, .06); }
+  bake(g);
+}
+// a standing figure on the Durga stage: 'lakshmi', 'saraswati', 'ganesh', 'kartik'. Simple, respectful, decoration only
+function dhkDevi(D, T, x, y, z, s, kind, ry = 0) {
+  const g = new THREE.Group(), G = T.gold, E = (m, sx, sy, sz, px, py, pz) => { const o = new THREE.SphereGeometry(1, 16, 10); o.scale(sx, sy, sz); g.add(Mesh(o, m, px, py, pz)); };
+  const sari = { lakshmi: D.sariR, saraswati: D.sariW, ganesh: D.sariY, kartik: D.sariG }[kind], skin = kind === 'ganesh' ? D.skinO : D.skin;
+  g.add(Mesh(new THREE.CylinderGeometry(.2, .36, 1.1, 18), sari, 0, .55, 0)); g.add(Mesh(new THREE.TorusGeometry(.36, .025, 6, 20), G, 0, .03, 0, Math.PI / 2));
+  if (kind === 'ganesh') E(skin, .32, .34, .28, 0, 1.2, .04); else { E(sari, .21, .28, .16, 0, 1.33, 0); E(skin, .23, .09, .14, 0, 1.56, 0); }
+  for (const r of [.15, .19]) g.add(Mesh(new THREE.TorusGeometry(r, .018, 6, 18, Math.PI), G, 0, 1.56 - (r - .15) * 2, .06, -.4, 0, Math.PI));
+  g.add(Mesh(new THREE.CylinderGeometry(.065, .075, .13, 12), skin, 0, 1.68, 0));
+  if (kind === 'ganesh') { // the elephant head: broad ears, the trunk curling down to the left
+    E(skin, .2, .21, .19, 0, 1.88, .02); for (const sx of [-1, 1]) { const ear = new THREE.CircleGeometry(.2, 14); g.add(Mesh(ear, skin, sx * .22, 1.86, -.02, 0, sx * .5, 0)); g.add(Mesh(ear, skin, sx * .22, 1.86, -.03, 0, sx * .5 + Math.PI, 0)); }
+    const c = new THREE.CatmullRomCurve3([V(0, 1.84, .17), V(0, 1.68, .24), V(-.04, 1.5, .24), V(-.12, 1.42, .2), V(-.16, 1.48, .17)]); g.add(Mesh(new THREE.TubeGeometry(c, 16, .045, 8), skin, 0, 0, 0));
+    for (const sx of [-1, 1]) { E(T.basalt, .02, .02, .02, sx * .08, 1.93, .18); g.add(Mesh(new THREE.ConeGeometry(.02, .12, 6), T.white, sx * .07, 1.74, .19, 1.4, 0, 0)); }
+  } else { E(skin, .16, .19, .15, 0, 1.86, 0); g.add(Mesh(new THREE.CircleGeometry(.16, 22), D.face, 0, 1.86, .148)); g.add(Mesh(boxGeo(.36, .7, .05), T.basalt, 0, 1.5, -.15)); }
+  { const sh = new THREE.Shape(); sh.moveTo(-.2, 0); sh.lineTo(.2, 0); sh.lineTo(.14, .26); sh.quadraticCurveTo(0, .52, -.14, .26); sh.closePath(); g.add(Mesh(new THREE.ShapeGeometry(sh), G, 0, kind === 'ganesh' ? 2.04 : 1.98, .06)); g.add(Mesh(new THREE.CylinderGeometry(.16, .16, .06, 16), G, 0, kind === 'ganesh' ? 2.06 : 2.0, 0)); }
+  // two arms: one raised in blessing, one holding what is theirs
+  const arm = (sx, up) => { const sh = V(sx * .2, 1.5, 0), el = V(sx * .32, 1.2, .08), hd = up ? V(sx * .3, 1.5, .2) : V(sx * .22, 1.05, .25); tmpLimb(g, skin, sh, el, .04); tmpLimb(g, skin, el, hd, .036); E(skin, .045, .045, .045, hd.x, hd.y, hd.z); g.add(Mesh(new THREE.TorusGeometry(.04, .01, 6, 10), G, (el.x + hd.x) / 2, (el.y + hd.y) / 2, (el.z + hd.z) / 2, Math.PI / 2)); return hd; };
+  arm(1, true); const h = arm(-1, false);
+  if (kind === 'lakshmi') { g.add(Mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), T.leaf, h.x, h.y + .12, h.z)); E(T.lotus, .08, .06, .08, h.x, h.y + .3, h.z); E(G, .1, .06, .1, .24, 1.0, .25); }
+  if (kind === 'saraswati') { g.add(Mesh(new THREE.CylinderGeometry(.025, .03, 1.2, 8), D.roofBr, -.05, 1.25, .26, 0, 0, -.9)); E(D.roofBr, .14, .14, .1, .3, 1.0, .26); E(D.roofBr, .1, .1, .08, -.38, 1.48, .26); }
+  if (kind === 'ganesh') { E(T.marigold, .1, .06, .1, h.x, h.y + .04, h.z); E(G, .06, .06, .06, h.x, h.y + .1, h.z); }
+  if (kind === 'kartik') { const c = new THREE.TorusGeometry(.55, .015, 4, 18, Math.PI * .8); g.add(Mesh(c, D.roofBr, h.x - .05, h.y + .3, h.z, 0, Math.PI / 2, -Math.PI * .4)); g.add(Mesh(new THREE.CylinderGeometry(.006, .006, .95, 4), T.white, h.x + .02, h.y + .3, h.z)); }
+  g.scale.setScalar(s); g.position.set(x, y, z); g.rotation.y = ry; bake(g);
+}
+// a gilded arch frame on the Durga stage, studded with coloured flowers
+function dhkFrame(D, T, x, y, z, w, h, ry = 0) {
+  const g = new THREE.Group(), cols = [T.marigoldR, D.sariW, D.green, T.marigold];
+  for (const sx of [-1, 1]) { g.add(Mesh(boxGeo(.14, h, .1), T.gold, sx * w / 2, h / 2, 0)); for (let k = 0; k < 8; k++) g.add(Mesh(new THREE.SphereGeometry(.045, 6, 5), cols[k % 4], sx * w / 2, .2 + k * (h - .3) / 8, .06)); }
+  g.add(Mesh(new THREE.TorusGeometry(w / 2, .08, 6, 20, Math.PI), T.gold, 0, h, 0)); g.add(Mesh(new THREE.TorusGeometry(w / 2 + .14, .04, 6, 20, Math.PI), T.gold, 0, h, 0));
+  for (let k = 0; k <= 14; k++) { const a = k / 14 * Math.PI; g.add(Mesh(new THREE.SphereGeometry(.05, 6, 5), cols[k % 4], Math.cos(a) * (w / 2 + .07), h + Math.sin(a) * (w / 2 + .07), .06)); }
+  g.add(Mesh(new THREE.ConeGeometry(.1, .3, 8), T.gold, 0, h + w / 2 + .25, 0));
+  g.position.set(x, y, z); g.rotation.y = ry; bake(g);
+}
+// a dhak, the big festival drum, with its white plume: knocked off its feet it rolls
+function dhkDhak(D, x, y, z, ry = 0) {
+  const g = new THREE.Group(), pts = [[0, -.38], [.25, -.38], [.31, -.2], [.33, 0], [.31, .2], [.25, .38], [0, .38]].map(([a, b]) => new THREE.Vector2(a, b));
+  const body = new THREE.LatheGeometry(pts, 16); body.rotateZ(Math.PI / 2); g.add(Mesh(body, D.dhak, 0, 0, 0));
+  for (const sx of [-1, 1]) { g.add(Mesh(new THREE.CircleGeometry(.25, 16), D.skinD, sx * .385, 0, 0, 0, sx * Math.PI / 2, 0)); g.add(Mesh(new THREE.TorusGeometry(.25, .02, 4, 16), D.iron, sx * .38, 0, 0, 0, Math.PI / 2, 0)); }
+  for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; g.add(Mesh(new THREE.CylinderGeometry(.006, .006, .78, 3), D.iron, 0, Math.cos(a) * .3, Math.sin(a) * .3, 0, 0, Math.PI / 2)); }
+  for (let k = 0; k < 7; k++) g.add(Mesh(new THREE.ConeGeometry(.04, .5, 5), D.plume, -.2 + k * .07, .5, 0, 0, 0, (k - 3) * .12));
+  return brkProp(g, { x, y: y + .33, z, ry, kind: 'dhak', hp: 1.2, mass: 9, size: [.8, .66, .66], m: 'crate', name: 'ঢাক' });
+}
+// a low brick planter with shrubs: low cover that bursts into bricks and leaves
+function dhkPlanter(D, T, x, z, w, ry = 0) {
+  const g = new THREE.Group(); g.add(Mesh(boxGeo(w, .5, .55), T.brick, 0, -.05, 0)); g.add(Mesh(boxGeo(w + .04, .06, .59), D.red, 0, .2, 0));
+  for (let k = 0; k < Math.round(w / .45); k++) g.add(Mesh(new THREE.IcosahedronGeometry(.24, 0), T.leaf, -w / 2 + .25 + k * .45, .38, 0, k, k * 2, 0));
+  return brkProp(g, { x, y: .3, z, ry, kind: 'planter', hp: 5, mass: 70, size: [w, .6, .55], frag: { n: 14, mats: [T.brick, T.brick, T.leaf, D.red], s: .14, spread: 1.4 }, m: 'crate', name: 'টব' });
+}
+// a brass lamp stand (pancha-pradip) away from the shrine: it topples with a clang
+function dhkLampStand(D, T, x, y, z) {
+  const g = new THREE.Group(); g.add(Mesh(new THREE.CylinderGeometry(.18, .22, .05, 12), T.brass, 0, -.55, 0)); g.add(Mesh(new THREE.CylinderGeometry(.025, .035, 1.0, 8), T.brass, 0, -.05, 0));
+  g.add(Mesh(new THREE.CylinderGeometry(.16, .06, .08, 12), T.brass, 0, .48, 0)); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; g.add(Mesh(new THREE.SphereGeometry(.02, 6, 5), T.flame, Math.cos(a) * .12, .55, Math.sin(a) * .12)); }
+  return brkProp(g, { x, y: y + .58, z, kind: 'lamp', hp: .6, mass: 3, size: [.4, 1.16, .4], metal: true, m: 'c-fit', shadow: false, name: 'প্রদীপ' });
+}
+
+export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, dhkCusp, dhkDevi, dhkDhak, dhkDome, dhkFinial, dhkFrame, dhkGrilleArch, dhkLampStand, dhkMats, dhkPlanter, dhkShivaRow, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCenser, tmpCnMats, tmpCompound, tmpDonBox, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpStoneLantern, tmpUpRoof, tmpUvPlane };
