@@ -193,6 +193,8 @@ const PXP_CFG = {
 PXP_CFG.bomb = PXP_CFG.train;
 // the pagoda yard and hall: offerings, lamps' oil pots, tea things; nothing hung on holy walls
 PXP_CFG.pagoda = { seed: 131, tops: ['crate', 'wall'], nTop: 6, top: ['kettle', 'glasses', 'jar'], nGround: 16, ground: ['flowers', 'kolshi', 'plant', 'bucket', 'flowers', 'handi', 'chair'], nWall: 6, wall: ['bulb'] };
+// the mosque yard and hall: flower pots, water pots, buckets and chairs; nothing hung on the qibla wall (nomark)
+PXP_CFG.mosque = { seed: 137, tops: ['crate'], nTop: 4, top: ['kettle', 'glasses'], nGround: 18, ground: ['flowers', 'kolshi', 'plant', 'bucket', 'flowers', 'chair', 'kolshi'], nWall: 6, wall: ['bulb'] };
 // dress the map just built: on counters and crates, against the walls on the ground, and up on the walls
 function pxpDress(id) {
   const C = PXP_CFG[id]; if (!C || (LEVELS[id].hostage && !PXD_HOST[id])) return;
@@ -360,7 +362,7 @@ function pxpGround(fix) {
    everything back. ---- */
 const PXD = { id: '', list: [], wrecks: [], gridT: 0 };
 // hostage maps that join in (Saimon, 2026-12-27: "add it in pagoda level"); their holy parts stay fixed (nomark)
-const PXD_HOST = { pagoda: 1 };
+const PXD_HOST = { pagoda: 1, mosque: 1 }; // চেতনা joined 2026-12-29 (Saimon: "add nvidia physx")
 function pxdOn(id) { const L = LEVELS[id]; return !!L && !TRAIN_ID[id] && (!L.hostage || !!PXD_HOST[id]); }
 const PXD_RULES = [
   // [material, kind, max height, max length, hp]

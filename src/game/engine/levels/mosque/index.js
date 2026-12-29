@@ -1,12 +1,13 @@
 import '../church/index.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, irand, rand } from '../../core/util.js';
 import { boxGeo, grain, stains, std, tex } from '../../world/textures.js';
 import { Mesh, bake, box, floorPlanes, level, pickR, put, seeded, solid, solids, tplane } from '../builder.js';
 import { ctex, dhakaMats, stdc } from '../../world/dhakaTextures.js';
 import { cng, rickshaw } from '../../world/props.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
-import { HOS_GAL_MOSQUE, brkClear, brkHitDecal, brkReset, hosAC, hosAim, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosJug, hosMats, hosRail, hosShoeRack, hosSpeaker, hosStandFan, hosTick, hosTube, hosYardDoves } from '../hostage/kit.js';
+import { HOS_GAL_MOSQUE, brkClear, brkProp, brkHitDecal, brkReset, hosAC, hosAim, hosChair, hosChandelier, hosChips, hosClock, hosDoveRM, hosDovesReset, hosFan, hosGal, hosHallDoves, hosJug, hosMats, hosRail, hosShoeRack, hosSpeaker, hosStandFan, hosTick, hosTube, hosYardDoves } from '../hostage/kit.js';
 import { addPane } from '../../physics/glass.js';
 
 /* ---- চেতনা, level ১৩: a hostage crisis in a grand mosque in Dhaka at dusk. Rebuilt after Saimon's pictures (2026-12-29): white
@@ -57,7 +58,7 @@ const mosqueLevel = {
     ],
   },
   impact: (hit, dir, w, src) => { brkHitDecal(hit, dir, w, src); hosChips(hit, dir, w); },
-  tick: dt => { hosTick(dt); hosYardDoves(dt, 0, 22, 6, 11, 9, 15); },
+  tick: dt => { hosTick(dt); hosYardDoves(dt, 0, 22, 6, 11, 9, 15); for (const [p, m] of level.userData.mosquePools || []) m.visible = p.state !== 2; },
   shot: p => { scarePigeons(p, 40); },
   aim: (b, t, eye) => hosAim(b, t, eye),
   round: () => { brkReset(); hosDovesReset(); },
@@ -173,7 +174,7 @@ const mosqueLevel = {
       globe: glow(0xfff1d2, 2.6), lamp: glow(0xffe1a8, 2.2),
       lawn: std(lawnT, { roughness: .95 }), bed: std(bedT, { roughness: 1 }), bark: std(barkT, { roughness: .9 }),
       frond: new THREE.MeshStandardMaterial({ map: frondT, alphaTest: .45, side: THREE.DoubleSide, roughness: .8 }),
-      flower: stdc(0xffffff, { roughness: .7 }), leaf: stdc(0x2f5a2a, { roughness: .9 }),
+      flower: stdc(0xffffff, { roughness: .7 }), flowerR: stdc(0xd8243a, { roughness: .7 }), flowerO: stdc(0xef6a1e, { roughness: .7 }), flowerP: stdc(0xe84f88, { roughness: .7 }), leaf: stdc(0x2f5a2a, { roughness: .9 }),
     };
   },
   build() {
@@ -183,6 +184,10 @@ const mosqueLevel = {
     PIGEON.perches = []; PIGEON.beacon = null; PIGEON.spin = [];
     const AP = (hw, y0, h, n = 12) => this.archPts(hw, y0, h, n);
     const WG = (pts, holes, d) => this.wallGeo(pts, holes, d);
+    this._pools = level.userData.mosquePools = []; // the light under a lamp goes out with it
+    // a group for a fitting that breaks: parts placed in the world, merged into one mesh per material round the fitting's centre
+    const kit = (parts, x, y, z) => { const g = new THREE.Group(), by = new Map(); for (const [geo, mat] of parts) { geo.translate(-x, -y, -z); if (!by.has(mat)) by.set(mat, []); by.get(mat).push(geo.index ? geo.toNonIndexed() : geo); } for (const [mat, gs] of by) g.add(new THREE.Mesh(gs.length > 1 ? mergeGeometries(gs) : gs[0], mat)); return g; };
+    const part = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { geo.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1))); return [geo, mat]; };
     const at = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; bake(m); return m; };
     // the outline of a wall whose lower edge runs over a row of arches: bays [{c, hw, y0, h}], x along the wall from x0 to x1
     const arcade = (bays, x0, x1, yTop) => {
@@ -221,22 +226,31 @@ const mosqueLevel = {
     };
     // a globe lamp: a bronze post with a cross of arms and five white globes
     const lampPost = (x, z, h = 4.2) => {
-      put(boxGeo(.42, .4, .42), K.bronze, x, .2, z); put(new THREE.CylinderGeometry(.06, .09, h, 8), K.bronze, x, h / 2, z);
-      for (const ry of [0, Math.PI / 2]) put(boxGeo(1.5, .06, .06), K.bronze, x, h - .45, z, 0, ry, 0);
-      for (const [dx, dz] of [[.72, 0], [-.72, 0], [0, .72], [0, -.72]]) { put(new THREE.CylinderGeometry(.04, .04, .14, 6), K.bronze, x + dx, h - .36, z + dz); put(new THREE.SphereGeometry(.22, 12, 9), K.globe, x + dx, h - .1, z + dz); }
-      put(new THREE.SphereGeometry(.25, 12, 9), K.globe, x, h + .25, z); solid(x, z, .24, .24, h, 0, 'c-pole');
-      put(new THREE.PlaneGeometry(9, 9), K.pool, x, .03, z, -Math.PI / 2);
+      const bul = K.globe.clone(), P = []; bul.ei0 = K.globe.emissiveIntensity;
+      P.push(part(boxGeo(.42, .4, .42), K.bronze, x, .2, z), part(new THREE.CylinderGeometry(.06, .09, h, 8), K.bronze, x, h / 2, z));
+      for (const ry of [0, Math.PI / 2]) P.push(part(boxGeo(1.5, .06, .06), K.bronze, x, h - .45, z, 0, ry, 0));
+      for (const [dx, dz] of [[.72, 0], [-.72, 0], [0, .72], [0, -.72]]) P.push(part(new THREE.CylinderGeometry(.04, .04, .14, 6), K.bronze, x + dx, h - .36, z + dz), part(new THREE.SphereGeometry(.22, 12, 9), bul, x + dx, h - .1, z + dz));
+      P.push(part(new THREE.SphereGeometry(.25, 12, 9), bul, x, h + .25, z));
+      const pr = brkProp(kit(P, x, h / 2, z), { x, y: h / 2, z, kind: 'lamppost', hp: 4, mass: 70, size: [.34, h, .34], bulbs: bul, glass: true, metal: true, m: 'c-pole', name: 'বাতির খুঁটি' });
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), K.pool); pool.rotation.x = -Math.PI / 2; pool.position.set(x, .03, z); level.add(pool); this._pools.push([pr, pool]);
       PIGEON.perches.push({ p: V(x, h + .52, z), used: null });
     };
     // a date palm: a leaning ringed trunk and a crown of drooping fronds
     const frondGeo = (() => { const g = new THREE.PlaneGeometry(.95, 3.3, 1, 8); g.rotateX(-Math.PI / 2); g.translate(0, 0, -1.65); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = -p.getZ(i); p.setY(i, .55 * t - .16 * t * t + Math.abs(p.getX(i)) * .25); } g.computeVertexNormals(); return g; })();
-    const palm = (x, z, h, lean = .06, solidOn = true) => {
-      const a = R() * 6.283, lx = Math.cos(a) * lean, lz = Math.sin(a) * lean, n = 6;
-      for (let i = 0; i < n; i++) { const t0 = i / n, y = h * (t0 + .5 / n); put(new THREE.CylinderGeometry(.19 - t0 * .05, .22 - t0 * .05, h / n + .02, 9), K.bark, x + lx * y, y, z + lz * y, lz, 0, -lx); }
+    const palm = (x, z, h, lean = .06) => {
+      const a = R() * 6.283, lx = Math.cos(a) * lean, lz = Math.sin(a) * lean, n = 6, P = [];
+      for (let i = 0; i < n; i++) { const t0 = i / n, y = h * (t0 + .5 / n); P.push(part(new THREE.CylinderGeometry(.19 - t0 * .05, .22 - t0 * .05, h / n + .02, 9), K.bark, x + lx * y, y, z + lz * y, lz, 0, -lx)); }
       const tx = x + lx * h, tz = z + lz * h;
-      put(new THREE.SphereGeometry(.32, 8, 6), K.bark, tx, h, tz);
-      for (let k = 0; k < 12; k++) { const ry = k / 12 * 6.283 + R() * .3, tilt = (k % 2 ? .25 : -.1) + R() * .15; const g = frondGeo.clone(); g.rotateX(tilt); g.rotateY(ry); g.translate(tx, h + .1, tz); put(g, K.frond); }
-      if (solidOn) solid(x, z, .44, .44, h, 0, 'c-pole');
+      P.push(part(new THREE.SphereGeometry(.32, 8, 6), K.bark, tx, h, tz));
+      for (let k = 0; k < 12; k++) { const ry = k / 12 * 6.283 + R() * .3, tilt = (k % 2 ? .25 : -.1) + R() * .15; const g = frondGeo.clone(); g.rotateX(tilt); g.rotateY(ry); g.translate(tx, h + .1, tz); P.push([g, K.frond]); }
+      return brkProp(kit(P, x, h / 2, z), { x, y: h / 2, z, kind: 'palm', hp: 9, mass: 240, size: [.44, h, .44], m: 'c-pole', name: 'খেজুর গাছ' });
+    };
+    // a little ring of globes on a rod, hung under a ceiling: shoot it and it drops
+    const ringB = (x, y, z, rings) => {
+      const bul = K.globe.clone(), P = [], R0 = rings[0][0]; bul.ei0 = K.globe.emissiveIntensity;
+      for (const [r, dy, n] of rings) { P.push(part(new THREE.TorusGeometry(r, .035, 6, 32), K.gold, x, y + dy, z, Math.PI / 2)); for (let k = 0; k < n; k++) { const a = k / n * 6.283; P.push(part(new THREE.SphereGeometry(.11, 8, 6), bul, x + Math.sin(a) * r, y + dy + .14, z + Math.cos(a) * r)); } }
+      const top = rings[rings.length - 1][1]; P.push(part(new THREE.CylinderGeometry(.015, .015, top + .5, 4), K.gold, x, y + (top + .5) / 2, z));
+      return brkProp(kit(P, x, y + top / 2 + .1, z), { x, y: y + top / 2 + .1, z, kind: 'chandelier', hp: 1.6, hang: true, mass: 10 + R0 * 8, size: [R0 * 2.1, top + .6, R0 * 2.1], bulbs: bul, glass: true, metal: true, m: 'c-fit', shadow: false, name: 'ঝাড়বাতি' });
     };
     const DH = 5.0, WX = 14.25, ZF = 6, ZB = -30.25, HW = 10, QH = 12, CX = 9.8, CT = 14.5, CR = 14.9, GC = 9.6, DZ = -11.85, DR = 9.3, WINZ = [-3.5, -10.5, -17.5, -24.5];
     const GY = 4.7, GT = 5.0, GZ0 = -24, GZ1 = .3, GE = 9.8;
@@ -283,13 +297,16 @@ const mosqueLevel = {
       for (const im of [bloom, lv]) { im.instanceMatrix.needsUpdate = true; im.receiveShadow = true; level.add(im); }
     }
     // bollard lights along the path's edges, globe lamps and palms beyond the beds
-    for (const sg of [-1, 1]) for (let z = 19; z < 36; z += 3.2) { const [x, zz] = along(z, sg * 3.68); put(boxGeo(.13, .5, .13), K.bronze, x, .25, zz); put(boxGeo(.17, .14, .17), K.lamp, x, .55, zz); put(new THREE.PlaneGeometry(2.4, 2.4), K.pool, x, .035, zz, -Math.PI / 2); }
+    for (const sg of [-1, 1]) for (let z = 19; z < 36; z += 3.2) { const [x, zz] = along(z, sg * 3.68), lm = K.lamp.clone(); lm.ei0 = K.lamp.emissiveIntensity;
+      const pr = brkProp(kit([part(boxGeo(.13, .5, .13), K.bronze, x, .25, zz), part(boxGeo(.17, .14, .17), lm, x, .55, zz)], x, .31, zz), { x, y: .31, z: zz, kind: 'bollard', hp: .6, mass: 6, size: [.17, .62, .17], bulbs: lm, glass: true, frag: { n: 7, mats: [K.bronze, lm], s: .05, spread: 1.4 }, m: 'c-fit', shadow: false, name: 'বাতি' });
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), K.pool); pool.rotation.x = -Math.PI / 2; pool.position.set(x, .035, zz); level.add(pool); this._pools.push([pr, pool]); }
     for (const z of [30.8, 25.5, 19.6]) for (const sg of [-1, 1]) lampPost(pathX(z) + sg * 6.4, z);
     for (const z of [34.5, 28.5, 22.6]) for (const sg of [-1, 1]) palm(pathX(z) + sg * 6.4, z, 6.2 + R() * 1.6);
     for (const [x, z, h] of [[-30, 14, 7.5], [30, 14, 7], [-31, 23, 8], [31, 22, 7.5], [-30, 31.5, 7], [30, 31, 8], [-24, 33.5, 6.5], [24, 33.5, 6.8], [-26, -8, 8], [26, -10, 7.5], [-25, -26, 7], [25, -27, 8], [-31, 0, 7], [31, 2, 7.2]]) palm(x, z, h);
     for (const [x, z] of [[-9.6, 12.7], [9.6, 12.7], [-16.6, 12.7], [16.6, 12.7], [-21.5, 16.6], [21.5, 16.6]]) lampPost(x, z);
     // marble planters with small palms on the plaza (cover)
-    for (const [x, z] of [[-7.4, 14.6], [7.4, 14.6], [-18.6, 14.6], [18.6, 14.6]]) { box(x, z, 1.5, 1.5, .7, K.whiteP); put(boxGeo(1.62, .1, 1.62), K.cream, x, .74, z); put(tplane(1.3, 1.3), K.bed, x, .71, z, -Math.PI / 2); palm(x, z, 3.4, .03, false); }
+    for (const [x, z] of [[-7.4, 14.6], [7.4, 14.6], [-18.6, 14.6], [18.6, 14.6]]) { box(x, z, 1.5, 1.5, .7, K.whiteP, 0, 'crate').nomark = false; put(boxGeo(1.56, .08, 1.56), K.cream, x, .72, z); put(tplane(1.3, 1.3), K.bed, x, .705, z, -Math.PI / 2);
+      for (let k = 0; k < 26; k++) { const fx = x + (R() - .5) * 1.15, fz = z + (R() - .5) * 1.15; put(new THREE.ConeGeometry(.12, .26, 5), K.leaf, fx, .83, fz); put(new THREE.IcosahedronGeometry(.07, 0), [K.flowerR, K.flowerO, K.flowerP][k % 3], fx, .97 + R() * .05, fz); } }
     { // the ablution area (অজুখানা): a marble wall of taps, a channel, a ledge to sit on, a white roof on slender columns
       box(-17, 20.3, 14.5, .4, 1.3, H.marble); put(boxGeo(14.5, .22, .5), H.marble, -17, .11, 19.6);
       put(boxGeo(14.5, .03, .32), M.water, -17, .225, 19.6);
@@ -417,7 +434,7 @@ const mosqueLevel = {
       g.position.set(3.4, 0, ZB + 2.65); bake(g);
       solid(3.4, ZB + 1.55, 1.0, 2.6, 2.6, 0, 'wall').nomark = true; }
     // the caretaker's room behind the side door in the west wall
-    { const e = solids.find(b => b.max.x < -13.9 && b.min.y === 0 && b.max.y === 1.0); if (e) { const zs = [e.min.z, e.max.z]; solids.splice(solids.indexOf(e), 1); solid(-WX, (zs[0] + -26.1) / 2, .5, -26.1 - zs[0], 1.0, 0, 'wall').mat = K.white; solid(-WX, (zs[1] + -23.9) / 2, .5, zs[1] + 23.9, 1.0, 0, 'wall').mat = K.white; }
+    { const e = solids.find(b => b.max.x < -13.9 && b.min.y === 0 && b.max.y === 1.0); if (e) { const zs = [e.min.z, e.max.z]; solids.splice(solids.indexOf(e), 1); for (const b of [solid(-WX, (zs[0] + -26.1) / 2, .5, -26.1 - zs[0], 1.0, 0, 'wall'), solid(-WX, (zs[1] + -23.9) / 2, .5, zs[1] + 23.9, 1.0, 0, 'wall')]) { b.mat = K.white; b.nomark = true; } } // part of the outer wall: kept off PhysX
       put(boxGeo(.52, 2.4, 2.2), H.door, -WX - .02, 1.2, -25); }
 
     // ---- the lower arcade: red and green marble columns with white capitals carry pointed arches under the gallery ----
@@ -545,9 +562,8 @@ const mosqueLevel = {
       const L = new THREE.PointLight(0xffd2a0, 42, 40, 1.4); L.position.set(0, y0 + 1.2, DZ); level.add(L);
       for (const sx of [-1, 1]) { const A = new THREE.PointLight(0xffcf98, 12, 26, 1.4); A.position.set(sx * 12, 6.8, -11); level.add(A); }
       // smaller fixed rings of globes in the aisles, the galleries and the corners of the hall
-      const ringG = (x, y, z, r, n) => { put(new THREE.TorusGeometry(r, .035, 6, 32), K.gold, x, y, z, Math.PI / 2); put(new THREE.CylinderGeometry(.015, .015, .9, 4), K.gold, x, y + .45, z); for (let k = 0; k < n; k++) { const a = k / n * 6.283; put(new THREE.SphereGeometry(.11, 8, 6), K.globe, x + Math.sin(a) * r, y + .14, z + Math.cos(a) * r); } };
-      for (const sx of [-1, 1]) { for (const z of [-21, -15, -9, -3]) { ringG(sx * 12, 3.75, z, .6, 8); ringG(sx * 12, 8.5, z + 1.5, .7, 10); } for (const z of [-27.5]) ringG(sx * 11.5, 10.5, z, 1.0, 12); }
-      for (const [x, z] of [[-6.5, -20.4], [6.5, -20.4], [-6.5, -3.3], [6.5, -3.3]]) { put(new THREE.CylinderGeometry(.015, .015, CT - 8.6, 4), K.gold, x, (CT + 8.6) / 2, z); ringG(x, 8.0, z, 1.6, 16); ringG(x, 8.9, z, .9, 10); }
+      for (const sx of [-1, 1]) { for (const z of [-21, -15, -9, -3]) { put(new THREE.CylinderGeometry(.015, .015, .3, 4), K.gold, sx * 12, GY - .15, z); ringB(sx * 12, 3.75, z, [[.6, 0, 8]]); ringB(sx * 12, 8.5, z + 1.5, [[.7, 0, 10]]); } ringB(sx * 11.5, 10.5, -27.5, [[1.0, 0, 12]]); }
+      for (const [x, z] of [[-6.5, -20.4], [6.5, -20.4], [-6.5, -3.3], [6.5, -3.3]]) { put(new THREE.CylinderGeometry(.015, .015, CT - 9.4, 4), K.gold, x, (CT + 9.4) / 2, z); ringB(x, 8.0, z, [[1.6, 0, 16], [.9, .9, 10]]); }
     }
     // ---- the doors ----
     for (const sx of [-1, 1]) {
