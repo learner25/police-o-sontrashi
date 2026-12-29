@@ -82,7 +82,6 @@ const pagodaLevel = {
     // ---- the courtyard: a paved path to the porch, lawns, the stupa, the bodhi tree, the bell pavilion, the monks' quarters ----
     put(tplane(5, 28), H.marble, 0, .014, 21.5, -Math.PI / 2);
     put(tplane(73, 30), C.flag, 0, .011, 21.5, -Math.PI / 2); // big grey flagstones, as in Saimon's photo
-    for (const sx of [-1, 1]) put(tplane(14, 20), H.grass, sx * 11, .016, 22, -Math.PI / 2);
     for (const [x, z, h] of [[-25, 10, 6], [27, 32, 6.5], [-28, 33, 6], [29, 9, 6]]) gTree(Gm, R, x, z, h);
     { // the stupa: three square terraces, a drum, a white bell-shaped dome with gold bands, the gold spire with its rings
       const X = 17, Z = 20;
@@ -218,6 +217,9 @@ const pagodaLevel = {
     tmpUpRoof(C, { x: 0, z: -13, y0: HT, W: 2 * WX + 4, D: ZF - ZB + .5 + 4, H: 6.5, tw: .02, td: 14, lift: 1.5, curve: 1.4, under: 2, rings: 10, per: 12, dragons: true, dragon: 1.5 });
     // brackets under its eave along the front (blue, green and red blocks), as in the photo
     for (let x = -12.6, k = 0; x <= 12.6; x += .7, k++) { put(boxGeo(.26, .36, .9), C.bracketBlk[k % 3], x, HT - .2, ZF + .7); put(boxGeo(.3, .14, 1.1), C.bracketBlk[(k + 1) % 3], x, HT + .02, ZF + .8); }
+    // the same bracket blocks under the eave all round, as in the photo
+    for (const sx of [-1, 1]) for (let z = ZB + .3, k = 0; z <= ZF; z += .7, k++) { put(boxGeo(.9, .36, .26), C.bracketBlk[k % 3], sx * (WX + .7), HT - .2, z); put(boxGeo(1.1, .14, .3), C.bracketBlk[(k + 1) % 3], sx * (WX + .8), HT + .02, z); }
+    for (let x = -12.6, k = 0; x <= 12.6; x += .7, k++) { put(boxGeo(.26, .36, .9), C.bracketBlk[k % 3], x, HT - .2, ZB - .7); put(boxGeo(.3, .14, 1.1), C.bracketBlk[(k + 1) % 3], x, HT + .02, ZB - .8); }
     // the upper storey over the front of the hall, as in Saimon's photo: red lattice walls between red posts, a painted bracket band and
     // a row of bracket blocks, the name board under its eave, and its own roof whose ridge runs across the front with a curl at each end
     { const UX = 7.5, UZ0 = .3, UZ1 = -11.7, UT = HT + 10.6, ME = HT + 6.9, UZ = (UZ0 + UZ1) / 2, UD = UZ0 - UZ1; // three tiers of roofs, as in Saimon's second photo: a second eave halfway up the upper storey
@@ -262,7 +264,7 @@ const pagodaLevel = {
       for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; const p = new THREE.SphereGeometry(.4, 8, 6); p.scale(.55, 1, .3); g.add(Mesh(p, T.gold, Math.cos(a) * 1.45, 1.72, -.3 + Math.sin(a) * .85, Math.sin(a) * .5, -a, -Math.cos(a) * .5)); }
       g.add(Mesh(new THREE.CylinderGeometry(1.5, 1.3, .3, 28), T.gold, 0, 1.65, -.3));
       g.position.set(0, .35, -29.4); bake(g);
-      tmpBuddha(T, 0, 2.15, -29.9, 2.5); // the Buddha on the lotus; two smaller seated figures on gold pedestals beside him, as in Saimon's photo
+      tmpBuddha(T, 0, 2.15, -30.1, 3.2); // the Buddha on the lotus; two smaller seated figures on gold pedestals beside him, as in Saimon's photo
       for (const sx of [-1, 1]) { put(boxGeo(1.2, 1.0, 1.0), T.gold, sx * 3.05, .85, -28.95); put(boxGeo(1.3, .08, 1.1), T.maroonP, sx * 3.05, 1.37, -28.95); tmpBuddha(T, sx * 3.05, 1.41, -29.0, .85); }
       solid(0, -29.4, 7.6, 2.2, 7.2, .35, 'wall').nomark = true;
     }
@@ -279,7 +281,10 @@ const pagodaLevel = {
     for (const z of [3.2, -3, -9, -15, -21]) { put(new THREE.PlaneGeometry(23.2, .12), C.inlay, 0, .017, z, -Math.PI / 2); for (const sx of [-1, 1]) { put(new THREE.RingGeometry(.6, .72, 24), C.inlay, sx * 6.1, .018, z, -Math.PI / 2); put(new THREE.CircleGeometry(.22, 8), T.gold, sx * 4.9, .018, z, -Math.PI / 2); } }
     put(new THREE.PlaneGeometry(23.2, .25), C.inlay, 0, .017, 5.6, -Math.PI / 2); put(new THREE.PlaneGeometry(23.2, .25), C.inlay, 0, .017, -25.6, -Math.PI / 2);
     // a red carpet down the middle from the door to the dais
-    put(tmpUvPlane(3.2, 31.4, 1, 31.4 / 4), C.carpet, 0, .02, -10.15, -Math.PI / 2);
+    put(tmpUvPlane(3.2, 31.4, 1, 31.4 / 4), C.carpet, 0, .022, -10.15, -Math.PI / 2);
+    put(tplane(22.8, 31.0), C.carpetRed, 0, .019, -10.15, -Math.PI / 2); // red carpet over the whole floor, as in Saimon's photo
+    for (const [z, i] of [[2, 10], [-10, 12], [-22, 12]]) { const li = new THREE.PointLight(0xffd08a, i, 22, 1.4); li.position.set(0, 7.5, z); level.add(li); }
+    { const li = new THREE.SpotLight(0xffe2a0, 40, 18, .5, .6, 1.2); li.position.set(0, 9.5, -22); li.target.position.set(0, 4, -30); level.add(li); level.add(li.target); }
     // prayer mats in rows on the floor
     for (const z of [-2, -6, -10, -18, -22]) for (const x of [-3.2, 3.2, -9.2, 9.2]) put(tplane(3, 1.1), T.mat, x, .016, z, -Math.PI / 2);
     // columns down the hall, after Saimon's photo: red, stencilled with gold diamonds, a gold base and a gold lotus capital; under the high roof they reach the purlin
