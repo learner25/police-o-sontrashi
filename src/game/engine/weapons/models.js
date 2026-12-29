@@ -1,5 +1,10 @@
 import '../world/posters.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
+import { seeded } from '../levels/builder.js';
+import { envUsers } from '../world/sky.js';
+import { host } from '../../host.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { V } from '../core/util.js';
 import { vmCam } from '../core/renderer.js';
 import { makeFlash } from '../fx/vehicleDamage.js';
@@ -241,6 +246,177 @@ const WEAPONS = {
   knife: { slot: 'melee', name: 'প্রজাপতি ছুরি', short: 'প্রজাপতি ছুরি', melee: true, speed: 1.15, scale: 1.05, hip: V(.085, -.105, -.31), ads: V(.085, -.105, -.31), stats: [.6, .5, 0, 1], desc: '' },
 };
 const PRIMARIES = ['carbine', 'kestrel', 'smg', 'shotgun', 'sniper', 'lmg', 'chaingun', 'policegun'], SECONDARIES = ['pistol', 'dual', 'hammer', 'sawnoff'];
+/* ---------------- guns from Saimon's Blender file (Studio_12.blend) ----------------
+   guns.glb (public/guns.glb here; the single-page version inlines it) holds ten guns, converted by
+   dev/guns/export_guns.py: each top-level node is named after a weapon id and is in metres, muzzle at the origin on the
+   bore axis, -z forward, +y up, +x the gun's right. Children <id>__body / __slide / __pump / __barrels are the moving parts.
+   realGun() builds each weapon with the same hooks the old box models had (muzzle, port, slides, pump, barrels, hands,
+   scope), placed so its pistol grip sits where the old hand was; the police gun, sawn-off and knife keep their old models. */
+let GUNGLB = null;
+{
+  try {
+    const el = null; let buf; // the guns are a real file here (public/guns.glb)
+    if (el && el.textContent.trim().length > 1000) {
+      const bin = atob(el.textContent.replace(/\s+/g, '')); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); buf = u.buffer;
+    } else { const r = await fetch(host.gunsUrl); if (!r.ok) throw new Error('guns.glb ' + r.status); buf = await r.arrayBuffer(); }
+    const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
+    const gg = await gl.parseAsync(buf, '');
+    GUNGLB = {}; for (const c of [...gg.scene.children]) GUNGLB[c.name] = c;
+  } catch (e) { console.warn('gun models', e); GUNGLB = null; }
+}
+// surface detail made in code (no image files): brushed metal, stippled polymer, wood grain; UVs are box-projected at 10 per metre
+function gunTex(size, height, kind) {
+  const h = new Float32Array(size * size); height(h, size);
+  const d = new Uint8Array(size * size * 4), k = kind === 'normal';
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x, o = i * 4;
+    if (k) {
+      const hx = h[y * size + (x + 1) % size] - h[y * size + (x + size - 1) % size], hy = h[((y + 1) % size) * size + x] - h[((y + size - 1) % size) * size + x];
+      const nx = -hx, ny = -hy, nz = 1, L = Math.hypot(nx, ny, nz);
+      d[o] = (nx / L * .5 + .5) * 255; d[o + 1] = (ny / L * .5 + .5) * 255; d[o + 2] = (nz / L * .5 + .5) * 255; d[o + 3] = 255;
+    } else { const v = Math.max(0, Math.min(255, h[i] * 255)); d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255; }
+  }
+  const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8;
+  if (kind === 'color') t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true; return t;
+}
+const GUNMAT = (() => {
+  const R = seeded(77), S = 256;
+  const blur = (h, n, rx, ry) => { const t = new Float32Array(h.length); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, c = 0; for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) { a += h[((y + j + n) % n) * n + (x + i + n) % n]; c++; } t[y * n + x] = a / c; } h.set(t); };
+  // brushed: fine streaks along u, a few long scratches
+  const brushed = gunTex(S, (h, n) => { for (let i = 0; i < h.length; i++) h[i] = R() * .5; blur(h, n, 6, 0); for (let k = 0; k < 40; k++) { const y = Math.floor(R() * n), x0 = Math.floor(R() * n), L = 20 + R() * 120, a = (R() - .5) * .3; for (let s = 0; s < L; s++) { const x = (x0 + s) % n, yy = (y + Math.round(s * a) + n) % n; h[yy * n + x] -= .9; } } for (let i = 0; i < h.length; i++) h[i] *= .55; }, 'normal');
+  // stipple: polymer grip texture
+  const stipple = gunTex(S, (h, n) => { for (let i = 0; i < h.length; i++) h[i] = R(); blur(h, n, 1, 1); for (let i = 0; i < h.length; i++) h[i] = h[i] > .55 ? 1.6 : 0; blur(h, n, 1, 1); }, 'normal');
+  // cast / cerakote: soft orange-peel
+  const peel = gunTex(S, (h, n) => { for (let i = 0; i < h.length; i++) h[i] = R(); blur(h, n, 3, 3); for (let i = 0; i < h.length; i++) h[i] *= 2.5; }, 'normal');
+  // roughness variation: smudges and wear
+  const rough = gunTex(S, (h, n) => { for (let i = 0; i < h.length; i++) h[i] = R(); blur(h, n, 9, 9); for (let i = 0; i < h.length; i++) h[i] = .7 + (h[i] - .5) * 2.2 + (R() < .004 ? -.3 : 0); }, 'gray');
+  // wood: grain lines along u with pores
+  const grainH = (h, n) => { const ph = []; for (let k = 0; k < 6; k++) ph.push(R() * 6.28); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n; const w = v * 34 + Math.sin(u * 6.28 * 2 + ph[0]) * 1.2 + Math.sin(u * 6.28 * 5 + ph[1]) * .35 + Math.sin(v * 6.28 * 3 + ph[2]) * .6; h[y * n + x] = .5 + .5 * Math.sin(w * 3.14) * (.6 + .4 * Math.sin(w * .7 + ph[3])) + (R() < .02 ? -.6 : 0); } };
+  const woodN = gunTex(S, (h, n) => { grainH(h, n); for (let i = 0; i < h.length; i++) h[i] *= .35; }, 'normal');
+  const woodC = gunTex(S, (h, n) => { grainH(h, n); blur(h, n, 1, 0); for (let i = 0; i < h.length; i++) h[i] = .62 + .38 * h[i]; }, 'color');
+  const M = (o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ roughnessMap: rough }, o)); envUsers.push(m); return m; /* makeEnv gives them the sky reflection when a level is built */ };
+  const NS = (x) => new THREE.Vector2(x, x);
+  return {
+    'Blued steel': M({ color: 0x1b1f25, metalness: .9, roughness: .36, normalMap: brushed, normalScale: NS(.35), envMapIntensity: 1.1 }),
+    'Graphite': M({ color: 0x15171a, metalness: .35, roughness: .55, normalMap: peel, normalScale: NS(.3), envMapIntensity: .7 }),
+    'Rubber': M({ color: 0x111214, metalness: 0, roughness: .82, normalMap: stipple, normalScale: NS(.9), envMapIntensity: .4 }),
+    'Tungsten': M({ color: 0x2a2d31, metalness: .9, roughness: .32, normalMap: brushed, normalScale: NS(.3), envMapIntensity: 1 }),
+    'Titanium': M({ color: 0x6b7178, metalness: .95, roughness: .28, normalMap: brushed, normalScale: NS(.25), envMapIntensity: 1.1 }),
+    'Chrome': M({ color: 0xd4d8dc, metalness: 1, roughness: .16, normalMap: brushed, normalScale: NS(.12), envMapIntensity: 1.3 }),
+    'Satin': M({ color: 0x9aa1a8, metalness: 1, roughness: .3, normalMap: brushed, normalScale: NS(.3), envMapIntensity: 1.2 }),
+    'Sand': M({ color: 0x8c7556, metalness: .1, roughness: .62, normalMap: peel, normalScale: NS(.35), envMapIntensity: .6 }),
+    'Walnut': M({ color: 0x6e3a1e, map: woodC, metalness: 0, roughness: .42, normalMap: woodN, normalScale: NS(.5), envMapIntensity: .7 }),
+    'Mahogany': M({ color: 0x4a1c10, map: woodC, metalness: 0, roughness: .48, normalMap: woodN, normalScale: NS(.4), envMapIntensity: .6 }),
+    'Brass': M({ color: 0xc9a04a, metalness: 1, roughness: .26, envMapIntensity: 1.2 }),
+    'Oxide': M({ color: 0x8a1810, metalness: .05, roughness: .45, normalMap: peel, normalScale: NS(.2), envMapIntensity: .6 }),
+    'Canvas': M({ color: 0x4b4a2e, metalness: 0, roughness: .95, normalMap: stipple, normalScale: NS(.5), envMapIntensity: .3 }),
+    'Shadow': M({ color: 0x060607, metalness: .2, roughness: .7, envMapIntensity: .3 }),
+    lens: M({ color: 0x0a1626, metalness: .9, roughness: .04, envMapIntensity: 1.6 }),
+    tube: M({ color: 0x141619, metalness: .55, roughness: .42, normalMap: peel, normalScale: NS(.25), envMapIntensity: .9 }),
+  };
+})();
+// UVs are box-projected here (10 per metre) from each vertex's position and normal, so the file carries no UVs
+const _gup = V(), _gun = V(), _gum = new THREE.Matrix3();
+function gunUV(o) {
+  const g = o.geometry; if (g.attributes.uv || !g.attributes.normal) return;
+  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+  o.updateWorldMatrix(true, false); const M = o.matrixWorld; _gum.getNormalMatrix(M);
+  for (let i = 0; i < p.count; i++) {
+    _gup.fromBufferAttribute(p, i).applyMatrix4(M); _gun.fromBufferAttribute(n, i).applyMatrix3(_gum);
+    const ax = Math.abs(_gun.x), ay = Math.abs(_gun.y), az = Math.abs(_gun.z);
+    if (ax >= ay && ax >= az) { uv[i * 2] = -_gup.z * 10; uv[i * 2 + 1] = _gup.y * 10; }
+    else if (ay >= az) { uv[i * 2] = _gup.x * 10; uv[i * 2 + 1] = -_gup.z * 10; }
+    else { uv[i * 2] = _gup.x * 10; uv[i * 2 + 1] = _gup.y * 10; }
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+if (GUNGLB) for (const id in GUNGLB) { GUNGLB[id].updateWorldMatrix(false, true); GUNGLB[id].traverse(o => { if (o.isMesh) { gunUV(o); o.material = GUNMAT[o.material.name] || GUNMAT.Graphite; o.castShadow = true; } }); }
+// anchors measured on each converted gun, in metres from the muzzle (z toward the stock, y up from the bore):
+// grip = where the shooting hand holds, fore = support hand, sight = height of the iron-sight line, port = ejection port,
+// rail = [top of the rail, from z, to z] for a scope, travel = slide stroke; og = where the old model's hand was (model units)
+const GX = {
+  carbine: { grip: [.565, -.09], fore: [.15, -.085], sight: .052, port: [.47, .008], pw: .016, rail: [.033, .3, .52], scope: 'dot', og: [0, -.09, .11], adsZ: -.04 },
+  kestrel: { grip: [.61, -.1], fore: [.27, -.02], sight: .068, port: [.52, .01], pw: .016, rail: [.032, .34, .6], scope: '2x', og: [0, -.09, -.11], adsZ: -.03 },
+  smg: { grip: [.38, -.1], fore: [.19, -.06], sight: .092, port: [.5, .01], pw: .02, og: [0, -.09, .1], adsZ: -.06 },
+  shotgun: { grip: [.62, -.06], fore: [.2, -.05], sight: .028, port: [.42, 0], pw: .018, og: [0, -.08, .12] },
+  sniper: { grip: [.9, -.09], fore: [.5, -.02], port: [.78, .012], pw: .018, rail: [.04, .52, .96], scope: 'long', og: [0, -.09, .13] },
+  lmg: { grip: [.74, -.12], fore: [.42, -.04], sight: .047, port: [.6, .01], pw: .022, og: [0, -.1, .12], adsZ: -.04 },
+  chaingun: { grip: [.78, .02], fore: [.58, .075], port: [.6, -.03], pw: .05, og: [0, .025, .2] },
+  pistol: { grip: [.17, -.065], sight: .018, port: [.1, .01], pw: .014, travel: .03, og: [0, -.07, .05] },
+  hammer: { grip: [.23, -.07], sight: .036, port: [.16, .025], pw: .016, travel: .04, muzzle: [0, .019], og: [0, -.07, .05] },
+  dual: { grip: [.17, -.075], sight: .0095, port: [.12, 0], pw: .014, travel: .028, muzzle: [0, -.011], og: [0, -.07, .05], noAds: true },
+};
+function gunScope(X) {
+  const [top, z0, z1] = X.rail, sc = new THREE.Group(), T = GUNMAT.tube, kind = X.scope;
+  const r = kind === 'long' ? .019 : kind === '2x' ? .017 : .015, L = kind === 'long' ? .3 : kind === '2x' ? .16 : .1;
+  const zc = (z0 + z1) / 2, y = top + .014 + r;
+  const tube = (r1, r2, len, z, mat = T) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 28), mat); m.rotation.x = Math.PI / 2; m.position.set(0, y, z); m.castShadow = true; sc.add(m); return m; };
+  tube(r, r, L, zc);
+  if (kind === 'long') { tube(r * 1.45, r, .06, zc - L / 2 - .03); tube(r * 1.25, r * 1.25, .05, zc + L / 2 + .02); tube(.009, .009, .03, zc - .02).rotation.set(0, 0, 0); }
+  else { tube(r * 1.15, r, .03, zc - L / 2 - .012); tube(r * 1.08, r * 1.08, .025, zc + L / 2 + .01); }
+  const lens = (z, rr) => { const m = new THREE.Mesh(new THREE.CircleGeometry(rr, 24), GUNMAT.lens); m.position.set(0, y, z); m.rotation.y = z < zc ? Math.PI : 0; sc.add(m); };
+  lens(zc - L / 2 - (kind === 'long' ? .061 : .028), r * (kind === 'long' ? 1.35 : 1.05)); lens(zc + L / 2 + (kind === 'long' ? .046 : .023), r * 1.02);
+  for (const dz of [-L * .3, L * .3]) { // rings clamped to the rail
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r + .003, .0035, 8, 24), GUNMAT['Blued steel']); ring.position.set(0, y, zc + dz); sc.add(ring);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(.026, .014 + r * .6, .016), GUNMAT['Blued steel']); base.position.set(0, top + (.014 + r * .6) / 2, zc + dz); sc.add(base);
+  }
+  return sc;
+}
+function realGun(id, arms) {
+  const X = GX[id], s = WEAPONS[id].scale, g = new THREE.Group(), src = GUNGLB[id];
+  // og is the old hand position in model units; the gun's grip lands there
+  const O = V(X.og[0], X.og[1] - X.grip[1] / s, X.og[2] - X.grip[0] / s);
+  const at = (x, y, z) => V(O.x + x / s, O.y + y / s, O.z + z / s);
+  const frame = () => { const f = new THREE.Group(); f.position.copy(O); f.scale.setScalar(1 / s); return f; };
+  const one = (host, kids) => { // one copy of the gun into host (a model-unit group); returns its moving parts
+    const parts = {}, body = frame(); host.add(body);
+    for (const c of src.children) {
+      const k = c.name.split('__')[1], n = c.clone(true);
+      if (k === 'slide' || k === 'pump') { const f = frame(); f.add(n); host.add(f); parts[k] = f; } else { body.add(n); parts[k] = n; }
+    }
+    parts.body = body; return parts;
+  };
+  g.realGun = id; g.gunO = O;
+  const mz = X.muzzle || [0, 0], muzzle = new THREE.Object3D();
+  if (id === 'dual') {
+    g.sides = []; g.slides = [];
+    for (const x of [-.12, .12]) {
+      const p = new THREE.Group(); p.position.x = x; p.rotation.z = x < 0 ? .1 : -.1;
+      const parts = one(p);
+      const m1 = new THREE.Object3D(); m1.position.copy(at(0, mz[1], -.005)); p.add(m1);
+      const port = new THREE.Object3D(); port.position.copy(at(x < 0 ? -X.pw : X.pw, X.port[1], X.port[0])); p.add(port);
+      if (arms) p.add(bx(.05, .07, .08, gloveM, .004, -.07, .05), limb(V(.006, -.1, .08), V(x > 0 ? .1 : -.1, -.32, .5), .045, sleeveM));
+      g.add(p); g.sides.push({ muzzle: m1, port }); g.slides.push({ m: parts.slide, z0: parts.slide.position.z, travel: X.travel / s, blow: 0 });
+    }
+    g.muzzle = g.sides[1].muzzle; g.port = g.sides[1].port;
+    return g;
+  }
+  const parts = one(g);
+  muzzle.position.copy(at(0, mz[1], -.005)); g.add(muzzle); g.muzzle = muzzle;
+  const port = new THREE.Object3D(); port.position.copy(at(X.pw, X.port[1], X.port[0])); g.add(port); g.port = port;
+  g.slides = [];
+  if (parts.slide) g.slides.push({ m: parts.slide, z0: parts.slide.position.z, travel: X.travel / s, blow: 0 });
+  if (parts.barrels) g.barrels = parts.barrels;
+  if (X.rail) { const sc = gunScope(X); parts.body.add(sc); g.scopeParts = sc; g.irons = new THREE.Group(); g.add(g.irons); }
+  if (arms) {
+    const grip = at(0, X.grip[1], X.grip[0]);
+    if (X.fore) {
+      const fh = twoHands(g, grip, at(0, X.fore[1], X.fore[0]));
+      if (parts.pump) { g.pumpParts = [parts.pump, ...fh]; for (const m of g.pumpParts) m.userData.z0 = m.position.z; }
+    } else pistolHands(g);
+  } else if (parts.pump) { g.pumpParts = [parts.pump]; parts.pump.userData.z0 = parts.pump.position.z; }
+  return g;
+}
+if (GUNGLB) for (const id in GX) {
+  if (!GUNGLB[id]) continue;
+  MODELS[id] = arms => realGun(id, arms);
+  // aim down the gun's own iron sights: the sight line on the camera axis
+  const X = GX[id], w = WEAPONS[id];
+  if (X.sight != null && !X.noAds) w.ads = V(w.ads.x, -((X.og[1] - X.grip[1] / w.scale) * w.scale + X.sight), w.ads.z + (X.adsZ || 0));
+}
+// ---- end guns ----
 const vm = new THREE.Group(); vmCam.add(vm);
 const VM = {};
 for (const id in WEAPONS) {

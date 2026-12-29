@@ -7,6 +7,7 @@ import * as THREE from 'three/webgpu';
 import { host } from './host.js';
 
 host.soldiersUrl = import.meta.env.BASE_URL + 'soldiers.glb';
+host.gunsUrl = import.meta.env.BASE_URL + 'guns.glb';
 
 // R3F accepts an async gl factory: the same renderer and options the original page created, initialised before use
 async function createRenderer({ canvas }) {
