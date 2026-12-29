@@ -13,6 +13,7 @@ import { addPane } from '../../physics/glass.js';
 
 
 
+
 /* ---- রথ, level ১২: a hostage crisis in an old church in Dhaka. The gang has taken the compound; worshippers and staff are held
    in the pews. Stage one is the courtyard, stage two the nave (the doors go in, the world slows, the doves burst out), stage three
    the boss, বিচ্ছু, with a hostage held in front of him by the vestry door. Inside, a tall Gothic nave of warm stone after Saimon's
@@ -482,16 +483,45 @@ const churchLevel = {
       put(boxGeo(.02, CW - HT - .9, ZC - .25 - ZB), RM.dark, sx * (AX + .27), (CW + HT + .9) / 2, (ZC - .25 + ZB) / 2);
       for (const wz of WINZ) gable(sx * (WX + .3), wz, sx * Math.PI / 2, .95, W2 + .25, 2.4, sx * .05, 0);
     }
-    // the west front in dark stone: upright tracery ribs clear of the rose, the doorway and the aisles' blind lancets, bands across, crockets up the gable
-    for (let x = -10.9; x <= 10.9; x += .45) {
-      const ax = Math.abs(x), b = ax > 5.35 ? HT + 1.05 * (11.5 - ax) / 6.15 - .35 : RT + RH * (1 - ax / 5.6) - .45;
-      let a = 4.6; if (ax < 3.8) a = 8.0;
-      const spans = []; if (ax < 2.95) { const d = Math.sqrt(2.95 * 2.95 - x * x); spans.push([a, 15.6 - d], [15.6 + d, b]); } else if (Math.abs(ax - 8.3) < .9) spans.push([a, 4.2], [9.8, b]); else spans.push([a, b]);
-      for (const [y0, y1] of spans) if (y1 - y0 > .2) put(boxGeo(.12, y1 - y0, .18), RM.darkL, x, (y0 + y1) / 2, ZF + .34);
+    // the west front (Saimon, 2026-12-29: the low gable with the round window read as a small church of its own): one tall screen of
+    // dark stone joins the two towers, 34 m high under a steep crocketed gable, with a great pointed window over the porch, tall blind
+    // windows to either side, dense upright tracery and bands across; it stands just in front of the old front wall
+    { const FZ = ZF + .42, FT = 34, FH = 12, FW = 11.25;
+      const m = new THREE.Mesh(this.wallGeo([[-FW, 0], [-1.75, 0], [-1.75, 4.2], [1.75, 4.2], [1.75, 0], [FW, 0], [FW, FT], [0, FT + FH], [-FW, FT]], [], .3), RM.dark); m.position.set(0, 0, FZ); bake(m);
+      for (const sx of [-1, 1]) solid(sx * 6.5, FZ, 9.5, .3, FT, 0, 'wall').mat = RM.dark;
+      solid(0, FZ, 3.5, .3, FT - 4.2, 4.2, 'wall').mat = RM.dark;
+      const fz = FZ + .17, WW = 4.4, WS0 = 10.5, WSP = 24.5, WHH = 5.5;
+      // the great window: dark glass, six lights, tracery of three circles in its head, two hoods, and a tall gable over it
+      const win = [[-WW, WS0]].concat(this.archPts(WW, WSP, WHH, 14)).concat([[WW, WS0]]);
+      put(new THREE.ShapeGeometry(new THREE.Shape(win.map(([x, y]) => new THREE.Vector2(x, y)))), H.blackP, 0, 0, fz);
+      for (let i = 1; i < 6; i++) put(boxGeo(.16, WSP - WS0 - .9, .2), RM.darkL, -WW + i * WW / 3, (WS0 + WSP - .9) / 2, fz + .05);
+      for (let i = 0; i < 6; i++) tube(this.archPts(WW / 6 - .08, WSP - 1.7, .9, 4).map(([x, y]) => V(-WW + (i + .5) * WW / 3 + x, y, fz + .05)), .07, RM.darkL);
+      put(boxGeo(WW * 2, .18, .2), RM.darkL, 0, WSP - .8, fz + .05);
+      for (const [x, y, r] of [[-2.2, WSP + 1.0, 1.3], [2.2, WSP + 1.0, 1.3], [0, WSP + 3.3, 1.4]]) put(new THREE.TorusGeometry(r, .09, 6, 22), RM.darkL, x, y, fz + .05);
+      for (const r of [.15, .45]) tube(this.archPts(WW + r, WSP, WHH + r, 14).map(([x, y]) => V(x, y, fz + .08 + r * .2)), .15, RM.darkL);
+      gable(0, fz + .1, 0, WW + .8, WSP + WHH - 1.8, 9.5, 0, .05);
+      // the blind windows beside it, each under its own gable
+      for (const sx of [-1, 1]) { const cx = sx * 8.2, bw = 1.5, b0 = 7.5, bsp = 20.0, bh = 2.8;
+        put(new THREE.ShapeGeometry(new THREE.Shape([[cx - bw, b0]].concat(this.archPts(bw, bsp, bh, 8).map(([x, y]) => [cx + x, y])).concat([[cx + bw, b0]]).map(([x, y]) => new THREE.Vector2(x, y)))), H.blackP, 0, 0, fz);
+        put(boxGeo(.14, bsp - b0, .2), RM.darkL, cx, (b0 + bsp) / 2, fz + .05);
+        tube(this.archPts(bw + .15, bsp, bh + .15, 8).map(([x, y]) => V(cx + x, y, fz + .1)), .12, RM.darkL);
+        gable(cx, fz + .1, 0, bw + .5, bsp + bh - 1.0, 5.5, 0, .05);
+        pinnacle(sx * 10.7, FT, fz, .45, 5.5); }
+      // upright tracery over the rest of the screen, clear of the windows and the doorway; bands across; crockets up the gable
+      for (let x = -FW + .35; x <= FW - .35; x += .45) {
+        const ax = Math.abs(x), top = FT + FH * (1 - ax / FW) - .5, spans = [];
+        let lo = ax < 3.6 ? 9.6 : 1.2;
+        if (ax < WW + .6) { spans.push([lo, WS0 - .6]); lo = this.archY(WW + .6, WSP, WHH + .6, Math.min(ax, WW + .59)) + .4; }
+        else if (Math.abs(ax - 8.2) < 1.8) { spans.push([lo, 7.0]); lo = this.archY(1.8, 20.0, 3.1, Math.min(Math.abs(ax - 8.2), 1.79)) + .4; }
+        spans.push([lo, top]);
+        for (const [y0, y1] of spans) if (y1 - y0 > .25) put(boxGeo(.12, y1 - y0, .18), RM.darkL, x, (y0 + y1) / 2, fz + .1);
+      }
+      for (const y of [5.2, 9.6, 27.0, FT - .3]) put(boxGeo(FW * 2, .24, .32), RM.darkL, 0, y, fz + .12);
+      for (let x = -FW + .5; x < FW; x += .9) for (const y of [5.2, 27.0]) if (Math.abs(x) > 2.2 || y > 10) tube(this.archPts(.38, y - .95, .65, 4).map(([p, q]) => V(x + .45 + p, q, fz + .14)), .045, RM.darkL);
+      for (let k = 1; k < 14; k++) { const t = k / 14; for (const s of [-1, 1]) put(new THREE.ConeGeometry(.18, .6, 4), RM.darkL, s * FW * (1 - t), FT + FH * t + .35, fz + .1); }
+      put(boxGeo(.26, 2.4, .26), RM.darkD, 0, FT + FH + 1.2, fz); put(boxGeo(1.2, .26, .26), RM.darkD, 0, FT + FH + 1.6, fz);
+      gable(0, 9.75, 0, 3.4, 4.75, 5.2, 0, .05); // a tall gable over the porch
     }
-    for (const y of [4.4, 8.0, 12.4, 18.8]) put(boxGeo(y > HT ? 10.9 : 23, .22, .3), RM.darkL, 0, y, ZF + .36);
-    for (let k = 1; k < 10; k++) { const t = k / 10; for (const s of [-1, 1]) put(new THREE.ConeGeometry(.16, .55, 4), RM.darkL, s * 5.6 * (1 - t), RT + RH * t + .35, ZF + .3); }
-    gable(0, 9.75, 0, 3.4, 4.75, 5.2, 0, .05); // a tall gable over the porch
     // ---- the two west towers: square stages with buttressed corners, tall pointed openings under gables and upright tracery, an
     // octagonal lantern, and an openwork spire with crockets up every edge and a finial at the top (all out of reach of the fight) ----
     for (const sx of [-1, 1]) {
