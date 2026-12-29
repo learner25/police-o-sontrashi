@@ -96,9 +96,9 @@ const mosqueLevel = {
     }, 1.05);
     // the portal's bands: interlaced eight-point stars in grey-blue on white, gold dots
     const bandT = tex(256, (g, s) => {
-      g.fillStyle = '#e8ebee'; g.fillRect(0, 0, s, s); g.strokeStyle = '#6f87a3'; g.lineWidth = 5;
+      g.fillStyle = '#ece4d2'; g.fillRect(0, 0, s, s); g.strokeStyle = '#1f4a82'; g.lineWidth = 8; // Saimon's renders: blue and teal geometric tile round the arches
       for (const [cx, cy] of [[0, 0], [s, 0], [0, s], [s, s], [s / 2, s / 2]]) { for (let r = 0; r < 2; r++) { g.save(); g.translate(cx, cy); g.rotate(r * Math.PI / 4); g.strokeRect(-46, -46, 92, 92); g.restore(); } g.beginPath(); g.arc(cx, cy, 22, 0, 7); g.stroke(); }
-      g.strokeStyle = '#9aadc2'; g.lineWidth = 3; for (const [cx, cy] of [[s / 2, 0], [0, s / 2], [s, s / 2], [s / 2, s]]) { g.save(); g.translate(cx, cy); g.rotate(Math.PI / 4); g.strokeRect(-26, -26, 52, 52); g.restore(); }
+      g.strokeStyle = '#2b8a8c'; g.lineWidth = 6; for (const [cx, cy] of [[s / 2, 0], [0, s / 2], [s, s / 2], [s / 2, s]]) { g.save(); g.translate(cx, cy); g.rotate(Math.PI / 4); g.strokeRect(-26, -26, 52, 52); g.restore(); }
       g.fillStyle = '#c9a44c'; for (const [cx, cy] of [[0, 0], [s, 0], [0, s], [s, s], [s / 2, s / 2]]) { g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.fill(); }
       grain(g, s, 5);
     }, .9);
@@ -116,12 +116,13 @@ const mosqueLevel = {
     }, 1.3);
     // the hall's walls: panels of coloured geometric tile in cream frames
     const wallT = tex(256, (g, s) => {
-      g.fillStyle = '#6e2a1e'; g.fillRect(0, 0, s, s); const cols = ['#8f3a2c', '#2f5e4c', '#2c4866', '#b08a3c'], c = s / 4;
+      g.fillStyle = '#4a1a12'; g.fillRect(0, 0, s, s); const cols = ['#7a2a1c', '#93602a', '#5a3320', '#7c2f2a'], c = s / 4; // Saimon's renders: warm reds, browns and gold, not bright mosaic
       for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = i * c + c / 2, y = j * c + c / 2, k = (i * 3 + j) % 4; g.fillStyle = cols[k]; g.fillRect(i * c + 3, j * c + 3, c - 6, c - 6);
         g.fillStyle = '#e9cf8a'; g.save(); g.translate(x, y); for (let r = 0; r < 2; r++) { g.rotate(Math.PI / 4); g.fillRect(-13, -13, 26, 26); } g.restore(); g.fillStyle = cols[(k + 2) % 4]; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); }
+      g.strokeStyle = '#c9a24e'; g.lineWidth = 2; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.save(); g.translate(i * c + c / 2, j * c + c / 2); g.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, r = k % 2 ? c * .22 : c * .42; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.stroke(); g.restore(); }
       g.strokeStyle = '#d9b45a'; g.lineWidth = 4; g.strokeRect(2, 2, s - 4, s - 4); stains(g, s, 10, '30,10,5', .04, .1, 8, 40); grain(g, s, 10);
-    }, 2.0);
-    const innerT = tex(256, (g, s) => { g.fillStyle = '#e6cfa2'; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(160,110,50,.35)'; g.lineWidth = 2; for (const [cx, cy] of [[0, 0], [s, 0], [0, s], [s, s], [s / 2, s / 2]]) { g.beginPath(); g.arc(cx, cy, s / 3, 0, 7); g.stroke(); } g.fillStyle = 'rgba(176,120,52,.5)'; for (const [cx, cy] of [[s / 2, 0], [0, s / 2], [s, s / 2], [s / 2, s]]) { g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); } grain(g, s, 8); }, 1.6);
+    }, 1.3);
+    const innerT = tex(256, (g, s) => { g.fillStyle = '#b98a4e'; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(232,196,110,.55)'; g.lineWidth = 2; for (const [cx, cy] of [[0, 0], [s, 0], [0, s], [s, s], [s / 2, s / 2]]) { g.beginPath(); g.arc(cx, cy, s / 3, 0, 7); g.stroke(); } g.fillStyle = 'rgba(120,52,30,.6)'; for (const [cx, cy] of [[s / 2, 0], [0, s / 2], [s, s / 2], [s / 2, s]]) { g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); } grain(g, s, 8); }, 1.6);
     const ceilT = tex(256, (g, s) => {
       g.fillStyle = '#c98a45'; g.fillRect(0, 0, s, s); g.strokeStyle = '#f0cf80'; g.lineWidth = 5; g.strokeRect(0, 0, s, s); g.beginPath(); g.arc(s / 2, s / 2, s / 3, 0, 7); g.stroke();
       g.fillStyle = '#8a4520'; g.save(); g.translate(s / 2, s / 2); for (let r = 0; r < 2; r++) { g.rotate(Math.PI / 4); g.fillRect(-34, -34, 68, 68); } g.restore();
@@ -172,7 +173,7 @@ const mosqueLevel = {
       lit: new THREE.MeshStandardMaterial({ map: litW, emissiveMap: litW, emissive: 0xffbf6a, emissiveIntensity: 2.4, roughness: .5, side: THREE.DoubleSide }),
       day: new THREE.MeshStandardMaterial({ map: dayW, emissiveMap: dayW, emissive: 0xfff0d6, emissiveIntensity: 1.35, roughness: .5, side: THREE.DoubleSide }),
       redM: std(marbleCol('#8e2f2a', '235,200,180'), { roughness: .18 }), greenM: std(marbleCol('#2f5a44', '200,230,210'), { roughness: .18 }), whiteM: std(marbleCol('#f1ede6', '150,145,140'), { roughness: .25 }),
-      inner: std(innerT, { roughness: .6, side: THREE.DoubleSide, emissive: 0x3a2410, emissiveIntensity: .18 }), spandrel: std(spandT, { roughness: .6, emissive: 0x3a1e0a, emissiveIntensity: .15 }), wallTile: std(wallT, { roughness: .35, color: 0xb3a089, side: THREE.DoubleSide }), ceil: std(ceilT, { roughness: .7, side: THREE.DoubleSide, emissive: 0x3a1c08, emissiveIntensity: .2 }),
+      inner: std(innerT, { roughness: .6, side: THREE.DoubleSide, emissive: 0x3a2410, emissiveIntensity: .18 }), spandrel: std(spandT, { roughness: .6, emissive: 0x3a1e0a, emissiveIntensity: .15 }), wallTile: std(wallT, { roughness: .35, color: 0xd6c2a8, side: THREE.DoubleSide }), ceil: std(ceilT, { roughness: .7, side: THREE.DoubleSide, emissive: 0x3a1c08, emissiveIntensity: .2 }),
       dome: new THREE.MeshStandardMaterial({ map: domeT, emissiveMap: domeT, roughness: .65, side: THREE.BackSide, emissive: 0xffd2a0, emissiveIntensity: .24 }),
       pool: new THREE.MeshBasicMaterial({ map: poolT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffb066 }),
       drumIn: stdc(0xe7cf9c, { roughness: .6, side: THREE.BackSide }),
@@ -361,10 +362,10 @@ const mosqueLevel = {
       // the lit lattice over the door, the bands round each arch, the rectangular frame round it all
       { const P = AP(2.2, 6.6, 2.8, 12), sh = new THREE.Shape([new THREE.Vector2(-2.2, 3.45), new THREE.Vector2(2.2, 3.45), ...P.slice().reverse().map(p => new THREE.Vector2(p[0], p[1]))]); put(new THREE.ShapeGeometry(sh), K.lit, 0, 0, 6.27); }
       put(boxGeo(3.6, .22, .08), K.goldTrim, 0, 3.32, 6.29);
-      at(archBand(3.6, 9.6, 4.5, .55, 0), K.band, 0, 0, PZ + .01); at(archBand(4.18, 9.6, 5.08, .12, 0), K.goldTrim, 0, 0, PZ + .012);
+      at(archBand(3.6, 9.6, 4.5, .9, 0), K.band, 0, 0, PZ + .01); at(archBand(4.18, 9.6, 5.08, .12, 0), K.goldTrim, 0, 0, PZ + .012);
       at(archBand(2.9, 8.2, 3.6, .3, 0), K.trim, 0, 0, 9.01); at(archBand(2.2, 6.6, 2.8, .14, 0), K.goldTrim, 0, 0, 7.61);
-      for (const sx of [-1, 1]) put(tplane(.6, 15.3), K.band, sx * 4.95, 7.65, PZ + .012);
-      put(tplane(10.5, .6), K.band, 0, 15.6, PZ + .012);
+      for (const sx of [-1, 1]) put(tplane(.9, 15.3), K.band, sx * 4.95, 7.65, PZ + .012);
+      put(tplane(10.8, .9), K.band, 0, 15.6, PZ + .012);
       put(boxGeo(PW * 2 + .3, .3, 4.9), K.whiteP, 0, PH + .15, 8.55);
       for (const sx of [-1, 1]) { put(new THREE.CircleGeometry(.5, 32), K.band, sx * 3.8, 13.3, PZ + .016); put(new THREE.TorusGeometry(.52, .05, 6, 32), K.gold, sx * 3.8, 13.3, PZ + .02); } merlons(-PW, PZ - .1, PW, PZ - .1, PH + .3, .85, .9);
       box(0, 6.35, 7.2, .2, PH - CR, K.white, CR, 'wall', false);
@@ -578,6 +579,9 @@ const mosqueLevel = {
       // smaller fixed rings of globes in the aisles, the galleries and the corners of the hall
       for (const sx of [-1, 1]) { for (const z of [-21, -15, -9, -3]) { put(new THREE.CylinderGeometry(.015, .015, .3, 4), K.gold, sx * 12, GY - .15, z); ringB(sx * 12, 3.75, z, [[.6, 0, 8]]); ringB(sx * 12, 8.5, z + 1.5, [[.7, 0, 10]]); } ringB(sx * 11.5, 10.5, -27.5, [[1.0, 0, 12]]); }
       for (const [x, z] of [[-6.5, -20.4], [6.5, -20.4], [-6.5, -3.3], [6.5, -3.3]]) { put(new THREE.CylinderGeometry(.015, .015, CT - 9.4, 4), K.gold, x, (CT + 9.4) / 2, z); ringB(x, 7.2, z, [[2.5, 0, 24], [1.6, .9, 16], [.8, 1.7, 8]]); }
+      // more globes, as in Saimon's renders: rings at the middle of each side of the dome, and a lit globe on every post of the gallery rails
+      for (const [x, z] of [[-6.8, DZ], [6.8, DZ], [0, -21.6], [0, -2.1]]) { put(new THREE.CylinderGeometry(.015, .015, CT - 8.6, 4), K.gold, x, (CT + 8.6) / 2, z); ringB(x, 7.9, z, [[1.9, 0, 20], [1.1, .8, 12]]); }
+      for (const sx of [-1, 1]) for (let z = GZ0 + .6; z < GZ1; z += 1.25) { put(new THREE.CylinderGeometry(.03, .03, .22, 6), K.gold, sx * (GE - .05), GY + GT * 0 + 1.18, z); put(new THREE.SphereGeometry(.1, 8, 6), K.globe, sx * (GE - .05), GY + 1.36, z); }
     }
     // ---- the doors ----
     for (const sx of [-1, 1]) {
