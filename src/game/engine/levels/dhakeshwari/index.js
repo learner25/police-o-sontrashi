@@ -7,7 +7,7 @@ import { dhakaMats } from '../../world/dhakaTextures.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gulshanMats } from '../gulshan/kit.js';
 import { brkClear, brkHitDecal, brkReset, hosAim, hosChair, hosChandelier, hosChips, hosDoveRM, hosDovesReset, hosGal, hosHallDoves, hosMats, hosPew, hosTick, hosVase, hosYardDoves } from '../hostage/kit.js';
-import { HOS_GAL_TEMPLE, ancElephant, ancMats, ancPillar, ancShrine, ancStambha, ancVimana, dhkCusp, dhkDevi, dhkDhak, dhkFrame, dhkGrilleArch, dhkLampStand, dhkMats, dhkPlanter, hosDesk, hosLantern, hosUpper, tmpBell, tmpDurga, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls } from '../temples/kit.js';
+import { HOS_GAL_TEMPLE, ancDust, ancElephant, ancGrime, ancMats, ancPillar, ancRockFace, ancShrine, ancStambha, ancVimana, dhkCusp, dhkDevi, dhkDhak, dhkFrame, dhkGrilleArch, dhkLampStand, dhkMats, dhkPlanter, hosDesk, hosLantern, hosUpper, tmpBell, tmpDurga, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls } from '../temples/kit.js';
 import { PXK, pxpMats } from '../physx/kit.js';
 
 /* ---- ঢাকেশ্বরী, level ১৫, as an ancient temple (2026-12-29, Saimon's three photos, dev/temples/ref_dhak_ancient: "Replace ঢাকেশ্বরী").
@@ -20,8 +20,8 @@ import { PXK, pxpMats } from '../physx/kit.js';
    side. Stages: the court, the hall, then the boss, হায়েনা. Holy parts never take a mark; no writing; the gang belongs to no faith.
    The real-photo version built earlier the same day is kept in dev/temples/dhakeshwari_real_version.js ---- */
 const dhakeshwariLevel = {
-  name: 'ঢাকেশ্বরী', sky: ['#9dbbd8', '#f1dcb2'], fog: [0xd6c3a0, 40, 175], sun: [0xffdba4, 3.3], hemi: [0xe8dcc8, 0x5a4a38, 1.5],
-  sunPos: [-38, 22, 14], sunDisc: 0xffdcaa,
+  name: 'ঢাকেশ্বরী', sky: ['#8fb2d6', '#efdcbc'], fog: [0xd8c8ac, 45, 190], sun: [0xffe2b8, 3.8], hemi: [0xd6e0ea, 0x5e4a36, 1.05],
+  sunPos: [-30, 40, 22], sunDisc: 0xffdcaa,
   tip: 'ঢাকেশ্বরী মন্দিরে জিম্মি সংকট · F চাপলে ঝাঁপ (স্লো মোশন)',
   civNames: ['ভক্ত', 'পুরোহিত', 'দর্শনার্থী', 'ফুলওয়ালি', 'ছাত্রী', 'মন্দিরের কর্মচারী', 'ভক্ত', 'বৃদ্ধা', 'দোকানদার'],
   jumpV: 5.4,
@@ -74,7 +74,8 @@ const dhakeshwariLevel = {
     put(tplane(73, 73), A.slab, 0, .009, 0, -Math.PI / 2);
     // ---- the rock walls of the pit: dark basalt cliffs, uneven tops with boulders and dry scrub ----
     { const seg = (x0, x1, fixed, alongX, sgn) => { for (let a = x0; a < x1 - .01; a += 6) { const b = Math.min(x1, a + 6), h = 13 + R() * 5, c = (a + b) / 2, L = b - a;
-          const [x, z, w, d] = alongX ? [c, fixed + sgn * 3, L, 6] : [fixed + sgn * 3, c, 6, L]; box(x, z, w, d, h, A.basalt);
+          const [x, z, w, d] = alongX ? [c, fixed + sgn * 3, L, 6] : [fixed + sgn * 3, c, 6, L]; solid(x, z, w, d, h, 0, 'wall').mat = A.basalt; put(boxGeo(w, h + .4, d), A.basaltD, x + (alongX ? 0 : sgn * .6), (h + .4) / 2, z + (alongX ? sgn * .6 : 0));
+          put(ancRockFace(L + 1.2, h + 1, (a * 7 + fixed) | 0, 1.0), A.basalt, alongX ? c : fixed + sgn * .35, (h + 1) / 2, alongX ? fixed + sgn * .35 : c, 0, alongX ? (sgn > 0 ? Math.PI : 0) : (sgn > 0 ? -Math.PI / 2 : Math.PI / 2), 0);
           for (let i = 0; i < 3; i++) { const rx = alongX ? a + R() * L : fixed + sgn * (1 + R() * 4), rz = alongX ? fixed + sgn * (1 + R() * 4) : a + R() * L; put(new THREE.IcosahedronGeometry(1 + R() * 1.6, 0), A.basaltD, rx, h + .3, rz, R() * 3, R() * 3, 0);
             const sc = new THREE.SphereGeometry(1, 7, 5); sc.scale(1.4 + R(), .5, 1.2 + R()); put(sc, R() < .5 ? A.scrub : A.shrub, rx + 1.5, h + .2, rz - 1); } } };
       seg(-36.5, 36.5, -36.5, true, -1); seg(-36.5, -6.4, 36.5, true, 1); seg(6.4, 36.5, 36.5, true, 1); seg(-36.5, 36.5, -36.5, false, -1); seg(-36.5, 36.5, 36.5, false, 1);
@@ -92,6 +93,11 @@ const dhakeshwariLevel = {
       for (let z = 29, k = 0; z <= 33.5; z += 2.2, k++) PXK.flowers(PM, 34.2, 0, z, k, k + 2);
       for (const x of [-34, -18]) dhkLampStand(D, T, x, 0, 6.6);
       gallery(-35.4, -30, 35, 'x'); gallery(35.4, -30, 12, 'x'); gallery(35.4, 28, 34.5, 'x'); gallery(35.4, -34, -9, 'z'); gallery(35.4, 9, 34, 'z');
+    }
+    { // drifted dust and sand on the paving, pebbles and broken stone along the foot of the rock walls and pillars
+      for (let i = 0; i < 34; i++) { const x = -34 + R() * 68, z = -2 + R() * 37, r = 1.5 + R() * 3.5; put(new THREE.PlaneGeometry(r * 2, r * 1.4), ancDust(), x, .02 + i * .0004, z, -Math.PI / 2, 0, R() * 3); }
+      for (let i = 0; i < 120; i++) { const side = i % 4, t = -34 + R() * 68, o = 34.6 - R() * 1.2; const [x, z] = side === 0 ? [-o, t * .5 + 2] : side === 1 ? [o, t * .5 + 2] : side === 2 ? [t, o] : [t * .3 + (t > 0 ? 11 : -11), 6.8 + R() * .8];
+        if (Math.abs(x) < 7 && z > 30) continue; put(new THREE.IcosahedronGeometry(.06 + R() * .16, 0), R() < .5 ? A.basaltD : A.sandD, x, .05, z, R() * 3, R() * 3, R() * 3); }
     }
     // ---- the gate house (gopuram) in carved sandstone: a passage with a carved lintel, a storey of niches over it, a barrel-vaulted top
     // with a row of pot finials ----
@@ -209,6 +215,12 @@ const dhakeshwariLevel = {
     for (const fz of [ZF + .27, ZF - .27]) { for (const sx of [-1, 1]) put(boxGeo(.4, 4.4, .12), A.sandD, sx * 1.95, 2.2, fz); put(boxGeo(4.4, .45, .14), A.sandD, 0, 4.4, fz); }
     for (const y of [.4, 4.8, HT - .5]) put(boxGeo(2 * WX + .1, .3, .14), A.sandD, 0, y, ZF + .3);
     tmpSideWalls({ WX, ZF, ZB, HT, WINZ, LOW: 1.0, W1: 3.4, B2: 5.4, W2: 7.6, mat: A.sand, panes: A.jali, trim: A.sandD });
+    for (const sx of [-1, 1]) { const ox = sx * (WX + .25);
+      put(boxGeo(.7, .4, 38.9), A.sandD, ox + sx * .35, .2, -13); const tor = new THREE.CylinderGeometry(.22, .22, 38.7, 10, 1, false, 0, Math.PI); tor.rotateX(Math.PI / 2); put(tor, A.sandP, ox + sx * .25, .62, -13, 0, 0, sx > 0 ? -Math.PI / 2 : Math.PI / 2); put(boxGeo(.4, .3, 38.7), A.sandD, ox + sx * .2, 1.0, -13);
+      for (const z of [3.2, -4, -10, -16, -22, -27, -31.2]) { put(boxGeo(.22, HT - 1.2, .6), A.sandP, ox + sx * .11, 1.15 + (HT - 1.2) / 2, z); put(boxGeo(.36, .3, .8), A.sandD, ox + sx * .18, HT - .2, z); }
+      put(new THREE.PlaneGeometry(38.6, 1.8), ancGrime(), ox + sx * .72, .9, -13, 0, sx * Math.PI / 2, 0); }
+    put(boxGeo(2 * WX + 1.4, .4, .7), A.sandD, 0, .2, ZF + .55); put(new THREE.PlaneGeometry(2 * WX - 4, 1.6), ancGrime(), 0, .8, ZF + .92);
+    for (const x of [-12.6, -9.8, -7, -4.2, 4.2, 7, 9.8, 12.6]) put(boxGeo(.6, HT - 1, .22), A.sandP, x, .5 + (HT - 1) / 2, ZF + .36);
     for (const sx of [-1, 1]) for (const y of [.4, 4.6, 8.4]) { put(new THREE.PlaneGeometry(38.5, .3), A.sandD, sx * (WX + .26), y, -13, 0, sx * Math.PI / 2, 0); put(new THREE.PlaneGeometry(38, .2), A.sandD, sx * (WX - .26), y, -13, 0, -sx * Math.PI / 2, 0); }
     solid(0, -13, 27, 38.5, .4, HT, 'roof');
     put(tplane(26, 38), A.sandP, 0, HT - .02, -13, Math.PI / 2);

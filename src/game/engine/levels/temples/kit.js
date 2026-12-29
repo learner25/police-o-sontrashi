@@ -825,13 +825,14 @@ function ancMats() {
   const relief = ctex(512, 256, (g, w, h) => { g.fillStyle = '#6a5a48'; g.fillRect(0, 0, w, h); const r = seeded(31);
     for (let i = 0; i < 16; i++) { const x = 20 + i * 31 + r() * 6, y = 120 + r() * 60; g.fillStyle = '#8a7660'; g.beginPath(); g.arc(x, y - 52, 8, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - 9, y - 42); g.lineTo(x + 9, y - 42); g.lineTo(x + 12, y); g.lineTo(x - 12, y); g.fill(); g.fillRect(x - 3, y, 6, 40); }
     for (const y of [20, 236]) { g.fillStyle = '#4a3e32'; g.fillRect(0, y - 8, w, 16); } stains(g, w, 20, '30,24,18', .05, .15, 10, 60); });
+  const R = (kind, pal, tile, seed, o = {}) => new THREE.MeshStandardMaterial({ ...ancRelief(kind, pal, tile, seed), ...o });
   const m = ancMats.m = {
-    sand: std(carved('#b98a5c', '#6e4a2c', '#d4ab7c', 3.2), { roughness: .95 }), sandP: std(rock('#b48658', 4), { roughness: .95 }), sandD: std(rock('#8e6440', 3), { roughness: .95 }),
-    basalt: std(rock('#56514b', 7), { roughness: .95 }), basaltC: std(carved('#5d5852', '#2c2926', '#77716a', 3.2), { roughness: .95 }), basaltD: std(rock('#3a3632', 4), { roughness: .95 }),
-    slab: std(slab, { roughness: .8 }), scrub: stdc(0xa8925a, { roughness: 1 }), shrub: stdc(0x6b7a3a, { roughness: 1 }), dark: stdc(0x1a1714, { roughness: 1 }),
+    sand: R('carved', [[92, 60, 36], [218, 176, 128], [60, 45, 30]], 3.2, 3), sandP: R('ashlar', [[100, 70, 44], [214, 172, 124], [70, 52, 34]], 3.6, 5), sandD: R('ashlar', [[78, 50, 30], [176, 130, 88], [50, 36, 24]], 3, 7),
+    basalt: R('rock', [[34, 32, 30], [124, 118, 110], [22, 20, 18]], 7, 11), basaltC: R('carved', [[30, 28, 26], [132, 126, 118], [18, 16, 14]], 3.2, 13), basaltD: R('rock', [[26, 24, 22], [92, 88, 82], [16, 14, 12]], 4, 17),
+    slab: R('slab', [[70, 60, 48], [200, 182, 154], [92, 76, 56]], 4.5, 19), scrub: stdc(0xa8925a, { roughness: 1 }), shrub: stdc(0x6b7a3a, { roughness: 1 }), dark: stdc(0x1a1714, { roughness: 1 }),
     jali: [new THREE.MeshStandardMaterial({ map: jali, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .9 })],
     relief: new THREE.MeshStandardMaterial({ map: relief, roughness: .9 }), wood: stdc(0x4a2e1a, { roughness: .8 }),
-    sandDS: std(rock('#b48658', 4), { roughness: .95, side: THREE.DoubleSide }),
+    sandDS: R('ashlar', [[100, 70, 44], [214, 172, 124], [70, 52, 34]], 3.6, 5, { side: THREE.DoubleSide }),
     rosette: new THREE.MeshStandardMaterial({ map: ctex(256, 256, (g, w) => { g.fillStyle = '#a57a50'; g.fillRect(0, 0, w, w); const c = w / 2;
       for (let r = 124; r > 10; r -= 14) { g.strokeStyle = r % 28 ? '#6e4a2c' : '#d4ab7c'; g.lineWidth = 5; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); }
       for (const [r, n, l] of [[96, 24, 16], [64, 16, 14], [34, 10, 12]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283; g.fillStyle = '#c99c6c'; g.beginPath(); g.ellipse(c + Math.cos(a) * r, c + Math.sin(a) * r, l, l * .45, a, 0, 7); g.fill(); g.strokeStyle = '#6e4a2c'; g.lineWidth = 2; g.stroke(); }
@@ -910,4 +911,87 @@ function ancVimana(A, T, x, z, y0, W, D, n = 11, th = 2.3) {
   g.position.set(x, 0, z); bake(g); return y + 1.8;
 }
 
-export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, ancElephant, ancMats, ancPillar, ancShrine, ancStambha, ancVimana, dhkCusp, dhkDevi, dhkDhak, dhkFrame, dhkGrilleArch, dhkLampStand, dhkMats, dhkPlanter, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCenser, tmpCnMats, tmpCompound, tmpDonBox, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpStoneLantern, tmpUpRoof, tmpUvPlane };
+/* ---- realistic stone for the ancient ঢাকেশ্বরী (Saimon 2026-12-29: "looks so unrealistic.. make it realisitic"): every stone is a
+   height field worked out pixel by pixel (carved mouldings, pilasters, niches with figures, ashlar courses, fractured rock, worn floor
+   slabs) and turned into a colour map, a normal map (so light catches the carving) and a roughness map, with weathering, grime streaks
+   under the ledges and pitting ---- */
+function ancNoise(seed) { // tileable value noise and fbm on a period of p cells
+  const H = (x, y, p) => { x = ((x % p) + p) % p; y = ((y % p) + p) % p; let h = (x * 374761393 + y * 668265263 + seed * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+  const n = (x, y, p) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = H(xi, yi, p), b = H(xi + 1, yi, p), c = H(xi, yi + 1, p), d = H(xi + 1, yi + 1, p); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  return (x, y, p, oct = 4) => { let s = 0, w = .5, f = 1; for (let o = 0; o < oct; o++) { s += w * n(x * p * f, y * p * f, p * f); w *= .5; f *= 2; } return s; };
+}
+function ancRelief(kind, pal, tile, seed = 1, S = 512) {
+  const N = ancNoise(seed), h = new Float32Array(S * S), grime = new Float32Array(S * S), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const u = i / S, v = j / S, k = j * S + i; let y = 0, g = 0; // v = 0 at the top of the picture
+    if (kind === 'carved') {
+      // mouldings top and bottom: a rounded torus, a flat fillet, a row of dentils, a band of lotus petals
+      if (v < .06) y = .75 + .25 * Math.sin(v / .06 * Math.PI);
+      else if (v < .09) y = .55;
+      else if (v < .14) y = (Math.floor(u * 32) % 2) ? .8 : .45;
+      else if (v > .9) { const t = (v - .9) / .1; y = .6 + .35 * Math.sin(t * Math.PI); }
+      else if (v > .84) { const pu = (u * 16) % 1, t = (v - .84) / .06; y = .5 + .45 * Math.max(0, Math.sin(pu * Math.PI)) * (1 - t * .6); }
+      else { // the wall: pilasters with flutes, and between them a niche with a standing figure under a carved arch, and lattice panels
+        const pu = (u * 2) % 1;
+        if (pu < .16) { y = .82 + (Math.abs(((pu * 5 * 6) % 1) - .5) < .12 ? -.12 : 0); if (Math.abs(v - .48) < .02 || Math.abs(v - .2) < .02) y = .95; }
+        else { const nx = (pu - .58) / .3, nyTop = .3;
+          const inNiche = Math.abs(nx) < .72 && v > nyTop - .04 + .1 * (1 - Math.sqrt(Math.max(0, 1 - (nx / .72) ** 2))) && v < .8;
+          if (inNiche) { y = .18;
+            const fx = nx / .72, fy = (v - .3) / .5; // the figure: head, torso, hips, legs, arms
+            const head = (fx * fx) / .02 + ((fy - .12) ** 2) / .006 < 1, torso = Math.abs(fx) < .2 - fy * .05 && fy > .18 && fy < .5, legs = Math.abs(Math.abs(fx) - .08) < .07 && fy >= .5 && fy < .95,
+              arms = Math.abs(Math.abs(fx) - .3) < .06 && fy > .2 && fy < .45, crown = Math.abs(fx) < .1 && fy > .02 && fy < .07;
+            if (head || torso || legs || arms || crown) y = .55 + .3 * Math.sqrt(Math.max(0, 1 - fx * fx * 6)) * (torso ? 1 : .8);
+          } else { y = .62; if (v < .3 && v > .17) y = .62 + .25 * Math.max(0, Math.sin(((pu - .16) / .84) * Math.PI * 5)); if (v > .8) y = .7; }
+        }
+      }
+      y += (N(u, v, 8, 4) - .5) * .12 + (N(u, v, 32, 2) - .5) * .06; // weathering
+      g = sm(.0, 1, N(u, v * .25 + .3, 4, 3)) * sm(.14, .5, v) * .7 + sm(.75, 1, v) * .35; // grime runs down from the ledges and gathers at the foot
+    } else if (kind === 'ashlar') {
+      const row = Math.floor(v * 6), bu = (u * 3 + (row % 2) * .5) % 1, bv = (v * 6) % 1, e = Math.min(bu, 1 - bu, bv * 2, (1 - bv) * 2);
+      y = sm(0, .04, e) * (.75 + (N(Math.floor(u * 3 + (row % 2) * .5) / 3 + .1, row / 6, 3, 1) - .5) * .2) + (N(u, v, 16, 4) - .5) * .18;
+      g = sm(.2, 1, N(u * .5, v * .2, 4, 3)) * .6 + (1 - sm(0, .03, e)) * .4;
+    } else if (kind === 'rock') {
+      const f = N(u, v, 4, 5), cr = Math.abs(N(u * 2, v * .3, 4, 3) - .5); y = f * .8 + sm(0, .06, cr) * .35 - (cr < .02 ? .3 : 0) + Math.sin(v * 40 + N(u, v, 4, 2) * 6) * .04;
+      g = sm(.4, .8, N(u, v * .2, 6, 3)) * .8;
+    } else if (kind === 'slab') {
+      const row = Math.floor(v * 3), off = N(row / 3, .5, 3, 1), bu = (u * 2 + off) % 1, bv = (v * 3) % 1, e = Math.min(bu, 1 - bu, bv * 1.5, (1 - bv) * 1.5);
+      y = sm(0, .03, e) * (.8 + (N(Math.floor(u * 2 + off) / 2, row / 3, 2, 1) - .5) * .3) + (N(u, v, 16, 4) - .5) * .1 - (N(u, v, 64, 1) > .82 ? .15 : 0);
+      g = (1 - sm(0, .05, e)) * .6 + sm(.3, .9, N(u, v, 3, 3)) * .4;
+    }
+    h[k] = y; grime[k] = g;
+  }
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+  const cC = mk(), cN = mk(), cR = mk(), gC = cC.getContext('2d'), gN = cN.getContext('2d'), gR = cR.getContext('2d');
+  const iC = gC.createImageData(S, S), iN = gN.createImageData(S, S), iR = gR.createImageData(S, S), [lo, hi, gr] = pal, st = kind === 'rock' ? 5 : 7;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const k = j * S + i, at = (x, y) => h[((y + S) % S) * S + ((x + S) % S)];
+    const dx = (at(i + 1, j) - at(i - 1, j)) * st, dy = (at(i, j - 1) - at(i, j + 1)) * st, l = Math.hypot(dx, dy, 1);
+    iN.data[k * 4] = (-dx / l * .5 + .5) * 255; iN.data[k * 4 + 1] = (-dy / l * .5 + .5) * 255; iN.data[k * 4 + 2] = (1 / l * .5 + .5) * 255; iN.data[k * 4 + 3] = 255;
+    const cav = Math.max(0, Math.min(1, h[k] * 1.1)), t = .25 + .75 * cav, vr = (N(i / S, j / S, 6, 3) - .5) * .25, gg = grime[k];
+    for (let c = 0; c < 3; c++) iC.data[k * 4 + c] = Math.max(0, Math.min(255, (lo[c] + (hi[c] - lo[c]) * t) * (1 + vr) * (1 - gg * .35) + gr[c] * gg * .35));
+    iC.data[k * 4 + 3] = 255; const r = 200 + (1 - cav) * 40 - gg * 30; iR.data[k * 4] = iR.data[k * 4 + 1] = iR.data[k * 4 + 2] = r; iR.data[k * 4 + 3] = 255;
+  }
+  gC.putImageData(iC, 0, 0); gN.putImageData(iN, 0, 0); gR.putImageData(iR, 0, 0);
+  const T = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / tile, 1 / tile); t.anisotropy = 8; return t; };
+  return { map: T(cC, true), normalMap: T(cN), roughnessMap: T(cR), normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1, metalness: 0 };
+}
+// grime at the foot of a wall: dark and dusty at the ground, fading upwards (a plane laid against the wall)
+function ancGrime() { if (ancGrime.m) return ancGrime.m;
+  const t = ctex(128, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(40,30,20,0)'); gr.addColorStop(.6, 'rgba(50,38,24,.35)'); gr.addColorStop(1, 'rgba(70,55,35,.75)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(30,22,14,${rand(.05, .2)})`; g.fillRect(rand(0, w), rand(h * .3, h), rand(1, 3), rand(6, 40)); } });
+  t.wrapS = THREE.RepeatWrapping; return ancGrime.m = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }); }
+// dust and sand drifted on the floor (decal)
+function ancDust() { if (ancDust.m) return ancDust.m;
+  const t = ctex(256, 256, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 10, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(196,168,120,.6)'); gr.addColorStop(1, 'rgba(196,168,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 400; i++) { const a = rand(0, 6.283), r = Math.sqrt(rand(0, 1)) * w * .45; g.fillStyle = `rgba(${rand(150, 200) | 0},${rand(125, 165) | 0},${rand(85, 120) | 0},${rand(.1, .35)})`; g.fillRect(w / 2 + Math.cos(a) * r, w / 2 + Math.sin(a) * r, 2, 2); } });
+  return ancDust.m = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3 }); }
+// a rock face: a plane cut into many cells, pushed in and out by noise, so the cliff is broken and uneven (faces +z before rotation)
+function ancRockFace(w, h, seed = 1, amp = .9) {
+  const g = new THREE.PlaneGeometry(w, h, Math.max(2, Math.round(w / 1.2)), Math.max(2, Math.round(h / 1.2))), p = g.attributes.position, uv = g.attributes.uv, N = ancNoise(seed);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), edge = Math.min(1, (w / 2 - Math.abs(x)) / 1.5, (h / 2 - y) / 2);
+    p.setZ(i, (N(x / 40 + .5, y / 40 + .5, 4, 4) - .55) * amp * 2.2 * Math.max(.2, edge) + (Math.floor((y + h / 2) / 2.3) % 2 ? .15 : -.1) * edge); uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h); }
+  g.computeVertexNormals(); return g;
+}
+
+export { HOS_GAL_PAGODA, HOS_GAL_TEMPLE, TMP_ON, ancDust, ancElephant, ancGrime, ancMats, ancPillar, ancRockFace, ancShrine, ancStambha, ancVimana, dhkCusp, dhkDevi, dhkDhak, dhkFrame, dhkGrilleArch, dhkLampStand, dhkMats, dhkPlanter, hosDesk, hosLantern, hosUpper, tmpBell, tmpBuddha, tmpCenser, tmpCnMats, tmpCompound, tmpDonBox, tmpDurga, tmpFlags, tmpFrontWall, tmpGarland, tmpLamps, tmpLion, tmpMats, tmpOffer, tmpOnTick, tmpQuad, tmpRedLanternB, tmpRoundWin, tmpSideWalls, tmpStoneLantern, tmpUpRoof, tmpUvPlane };
