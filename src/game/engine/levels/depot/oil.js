@@ -1,16 +1,17 @@
 import '../../physics/hooks.js'; // keeps the original order: the part before this one runs first
 import * as THREE from 'three/webgpu';
-import { V, clamp, gauss, rand } from '../../core/util.js';
+import { OPT, V, clamp, gauss, rand } from '../../core/util.js';
 import { camera, scene } from '../../core/renderer.js';
 import { envUsers } from '../../world/sky.js';
-import { LSHOT } from '../builder.js';
-import { pxBlast, pxdWave } from '../physx/kit.js';
+import { LSHOT, baseY, level, seeded } from '../builder.js';
+import { brkDyn } from '../hostage/kit.js';
+import { BLXH, pxBlast, pxdWave } from '../physx/kit.js';
 import { los } from '../../physics/rays.js';
 import { SFX } from '../street/metro.js';
 import { fxAdd } from '../../fx/effects.js';
-import { FALLBACK, _tc, _zeroM, floorMat, makePool, matCol, spawnBit, updatePool } from '../../physics/debris.js';
+import { FALLBACK, _mm, _tc, _zeroM, floorMat, makePool, matCol, spawnBit, updatePool } from '../../physics/debris.js';
 import { clearPool } from '../../fx/feathers.js';
-import { SNX, dustTexes, fbm3, spawnDust, windT } from '../../fx/wind.js';
+import { SNX, _wv, dustTexes, fbm3, spawnDust, windAt, windT } from '../../fx/wind.js';
 import { hitPane, panes, screenUV, vec3, viewportSharedTexture } from '../../physics/glass.js';
 import { kickVehicle, vehicles } from '../../physics/vehicles.js';
 import { gustCol } from '../../world/dust.js';
@@ -88,7 +89,266 @@ for (let i = 0; i < 4; i++) {
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 4), mat); m.visible = false; m.renderOrder = 3; scene.add(m); warps.push({ m, on: false });
 }
 
+/* ---- the Hollywood blast: a white-hot flash that floods the street with light, a rolling fireball that cools from white to
+   orange to deep red and turns into thick black smoke, a stem of fire lifting into a mushroom cap, sparks streaking out,
+   burning scraps arcing away on smoke trails, a ring of dust racing along the ground, and a scorch mark left behind ---- */
+function blxFireTex(seed) {
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S - .5, v = y / S - .5, r = Math.sqrt(u * u + v * v) * 2;
+    const n = fbm3(u * 4 + seed, v * 4 - seed, seed * .31, 4) * .5 + .5, t = Math.abs(SNX(u * 7 + seed, v * 7, seed + 2));
+    const a = Math.pow(clamp(1.12 - r * (.72 + .62 * n), 0, 1), 1.05), lum = clamp(.5 + .95 * n - .45 * t - .3 * r, .08, 1);
+    const i = (y * S + x) * 4; d[i] = d[i + 1] = d[i + 2] = lum * 255; d[i + 3] = clamp(a * 300, 0, 255);
+  }
+  g.putImageData(im, 0, 0); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+}
+function blxGradTex(stops, scorch) {
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  if (scorch) {
+    const im = g.createImageData(S, S), d = im.data;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = x / S - .5, v = y / S - .5, r = Math.sqrt(u * u + v * v) * 2, n = fbm3(u * 6 + 9, v * 6 - 4, 2.2, 4) * .5 + .5;
+      const a = clamp(1.05 - r * (.7 + .7 * n), 0, 1), i = (y * S + x) * 4;
+      d[i] = 22 + 30 * n; d[i + 1] = 18 + 22 * n; d[i + 2] = 15 + 16 * n; d[i + 3] = clamp(Math.pow(a, .7) * 235, 0, 235);
+    }
+    g.putImageData(im, 0, 0);
+  } else {
+    const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    for (const [k, a] of stops) gr.addColorStop(k, `rgba(255,255,255,${a})`);
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+}
+// cauliflower billows: many round lumps, each lit on top and dark at its rim, packed inside a ragged ball, so a cloud of them reads as one rolling fireball
+function blxBillowTex(seed, hi, mid, lo) {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = seeded(seed * 977 + 13);
+  const L = []; for (let i = 0; i < 34; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * S * .27, r = S * (.08 + .1 * R()) * (1.15 - d / (S * .5)); L.push([S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d * .92, r]); }
+  L.sort((p, q) => q[2] - p[2]);
+  for (const [x, y, r] of L) {
+    const gr = g.createRadialGradient(x - r * .3, y - r * .38, r * .05, x, y, r);
+    gr.addColorStop(0, `rgba(${hi},${hi},${hi},1)`); gr.addColorStop(.55, `rgba(${mid},${mid},${mid},1)`); gr.addColorStop(.86, `rgba(${lo},${lo},${lo},.92)`); gr.addColorStop(1, `rgba(${lo},${lo},${lo},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+  }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+}
+const BLX = { fire: [], hot: [], smoke: [], glow: [], trails: [], rings: [], scorch: [], sp: null, pf: null, light: null, lightK: 0, big: 1, shk: 0, flash: 0, el: null, live: false, fi: 0, hi: 0, si: 0, gi: 0, ti: 0, ri: 0, ci: 0, pi: 0, qi: 0 };
+{
+  const billF = [5, 17, 33].map(k => blxBillowTex(k, 255, 168, 52)), billS = [7, 21, 41].map(k => blxBillowTex(k, 236, 192, 150)), hotT = [5.3, 17.9].map(blxFireTex);
+  const glowT = blxGradTex([[0, 1], [.25, .75], [.6, .18], [1, 0]]), puffT = blxGradTex([[0, .9], [.45, .55], [1, 0]]);
+  const ringT = blxGradTex([[0, 0], [.55, 0], [.78, .22], [.93, 1], [1, 0]]), scorchT = blxGradTex(null, true);
+  for (let i = 0; i < 240; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: billF[i % 3], transparent: true, depthWrite: false, opacity: 0, fog: false })); s.visible = false; Object.assign(s, { v: V(), life: 0, max: 1, s0: 0, s1: 1, heat: 1, spin: 0, buoy: 3 }); scene.add(s); BLX.fire.push(s); }
+  for (let i = 0; i < 90; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: hotT[i % 2], blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false })); s.visible = false; Object.assign(s, { v: V(), life: 0, max: 1, s0: 0, s1: 1, heat: 1, spin: 0, buoy: 3 }); scene.add(s); BLX.hot.push(s); }
+  for (let i = 0; i < 280; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: billS[i % 3], transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; Object.assign(s, { v: V(), life: 0, max: 1, s0: 0, s1: 1, wait: 0, age: 0, warm: 0, dark: .1, op: .9, buoy: 2, col: null, spin: 0, drag: 1.1 }); scene.add(s); BLX.smoke.push(s); }
+  for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false })); s.visible = false; Object.assign(s, { life: 0, max: 1, s0: 1, s1: 2 }); scene.add(s); BLX.glow.push(s); }
+  const SPN = 520, im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ ...fxAdd, side: THREE.FrontSide }), SPN);
+  im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const list = []; for (let i = 0; i < SPN; i++) { im.setMatrixAt(i, _zeroM); im.setColorAt(i, _tc.set(1, 1, 1)); list.push({ p: V(), v: V(), life: 0, max: 1, on: false }); }
+  scene.add(im); BLX.sp = { im, list, n: SPN, live: false };
+  // the smoke tails behind the flying embers: soft puffs facing the camera, all in one draw
+  const PFN = 1600, pm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: puffT, transparent: true, depthWrite: false }), PFN);
+  pm.frustumCulled = false; pm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); pm.renderOrder = 2;
+  const pl = []; for (let i = 0; i < PFN; i++) { pm.setMatrixAt(i, _zeroM); pm.setColorAt(i, _tc.set(1, 1, 1)); pl.push({ p: V(), v: V(), life: 0, max: 1, s: 1, on: false }); }
+  scene.add(pm); BLX.pf = { im: pm, list: pl, n: PFN, live: false };
+  for (let i = 0; i < 40; i++) BLX.trails.push({ p: V(), v: V(), life: 0, on: false, fa: 0, sa: 0 });
+  const ringG = new THREE.RingGeometry(.3, 1, 72); ringG.rotateX(-Math.PI / 2);
+  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ map: ringT, color: 0xffd9a8, ...fxAdd, opacity: 0 })); m.visible = false; m.renderOrder = 2; scene.add(m); BLX.rings.push({ m, life: 0, max: 1, r1: 1, op: 1 }); }
+  const scG = new THREE.PlaneGeometry(1, 1); scG.rotateX(-Math.PI / 2);
+  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(scG, new THREE.MeshBasicMaterial({ map: scorchT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.visible = false; m.renderOrder = 1; scene.add(m); BLX.scorch.push(m); }
+  BLX.light = new THREE.PointLight(0xffb36b, 0, 90, 1.5); BLX.light.position.set(0, -60, 0); scene.add(BLX.light);
+  try { const el = document.createElement('div'); Object.assign(el.style, { position: 'fixed', left: '0', top: '0', right: '0', bottom: '0', pointerEvents: 'none', zIndex: '3', opacity: '0', mixBlendMode: 'screen' }); document.body.appendChild(el); BLX.el = el; } catch { BLX.el = null; }
+}
+const _bz = V(0, 0, 1), _bd = V(), _bp = V(), _xq = new THREE.Quaternion(), _bs = V();
+function blxFire(p, v, s0, s1, life, heat = 1, buoy = 3, hot = false) {
+  const L = hot ? BLX.hot : BLX.fire, s = L[(hot ? BLX.hi++ : BLX.fi++) % L.length];
+  s.position.copy(p); s.v.copy(v); Object.assign(s, { life, max: life, s0, s1, heat, buoy, spin: gauss() * (hot ? .9 : .35) }); s.material.rotation = rand(0, 6.28); s.scale.setScalar(s0); s.material.opacity = 0; s.visible = true; BLX.live = true;
+}
+function blxSmoke(p, v, s0, s1, life, o = {}) {
+  const s = BLX.smoke[BLX.si++ % BLX.smoke.length];
+  s.position.copy(p); s.v.copy(v); Object.assign(s, { life, max: life, s0, s1, wait: o.wait || 0, age: 0, warm: o.warm ?? 1, dark: o.dark ?? rand(.2, .36), op: o.op ?? .95, buoy: o.buoy ?? 2, col: o.col || null, spin: gauss() * .12, drag: o.drag ?? 1.1 });
+  s.material.rotation = rand(0, 6.28); s.scale.setScalar(s0); s.material.opacity = 0; s.visible = !s.wait; BLX.live = true;
+}
+function blxSpark(p, v, life) {
+  const S = BLX.sp, i = BLX.pi++ % S.n, o = S.list[i];
+  o.p.copy(p); o.v.copy(v); o.life = o.max = life; o.on = true; S.live = BLX.live = true;
+}
+function blxPuff(p, v, s, life, g) {
+  const F = BLX.pf, i = BLX.qi++ % F.n, o = F.list[i];
+  o.p.copy(p); o.v.copy(v); o.s = s; o.life = o.max = life; o.on = true; F.im.setColorAt(i, _tc.setRGB(g, g * .98, g * .95)); F.live = BLX.live = true;
+}
+function blxTrail(p, v, life) { const t = BLX.trails[BLX.ti++ % BLX.trails.length]; t.p.copy(p); t.v.copy(v); t.life = life; t.on = true; t.fa = t.sa = 0; BLX.live = true; }
+function blxRing(c, y, r1, life, op, col) { const r = BLX.rings[BLX.ri++ % BLX.rings.length]; r.m.position.set(c.x, y, c.z); r.m.scale.setScalar(.4); r.m.material.color.setHex(col); Object.assign(r, { life, max: life, r1, op }); r.m.visible = true; BLX.live = true; }
+function hollyBoom(c, big, R = 7) {
+  const far = c.distanceTo(camera.position); if (far > 160) return;
+  const n = OPT.fx ? 1 : .5, sb = Math.sqrt(big), gy = baseY(c.x, c.z);
+  BLX.live = true;
+  // the flash: a white core for a moment, and a light that throws the whole street into orange
+  BLX.light.position.set(c.x, c.y + 1.6, c.z); BLX.lightK = 1; BLX.big = big;
+  for (let k = 0; k < 2; k++) { const g = BLX.glow[BLX.gi++ % BLX.glow.length]; g.position.copy(c); Object.assign(g, { life: k ? .6 : .2, max: k ? .6 : .2, s0: (k ? 3 : 2) * big, s1: (k ? 16 : 10) * big }); g.material.color.setRGB(k ? 1.5 : 2.4, k ? .7 : 1.7, k ? .25 : .8); g.visible = true; }
+  // the fireball: a low, wide ball of rolling lumps that spreads out along the ground, yellow-white inside, orange, then a dark brown crust as it cools
+  for (let i = 0; i < 46 * big * n; i++) {
+    const a = rand(0, 6.283), up = Math.abs(gauss()) * .55 + .1;
+    _bd.set(Math.cos(a), up, Math.sin(a)).normalize();
+    blxFire(_bp.set(c.x + _bd.x * rand(0, 1.2) * big, Math.max(gy + .6 * big, c.y + _bd.y * rand(0, 1) * big), c.z + _bd.z * rand(0, 1.2) * big), _bs.copy(_bd).multiplyScalar(rand(7, 17) * sb), rand(1.6, 2.4) * big, rand(5, 8.5) * big, rand(1.6, 2.8), rand(.9, 1.12), rand(1.2, 2.6));
+  }
+  // and a tower of it punching up out of the middle
+  for (let i = 0; i < 16 * big * n; i++) blxFire(_bp.set(c.x + gauss() * .6 * big, c.y + rand(0, 1.5) * big, c.z + gauss() * .6 * big), _bs.set(gauss() * 1.6, rand(7, 15) * sb, gauss() * 1.6), rand(1.4, 2.2) * big, rand(4.5, 7.5) * big, rand(1.7, 2.8), rand(.85, 1.05), 3);
+  // the hot heart of it, glowing through the lumps
+  for (let i = 0; i < 8 * big * n; i++) { _bd.set(gauss(), Math.abs(gauss()) * .6 + .2, gauss()).normalize(); blxFire(_bp.copy(c).addScaledVector(_bd, rand(0, 1) * big), _bs.copy(_bd).multiplyScalar(rand(3, 8) * sb), rand(1, 1.6) * big, rand(3.5, 5.5) * big, rand(.5, .95), 1.1, 2, true); }
+  // grey smoke boiling up round the edges of the fire and over it, then a dark cloud that hangs over the street
+  for (let i = 0; i < 34 * big * n; i++) {
+    const a = rand(0, 6.283); _bd.set(Math.cos(a), Math.abs(gauss()) * .7 + .2, Math.sin(a)).normalize();
+    blxSmoke(_bp.set(c.x + _bd.x * rand(1.5, 3) * big, c.y + _bd.y * rand(.5, 2.5) * big, c.z + _bd.z * rand(1.5, 3) * big), _bs.copy(_bd).multiplyScalar(rand(4, 10) * sb).setY(rand(1.5, 6) * sb), rand(1.6, 2.6) * big, rand(5, 9) * big, rand(6, 10), { wait: rand(.06, .7), warm: .9, dark: rand(.22, .4), buoy: rand(1.4, 2.4), drag: 1.4 });
+  }
+  for (let i = 0; i < 14 * big * n; i++) {
+    const a = i / (14 * big * n) * 6.283 + gauss() * .2;
+    blxSmoke(_bp.set(c.x + Math.cos(a) * 1.5 * big, c.y + 3 * big, c.z + Math.sin(a) * 1.5 * big), _bs.set(Math.cos(a) * rand(2, 4) * sb, rand(7, 11) * sb, Math.sin(a) * rand(2, 4) * sb), rand(1.8, 2.6) * big, rand(6, 11) * big, rand(8, 12), { wait: rand(.7, 1.3), warm: .6, dark: rand(.1, .2), buoy: 1.2, drag: 1.5 });
+  }
+  // the ground shock: a ring of dust and grit that races out along the floor
+  if (far < 110) {
+    const dc = new THREE.Color().copy(matCol(floorMat) || FALLBACK.wall).lerp(new THREE.Color(.6, .56, .5), .55), cnt = Math.round(24 * n * sb);
+    for (let i = 0; i < cnt; i++) {
+      const a = i / cnt * 6.283 + rand(0, .3);
+      blxSmoke(_bp.set(c.x + Math.cos(a) * .8, gy + .45, c.z + Math.sin(a) * .8), _bs.set(Math.cos(a), .06, Math.sin(a)).multiplyScalar(rand(14, 22) * sb), rand(.7, 1.1) * big, rand(3.4, 5.4) * big, rand(2.4, 3.6), { warm: 0, col: dc, op: .75, buoy: .5, drag: 2.6 });
+    }
+    blxRing(c, gy + .06, R * 1.5, .6, .9, 0xffe2b8); blxRing(c, gy + .1, R * 1.1, .38, 1, 0xfff3dc);
+  }
+  // sparks: white-hot streaks thrown in every direction, falling and bouncing as they cool
+  for (let i = 0; i < 120 * big * n; i++) {
+    _bd.set(gauss(), Math.abs(gauss()) + .2, gauss()).normalize();
+    blxSpark(c, _bs.copy(_bd).multiplyScalar(rand(8, 32) * sb), rand(.5, 1.8));
+  }
+  // burning embers shot out in long straight lines, each dragging a white smoke tail
+  for (let i = 0; i < Math.round((6 + 4 * big) * n); i++) { const a = rand(0, 6.283), up = rand(.15, .85); blxTrail(_bp.copy(c).setY(c.y + .5 * big), _bs.set(Math.cos(a) * (1 - up * .6), up, Math.sin(a) * (1 - up * .6)).normalize().multiplyScalar(rand(16, 28) * sb), rand(1.1, 2)); }
+  // the scorch mark it leaves
+  const m = BLX.scorch[BLX.ci++ % BLX.scorch.length]; m.position.set(c.x, gy + .018, c.z); m.rotation.y = rand(0, 6.28); m.scale.setScalar(R * rand(.55, .7) * Math.min(1.3, big)); m.visible = true;
+  // the camera: a jolt that shakes it, and (effects on) a flash across the screen
+  BLX.shk = Math.max(BLX.shk, clamp(1.25 - far / 48, 0, 1) * Math.min(big, 1.6));
+  if (BLX.el && OPT.fx && far < 70) {
+    _bp.copy(c).project(camera); const on = _bp.z < 1, x = on ? clamp((_bp.x * .5 + .5) * 100, -20, 120) : 50, y = on ? clamp((-_bp.y * .5 + .5) * 100, -20, 120) : 50;
+    BLX.el.style.background = `radial-gradient(circle at ${x}% ${y}%, rgba(255,246,220,.95), rgba(255,170,70,.55) 22%, rgba(255,120,40,.18) 48%, rgba(0,0,0,0) 78%)`;
+    BLX.flash = Math.max(BLX.flash, clamp(1.15 - far / 70, 0, 1) * (on ? 1 : .45));
+  }
+}
+// a burning wreck: flames licking up out of it and a column of black smoke
+function blxBurn(p, k, dt) {
+  if (Math.random() < dt * 14 * k) blxFire(_bp.set(p.x + gauss() * .6, p.y + rand(0, .4), p.z + gauss() * .6), _bs.set(gauss() * .3, rand(1.5, 3), gauss() * .3), rand(.35, .6), rand(1.1, 1.9) * k, rand(.6, 1.1), .9, 3);
+  if (Math.random() < dt * 8 * k) blxFire(_bp.set(p.x + gauss() * .5, p.y + rand(0, .3), p.z + gauss() * .5), _bs.set(gauss() * .3, rand(1.2, 2.4), gauss() * .3), rand(.4, .7), rand(1.2, 2) * k, rand(.4, .7), 1, 2, true);
+  if (Math.random() < dt * 5 * k) blxSmoke(_bp.set(p.x + gauss() * .4, p.y + 1.2, p.z + gauss() * .4), _bs.set(gauss() * .3, rand(1.8, 3), gauss() * .3), rand(.7, 1), rand(3.5, 5.5), rand(4, 6), { warm: .6, dark: rand(.08, .16), buoy: 1.4, op: .85 });
+}
+function blxClear() {
+  for (const L of [BLX.fire, BLX.hot, BLX.smoke, BLX.glow]) for (const s of L) { s.visible = false; if (s.wait) s.wait = 0; }
+  for (const t of BLX.trails) t.on = false; for (const r of BLX.rings) r.m.visible = false; for (const m of BLX.scorch) m.visible = false;
+  for (const S of [BLX.sp, BLX.pf]) { for (let i = 0; i < S.n; i++) { S.list[i].on = false; S.im.setMatrixAt(i, _zeroM); } S.im.instanceMatrix.needsUpdate = true; S.live = false; }
+  BLX.lightK = 0; BLX.light.intensity = 0; BLX.shk = 0; BLX.flash = 0; if (BLX.el) BLX.el.style.opacity = '0'; BLX.live = false;
+}
+function blxTick(dt) {
+  if (BLX.flash > 0 || (BLX.el && BLX.el.style.opacity !== '0')) { BLX.flash = Math.max(0, BLX.flash - dt * 5); if (BLX.el) BLX.el.style.opacity = String(Math.round(BLX.flash * BLX.flash * 100) / 100); }
+  if (BLX.lightK > 0) { BLX.lightK = Math.max(0, BLX.lightK - dt * 1.2); BLX.light.intensity = 900 * BLX.big * BLX.lightK * BLX.lightK * (.82 + .18 * Math.sin(windT * 41)); if (BLX.lightK <= 0) BLX.light.intensity = 0; }
+  if (BLX.shk > 0) { if (G.mode === 'play' && !KC.on) { P.punchP += gauss() * BLX.shk * .011; P.punchY += gauss() * BLX.shk * .011; } BLX.shk = Math.max(0, BLX.shk - dt * 2.4); }
+  if (!BLX.live) return;
+  let any = BLX.lightK > 0;
+  for (const g of BLX.glow) {
+    if (!g.visible) continue; any = true;
+    if ((g.life -= dt) <= 0) { g.visible = false; continue; }
+    const u = 1 - g.life / g.max; g.scale.setScalar(g.s0 + (g.s1 - g.s0) * Math.sqrt(u)); g.material.opacity = Math.pow(1 - u, 1.6);
+  }
+  for (const s of BLX.fire) { // the billows: opaque lumps that cool from yellow-white to orange to a dark brown crust, then thin out
+    if (!s.visible) continue; any = true;
+    if ((s.life -= dt) <= 0) { s.visible = false; continue; }
+    const u = 1 - s.life / s.max;
+    s.position.addScaledVector(s.v, dt); s.v.multiplyScalar(Math.exp(-dt * 3.2)); s.v.y += dt * s.buoy * (.3 + u);
+    s.scale.setScalar(s.s0 + (s.s1 - s.s0) * (1 - Math.pow(1 - u, 4.5)));
+    const T = s.heat * Math.pow(1 - u, .85);
+    s.material.color.setRGB(.36 + 3 * T, .08 + 1.62 * T * T, .02 + .55 * T * T * T);
+    s.material.opacity = (u < .04 ? u / .04 : 1) * (u > .55 ? Math.pow(1 - (u - .55) / .45, 1.2) : 1);
+    s.material.rotation += dt * s.spin;
+  }
+  for (const s of BLX.hot) {
+    if (!s.visible) continue; any = true;
+    if ((s.life -= dt) <= 0) { s.visible = false; continue; }
+    const u = 1 - s.life / s.max;
+    s.position.addScaledVector(s.v, dt); s.v.multiplyScalar(Math.exp(-dt * 3.6)); s.v.y += dt * s.buoy;
+    s.scale.setScalar(s.s0 + (s.s1 - s.s0) * Math.sqrt(u));
+    const T = s.heat * (1 - u); s.material.color.setRGB(clamp(.5 + 1.1 * T, 0, 1.6), clamp(.9 * T - .2, .03, .9), clamp(.8 * T - .55, 0, .3));
+    s.material.opacity = (u < .06 ? u / .06 : 1) * Math.pow(1 - u, 1.1) * .55;
+    s.material.rotation += dt * s.spin;
+  }
+  for (const s of BLX.smoke) {
+    if (!s.visible) { if (s.wait > 0 && (s.wait -= dt) <= 0) { s.visible = true; any = true; } else if (s.wait > 0) any = true; continue; }
+    any = true;
+    if ((s.life -= dt) <= 0) { s.visible = false; continue; }
+    const u = 1 - s.life / s.max; s.age += dt;
+    s.position.addScaledVector(s.v, dt); s.v.multiplyScalar(Math.exp(-dt * s.drag)); s.v.y += dt * s.buoy * (1 - u);
+    if (u > .15) { windAt(s.position.x, s.position.y, s.position.z); s.position.addScaledVector(_wv, dt * .5 * u); }
+    s.scale.setScalar((s.s0 + (s.s1 - s.s0) * (1 - Math.pow(1 - u, 2.2))) * (1 + .05 * Math.sin(s.age * 1.3 + s.id)));
+    if (s.col) s.material.color.copy(s.col);
+    else { const w = s.warm * clamp(1 - s.age / 1.4, 0, 1), k = s.dark * (1 - .35 * u); s.material.color.setRGB(k + w * .9, k + w * .42, k + w * .14); }
+    s.material.opacity = s.op * (u < .06 ? u / .06 : 1) * Math.pow(1 - u, 1.2);
+    s.material.rotation += dt * s.spin;
+  }
+  const S = BLX.sp;
+  if (S.live) {
+    let live = false;
+    for (let i = 0; i < S.n; i++) {
+      const o = S.list[i]; if (!o.on) continue;
+      if ((o.life -= dt) <= 0) { o.on = false; S.im.setMatrixAt(i, _zeroM); continue; }
+      live = true; o.v.y -= 9.8 * .7 * dt; o.v.multiplyScalar(Math.exp(-dt * 1.3)); o.p.addScaledVector(o.v, dt);
+      const fl = baseY(o.p.x, o.p.z); if (o.p.y < fl) { o.p.y = fl; o.v.y = Math.abs(o.v.y) * .35; o.v.x *= .5; o.v.z *= .5; }
+      const sp = o.v.length(), k = o.life / o.max; if (sp > 1e-3) _xq.setFromUnitVectors(_bz, _bd.copy(o.v).divideScalar(sp));
+      _mm.compose(o.p, _xq, _bs.set(.035 * k + .01, .035 * k + .01, clamp(sp * .035, .06, 1.1))); S.im.setMatrixAt(i, _mm);
+      S.im.setColorAt(i, _tc.setRGB(1.2 + 2.4 * k, .3 + 1.7 * k * k, .05 + 1.1 * k * k * k));
+    }
+    S.im.instanceMatrix.needsUpdate = true; if (S.im.instanceColor) S.im.instanceColor.needsUpdate = true; S.live = live; any = any || live;
+  }
+  for (const t of BLX.trails) {
+    if (!t.on) continue; any = true;
+    t.v.y -= 9.8 * .45 * dt; t.v.multiplyScalar(Math.exp(-dt * .5)); t.p.addScaledVector(t.v, dt); t.life -= dt;
+    const fl = baseY(t.p.x, t.p.z);
+    if (t.p.y < fl + .05 || t.life <= 0) { t.on = false; for (let k = 0; k < 6; k++) blxSpark(_bp.set(t.p.x, Math.max(fl, t.p.y) + .1, t.p.z), _bs.set(gauss() * 3, rand(1, 4), gauss() * 3), rand(.3, .7)); continue; }
+    t.fa += dt; while (t.fa > .06) { t.fa -= .06; blxFire(t.p, _bs.set(gauss() * .2, .4, gauss() * .2), .25, .6, .25, 1.15, 1, true); }
+    t.sa += dt; const step = .012; while (t.sa > step) { t.sa -= step; blxPuff(_bp.copy(t.p).addScaledVector(t.v, -t.sa), _bs.set(gauss() * .12, .2, gauss() * .12), rand(.24, .32), rand(.7, 1.1), rand(.58, .72)); }
+  }
+  const F = BLX.pf;
+  if (F.live) {
+    let live = false;
+    for (let i = 0; i < F.n; i++) {
+      const o = F.list[i]; if (!o.on) continue;
+      if ((o.life -= dt) <= 0) { o.on = false; F.im.setMatrixAt(i, _zeroM); continue; }
+      live = true; const u = 1 - o.life / o.max; o.p.addScaledVector(o.v, dt);
+      const sc = o.s * (1 + 2.2 * Math.sqrt(u)) * (u > .6 ? 1 - (u - .6) / .4 : 1);
+      _mm.compose(o.p, camera.quaternion, _bs.set(sc, sc, sc)); F.im.setMatrixAt(i, _mm);
+    }
+    F.im.instanceMatrix.needsUpdate = true; if (F.im.instanceColor) F.im.instanceColor.needsUpdate = true; F.live = live; any = any || live;
+  }
+  for (const r of BLX.rings) {
+    if (!r.m.visible) continue; any = true;
+    if ((r.life -= dt) <= 0) { r.m.visible = false; continue; }
+    const u = 1 - r.life / r.max; r.m.scale.setScalar(.4 + (r.r1 - .4) * (1 - Math.pow(1 - u, 2.6))); r.m.material.opacity = r.op * Math.pow(1 - u, 1.4);
+  }
+  BLX.live = any;
+}
+// the blast throws real pieces too, as NVIDIA PhysX bodies (Rapier when PhysX cannot load): they tumble, bounce off cars and walls and lie where they land until the round ends
+function blxPieces(c, mat, list, out) {
+  for (const [geo, hx, hy, hz, kg] of list) {
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true;
+    m.position.set(c.x + gauss() * .5, c.y + rand(.2, .9), c.z + gauss() * .5); m.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6)); level.add(m);
+    const a = rand(0, 6.283), sp = rand(5, 11) * out;
+    brkDyn(m, hx, hy, hz, kg, V(Math.cos(a) * sp, rand(5, 12) * Math.sqrt(out), Math.sin(a) * sp), V(gauss() * 9, gauss() * 9, gauss() * 9), { own: true, bounce: .3 });
+  }
+}
+function blxCarPieces(v, c, pm) {
+  const kg = v.mass * 1000, big = kg > 3000, paint = new THREE.MeshStandardMaterial({ color: (pm && pm.color ? pm.color.clone() : new THREE.Color(0x8a8a8a)).multiplyScalar(rand(.35, .7)), roughness: .62, metalness: .5, side: THREE.DoubleSide });
+  const list = [];
+  for (let i = 0; i < (big ? 9 : 6); i++) { const a = rand(.5, 1.25), b = rand(.035, .06), d = rand(.4, .95); list.push([new THREE.BoxGeometry(a, b, d), a / 2, Math.max(b / 2, .04), d / 2, rand(14, 32)]); }
+  blxPieces(c, paint, list, big ? 1.1 : 1);
+  const tyre = new THREE.CylinderGeometry(.34, .34, .22, 14); tyre.rotateZ(Math.PI / 2);
+  blxPieces(c, BLX.rubber || (BLX.rubber = new THREE.MeshStandardMaterial({ color: 0x151414, roughness: .9 })), [[tyre, .11, .34, .34, 22]].concat(big ? [[tyre, .11, .34, .34, 22]] : []), .8);
+}
+BLXH.car = blxCarPieces; BLXH.burn = blxBurn; // the PhysX kit calls these for a car going up and a burning wreck
+
 function oilClear() {
+  blxClear();
   for (const s of spills) { s.on = false; s.m.visible = false; s.glow.visible = false; }
   for (let i = 0; i < drops.length; i++) { drops[i].on = false; dropIM.setMatrixAt(i, _zeroM); } dropIM.instanceMatrix.needsUpdate = true; dropsLive = false;
   for (const f of flames) f.visible = false;
@@ -167,19 +427,15 @@ function igniteSpill(s, src) { if (!s.on || s.burnt || s.burn > 0) return; s.bur
 function explodeOil(d) {
   if (d.state === 2) return;
   d.state = 2; d.leaks.length = 0;
-  const K = d.K, big = K.big, c = V(d.x, d.kind === 'drum' ? .6 : 2.3, d.z), from = V(d.x, d.box.max.y + .3, d.z);
+  const K = d.K, big = K.big, c = V(d.x, d.kind === 'drum' ? .6 : d.kind === 'veh' ? 1.1 : 2.3, d.z), from = V(d.x, d.box.max.y + .3, d.z);
   const src = d.src || ENV_SRC;
   pxBlast(c, 6.5 * big, 7 * big);
   if (d.kind === 'drum') { drumMatrix(d, false); d.box.max.y = d.box.min.y + .42; }
+  if (d.kind === 'drum') { const lid = new THREE.CylinderGeometry(.29, .29, .03, 16), half = new THREE.CylinderGeometry(.29, .29, .45, 12, 1, true, 0, 3.6); blxPieces(c, new THREE.MeshStandardMaterial({ color: d.col.clone().multiplyScalar(.45), roughness: .7, metalness: .45, side: THREE.DoubleSide }), [[lid, .29, .03, .29, 3], [half, .22, .22, .22, 8]], .9); } // the lid and a torn half of the drum, on PhysX
   if (d.mat) { d.mat.color.setHex(0x17120e); d.mat.roughness = 1; d.fireT = 14; }
   if (d.mesh) { d.mesh.position.y = .12; d.mesh.rotation.z = rand(-.06, .06); d.mesh.rotation.x = rand(-.04, .04); }
-  // flash, fireball, smoke
-  if (OIL.light) { OIL.light.position.set(d.x, c.y + 1.2, d.z); OIL.lightK = 1; OIL.lightBig = big; }
-  for (let i = 0; i < 30 * big; i++) {
-    _od.set(gauss(), Math.abs(gauss()) * .9 + .2, gauss()).normalize();
-    spawnFlame(_ob.copy(c).addScaledVector(_od, rand(0, .5) * big), _od.clone().multiplyScalar(rand(2.5, 8) * big), rand(.5, .9) * big, rand(1.8, 3.4) * big, rand(.6, 1.25), 1);
-  }
-  for (let i = 0; i < 10 * big; i++) spawnDust(_ob.set(d.x + gauss() * big, c.y + rand(.4, 2) * big, d.z + gauss() * big), _od.set(gauss() * .4, 1, gauss() * .4), _tc.setRGB(.16, .14, .13), 2.6 * big);
+  // flash, fireball, smoke, sparks, burning scraps, ground shock and scorch
+  hollyBoom(c, big, K.R);
   // debris: torn skin, scraps that glow, bits of the slab under it
   const skin = d.col, fcol = matCol(floorMat) || FALLBACK.wall;
   for (let i = 0; i < 46 * big; i++) {
@@ -237,6 +493,7 @@ function waveHits(w, a, d) {
 
 /* ---- every frame ---- */
 function updateOil(dt) {
+  blxTick(dt);
   if (OIL.light && OIL.lightK > 0) { OIL.lightK = Math.max(0, OIL.lightK - dt * 2.2); OIL.light.intensity = 320 * OIL.lightBig * OIL.lightK * OIL.lightK; }
   updateCranes(dt);
   if (!OIL.live) return;
@@ -380,4 +637,4 @@ function oilAim(bot, t, eye) {
   return best;
 }
 
-export { ENV_SRC, OIL, _ob, _od, addOilDrum, blastBits, drumMatrix, explodeOil, oilAim, oilForget, oilHit, oilRound, oilSlick, spawnFlame, startBlastSlowmo, updateOil, warps };
+export { BLX, hollyBoom, ENV_SRC, OIL, _ob, _od, addOilDrum, blastBits, drumMatrix, explodeOil, oilAim, oilForget, oilHit, oilRound, oilSlick, spawnFlame, startBlastSlowmo, updateOil, warps };

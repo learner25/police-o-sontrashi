@@ -452,6 +452,8 @@ function pxdBreak(d, at, dir, pw) {
   pxSlow({ g, frag: true }, c);
 }
 // a vehicle that has taken too much: the oil blast's fire and shock wave, then it flips as a rigid body
+// the Hollywood blast lives with the oil (depot/oil.js), which fills these in when it loads
+const BLXH = { car: null, burn: null }, _bxp = V();
 function pxdBoom(v, sol, dir) {
   if (v.dead || !pxdOn(levelId)) return;
   v.dead = true; v.smoke = true;
@@ -461,6 +463,8 @@ function pxdBoom(v, sol, dir) {
   if (fire) { const wv = OIL.waves[OIL.waves.length - 1]; if (wv) wv.depth = v.depth || 0; } // how far down a chain this blast is
   else { SFX.thump(V(v.x, .6, v.z), 1); burst(V(v.x, .6, v.z), 14, 'dust', V(0, 1, 0), 3); pxSlow({ g: v.g, frag: false }, V(v.x, .6, v.z)); }
   if (sol) pxdGone(sol);
+  // panels and wheels torn off and thrown by the blast, as PhysX bodies, in the car's own paint
+  if (fire && BLXH.car) { let pm = null, pv = 0; v.g.traverse(o => { if (o.isMesh && o.material && o.material.color && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, s = o.scale, vol = (bb.max.x - bb.min.x) * (bb.max.y - bb.min.y) * (bb.max.z - bb.min.z) * Math.abs(s.x * s.y * s.z); if (vol > pv) { pv = vol; pm = o.userData.mat0 || o.material; } } }); BLXH.car(v, V(v.x, v.h * .55, v.z), pm); }
   // the wreck: blackened (its own copy of the materials), on a pivot at its centre so PhysX can turn it
   if (fire) v.g.traverse(o => { if (o.isMesh && o.material && !o.userData.mat0) { o.userData.mat0 = o.material; o.material = o.material.clone(); if (o.material.color) o.material.color.multiplyScalar(.18); if (o.material.emissive) o.material.emissive.setHex(0); } });
   const piv = new THREE.Object3D(); piv.position.set(v.g.position.x, v.h / 2, v.g.position.z); level.add(piv); piv.updateMatrixWorld(true); piv.attach(v.g);
@@ -480,6 +484,7 @@ function pxdWave(v, w, d) {
 function pxdTick(dt) {
   for (const v of vehicles) if (v.cook > 0 && (v.cook -= dt) <= 0) { v.cook = 0; const sol = solids.find(b => b.veh === v); pxdBoom(v, sol, null); }
   for (const W of PXD.wrecks) {
+    if (BLXH.burn && W.v.kind !== 'rickshaw' && W.tb !== -1 && (W.tb = (W.tb || 0) + dt) < 14) BLXH.burn(_bxp.copy(W.piv.position).setY(W.piv.position.y + W.v.h * .35), 1 - W.tb / 14, dt); // the wreck burns for a while
     if (W.done) continue; W.t += dt;
     const sp = W.body && W.body.body ? (() => { const l = W.body.body.linvel(); return Math.hypot(l.x, l.y, l.z); })() : 0;
     if ((W.t > 2.5 && sp < .25) || W.t > 9) {
@@ -520,4 +525,4 @@ function pxdReset() {
   if (any) { rebuildGrid(); BRK.gen++; }
 }
 
-export { PXD, PXK, PXP, PXS, pxBlast, pxSlow, pxdBoom, pxdHit, pxdReset, pxdSplit, pxdWave, pxpClear, pxpDress, pxpGround, pxpImpact, pxpMats, pxpTick };
+export { BLXH, PXD, PXK, PXP, PXS, pxBlast, pxSlow, pxdBoom, pxdHit, pxdReset, pxdSplit, pxdWave, pxpClear, pxpDress, pxpGround, pxpImpact, pxpMats, pxpTick };
