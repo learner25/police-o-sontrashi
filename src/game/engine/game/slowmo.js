@@ -15,7 +15,7 @@ function slowScale(rdt) {
   const u = 1 - SM.t / SM.dur, lo = SM.lo, k = SM.t <= 0 ? 1 : u < .07 ? 1 - u / .07 * (1 - lo) : u > .8 ? lo + (u - .8) / .2 * (1 - lo) : lo;
   SM.k = k; SND.k = .5 + .5 * k;
   if (ac && slowLP) { const t = ac.currentTime; slowLP.frequency.setTargetAtTime(k < .99 ? Math.max(380, 700 + 11000 * (k - .28)) : 20000, t, .04); verbIn.gain.setTargetAtTime(k < .99 ? .55 : .22, t, .08); }
-  if (!KC.on) { const f = k < .99 ? (performance.now() - (globalThis.__blxT || -1e9) < 5000 ? 'saturate(1.08) contrast(1.05)' : `saturate(${(.5 + .5 * k).toFixed(2)}) contrast(${(1.15 - .15 * k).toFixed(2)})`) : ''; if (f !== SM.f) { SM.f = f; renderer.domElement.style.filter = f; } } else SM.f = 'kc';
+  if (!KC.on) { const f = k < .99 ? (globalThis.__blxSM ? 'saturate(1.08) contrast(1.05)' : `saturate(${(.5 + .5 * k).toFixed(2)}) contrast(${(1.15 - .15 * k).toFixed(2)})`) : (globalThis.__blxSM = false, ''); if (f !== SM.f) { SM.f = f; renderer.domElement.style.filter = f; } } else SM.f = 'kc';
   return k;
 }
 
