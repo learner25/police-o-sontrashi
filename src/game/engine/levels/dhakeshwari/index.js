@@ -7,7 +7,7 @@ import { dhakaMats } from '../../world/dhakaTextures.js';
 import { PIGEON, makePigeons, scarePigeons } from '../roof/kit.js';
 import { gulshanMats } from '../gulshan/kit.js';
 import { brkClear, brkHitDecal, brkReset, hosAim, hosChair, hosChandelier, hosChips, hosDoveRM, hosDovesReset, hosGal, hosHallDoves, hosMats, hosPew, hosTick, hosVase, hosYardDoves } from '../hostage/kit.js';
-import { HOS_GAL_TEMPLE, ancDust, ancElephant, ancGrime, ancMats, ancPillar, ancRockFace, ancShrine, ancStambha, ancVimana, dhkCusp, dhkDevi, dhkDhak, dhkFrame, dhkGrilleArch, dhkLampStand, dhkMats, dhkPlanter, hosDesk, hosLantern, hosUpper, tmpBell, tmpDurga, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls } from '../temples/kit.js';
+import { HOS_GAL_TEMPLE, ancDust, ancElephant, ancGrime, ancMats, ancPillar, ancRockFace, ancShrine, ancStambha, ancVimana, dhkCusp, dhkDevi, dhkDhak, dhkFrame, dhkGrilleArch, dhkLampStand, dhkMats, dhkPlanter, hosDesk, hosLantern, hosUpper, tmpBell, tmpCnMats, tmpDurga, tmpFrontWall, tmpGarland, tmpLamps, tmpMats, tmpSideWalls } from '../temples/kit.js';
 import { PXK, pxpMats } from '../physx/kit.js';
 
 /* ---- ঢাকেশ্বরী, level ১৫, as an ancient temple (2026-12-29, Saimon's three photos, dev/temples/ref_dhak_ancient: "Replace ঢাকেশ্বরী").
@@ -313,6 +313,90 @@ const dhakeshwariLevel = {
       for (const z of [-2.6, -9.6, -16]) { PXK.flowers(PM, sx * 11.65, 0, z + .3, 0, z & 3); }
       for (const z of [-5.6, -12.6, -19.6]) PXK.kolshi(PM, sx * 11.9, UP.GT, z, z); for (const z of [-8.4, -15.4]) PXK.flowers(PM, sx * 11.9, UP.GT, z, 0, (z + 9) & 3); }
     hosChandelier(H, 0, 7.4, 1.5, .8, 8, 1.3); hosChandelier(H, 0, 7.4, -12.5, .8, 8, 1.3);
+    // ---- the sacred hall on the east side of the court (Saimon 2026-12-30, "add the sacred hall"): a walk-in hall of carved pillars,
+    // lamp-lit, leading to the inner sanctum of Ma Dhakeshwari, golden, under a smaller carved tower. The sanctum, the goddesses and
+    // their lamps never take a mark; the hanging lamps, lamp stands, pots, flowers and drums in the hall break and tumble ----
+    { const X0 = 16, X1 = 33, CX = 24.5, W = X1 - X0, ZF = 0, ZB = -30, CZ = (ZF + ZB) / 2, DD = ZF - ZB, HT = 7.6, ZS = -23.5;
+      // walls, the open doorway in the front, floor, ceiling, roof
+      box(X0, CZ, .5, DD, HT, A.sand); box(X1, CZ, .5, DD, HT, A.sand); box(CX, ZB, W + .5, .5, HT, A.sand);
+      for (const sx of [-1, 1]) box(CX + sx * 5.15, ZF, 6.8, .5, HT, A.sand); box(CX, ZF, 3.5, .5, HT - 4.4, A.sand, 4.4);
+      put(tplane(W - .5, DD - .5), A.slab, CX, .014, CZ, -Math.PI / 2);
+      put(tplane(W - .5, DD - .5), A.sandP, CX, HT - .02, CZ, Math.PI / 2); solid(CX, CZ, W + .5, DD + .5, .4, HT, 'roof');
+      for (let z = ZF - 3; z > ZS; z -= 3.5) put(boxGeo(W - .5, .35, .4), A.sandD, CX, HT - .18, z);
+      for (const z of [-6.5, -15]) { put(new THREE.CircleGeometry(2.6, 32), A.rosette, CX, HT - .03, z, Math.PI / 2); for (const [r, y] of [[2.8, .18], [2.1, .32], [1.4, .46]]) put(new THREE.TorusGeometry(r, .09, 5, 28), A.sandD, CX, HT - y, z, Math.PI / 2); }
+      for (const sx of [-1, 1]) { const wx = sx > 0 ? X1 - .26 : X0 + .26; // carved bands and pilasters on the inside walls
+        for (const y of [.35, 3.4, HT - .6]) put(new THREE.PlaneGeometry(DD - .6, .28), A.sandD, wx, y, CZ, 0, -sx * Math.PI / 2, 0);
+        for (let z = -2; z > ZS; z -= 4) put(boxGeo(.14, HT - 1, .5), A.sandP, wx - sx * .07, .5 + (HT - 1) / 2, z); }
+      // outside: moulded plinth, pilasters, grime at the foot, a parapet of little pavilions round the roof
+      for (const [x, z, w, d] of [[X0 - .5, CZ, .5, DD + 1.3], [X1 + .5, CZ, .5, DD + 1.3], [CX, ZB - .5, W + 1.5, .5], [CX - 5.15, ZF + .5, 6.8, .5], [CX + 5.15, ZF + .5, 6.8, .5]]) {
+        put(boxGeo(w, .4, d), A.sandD, x, .2, z); put(boxGeo(w * (w < 1 ? .6 : 1), .3, d * (d < 1 ? .6 : 1)), A.sandP, x - (w < 1 ? Math.sign(x - CX) * .1 : 0), .55, z - (d < 1 ? Math.sign(z - CZ) * .1 : 0)); }
+      for (const sx of [-1, 1]) { const ox = sx > 0 ? X1 + .26 : X0 - .26;
+        for (let z = ZF - 1; z > ZB; z -= 4.2) put(boxGeo(.22, HT - 1.1, .55), A.sandP, ox + sx * .11, 1.0 + (HT - 1.1) / 2, z);
+        put(new THREE.PlaneGeometry(DD, 1.7), ancGrime(), ox + sx * .7, .85, CZ, 0, sx * Math.PI / 2, 0); }
+      put(boxGeo(W + .9, .45, DD + .9), A.sandD, CX, HT + .22, CZ);
+      for (const [x, z, w, d] of [[CX, ZF + .1, W + .6, .3], [CX, ZB - .1, W + .6, .3], [X0 - .1, CZ, .3, DD + .6], [X1 + .1, CZ, .3, DD + .6]]) { put(boxGeo(w, .8, d), A.sand, x, HT + .85, z); put(boxGeo(w + .1, .18, d + .1), A.sandD, x, HT + 1.33, z); }
+      for (let x = X0 + .6; x <= X1 - .5; x += 1.45) { put(boxGeo(.45, .4, .45), A.sandP, x, HT + 1.62, ZF + .1); const c = new THREE.SphereGeometry(.25, 8, 6, 0, 6.283, 0, Math.PI / 2); put(c, A.sandP, x, HT + 1.82, ZF + .1); }
+      // the tower over the sanctum: a storey of carved wall, then seven tiers of little pavilions, a domed cap and a gold finial
+      { const VZ = (ZS + ZB) / 2 - .2; put(boxGeo(10.4, 3.2, 7.6), A.sand, CX, HT + .45 + 1.6, VZ); put(boxGeo(11.0, .45, 8.2), A.sandD, CX, HT + 4.1, VZ);
+        ancVimana(A, T, CX, VZ, HT + 4.3, 9.4, 6.8, 7, 2.1);
+        for (let k = 0; k < 4; k++) PIGEON.perches.push({ p: V(CX - 4 + k * 2.6, HT + 4.4, VZ + 4.1), used: null }); }
+      // the porch: four carved pillars under a slab roof, steps, a gilded arch over the door, bells and a garland
+      put(tplane(13, 3.6), A.slab, CX, .016, ZF + 2.0, -Math.PI / 2);
+      for (const x of [-5.4, -1.9, 1.9, 5.4]) { ancPillar(A, CX + x, ZF + 3.1, 4.4, .55); solid(CX + x, ZF + 3.1, .55, .55, 4.4, 0, 'wall').mat = A.sand; }
+      put(boxGeo(13.4, .4, 4.0), A.sandD, CX, 4.6, ZF + 1.9); put(boxGeo(13.6, .3, .45), A.sand, CX, 4.35, ZF + 3.85); solid(CX, ZF + 1.9, 13.2, 3.9, .4, 4.4, 'roof');
+      for (let x = CX - 6.3; x <= CX + 6.3; x += 1.4) { put(boxGeo(.5, .45, .5), A.sandP, x, 5.03, ZF + 3.7); const c = new THREE.SphereGeometry(.27, 8, 6, 0, 6.283, 0, Math.PI / 2); put(c, A.sandP, x, 5.25, ZF + 3.7); }
+      for (let k = 0; k < 6; k++) PIGEON.perches.push({ p: V(CX - 5.5 + k * 2.2, 5.45, ZF + 3.7), used: null });
+      for (const fz of [ZF + .27, ZF - .27]) { for (const sx of [-1, 1]) put(boxGeo(.35, 4.4, .12), A.sandD, CX + sx * 1.92, 2.2, fz); put(new THREE.TorusGeometry(1.92, .12, 6, 20, Math.PI), T.gold, CX, 4.4, fz); }
+      for (let i = 0; i < 5; i++) tmpBell(T, CX - .8 + i * .4, 4.0, ZF + .45, .8);
+      tmpGarland(T, V(CX - 1.9, 4.2, ZF + .5), V(CX + 1.9, 4.2, ZF + .5), .45, 22);
+      for (const sx of [-1, 1]) { dhkPlanter(D, T, CX + sx * 3.6, ZF + 4.4, 1.6); dhkLampStand(D, T, CX + sx * 7.4, 0, ZF + 2.6); }
+      // the shrine front at the far end: carved sandstone, a gilded door frame on the sanctum, a goddess in a niche either side
+      for (const sx of [-1, 1]) NM(box(CX + sx * 4.9, ZS, 6.7, .5, HT, A.sand)); // from the sanctum door to the side walls
+      NM(box(CX, ZS, 3.1, .5, HT - 4.2, A.sand, 4.2));
+      for (const y of [4.2, 6.2]) put(boxGeo(W - .6, .22, .12), A.sandD, CX, y, ZS + .3);
+      for (const sx of [-1, 1]) { put(boxGeo(.3, 4.25, .16), T.gold, CX + sx * 1.62, 2.12, ZS + .32); put(boxGeo(.14, 4.1, .1), A.sandD, CX + sx * 1.86, 2.05, ZS + .3); }
+      put(boxGeo(3.6, .3, .16), T.gold, CX, 4.3, ZS + .32); put(new THREE.TorusGeometry(1.75, .1, 6, 20, Math.PI), T.gold, CX, 4.45, ZS + .3);
+      for (let i = 0; i < 7; i++) tmpBell(T, CX - .9 + i * .3, 3.95, ZS + .65, .8);
+      tmpGarland(T, V(CX - 1.7, 4.05, ZS + .45), V(CX + 1.7, 4.05, ZS + .45), .4, 22);
+      for (const [sx, who] of [[-1, 'lakshmi'], [1, 'saraswati']]) { const x = CX + sx * 4.2;
+        put(boxGeo(2.4, 3.6, .1), A.dark, x, 2.3, ZS + .27); put(boxGeo(2.0, .55, .9), A.basaltD, x, .28, ZS + .7); put(boxGeo(2.04, .05, .94), T.gold, x, .57, ZS + .7);
+        dhkFrame(D, T, x, .58, ZS + .32, 1.8, 2.1); dhkDevi(D, T, x, .6, ZS + .75, 1.0, who); tmpLamps(T, x - .7, x + .7, .6, ZS + 1.12, 6);
+        NM(solid(x, ZS + .65, 2.1, 1.0, 2.8, 0, 'c-fit')).mat = A.sand; }
+      for (const sx of [-1, 1]) { // brass lamp stands at the sanctum door, part of the shrine
+        put(new THREE.CylinderGeometry(.22, .28, .06, 12), H.brass, CX + sx * 2.1, .04, ZS + 1.1); put(new THREE.CylinderGeometry(.03, .04, 1.35, 8), H.brass, CX + sx * 2.1, .7, ZS + 1.1);
+        put(new THREE.CylinderGeometry(.2, .08, .1, 12), H.brass, CX + sx * 2.1, 1.4, ZS + 1.1); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; put(new THREE.SphereGeometry(.022, 6, 5), T.flame, CX + sx * 2.1 + Math.cos(a) * .15, 1.5, ZS + 1.1 + Math.sin(a) * .15); }
+        NM(solid(CX + sx * 2.1, ZS + 1.1, .5, .5, 1.5, 0, 'wall')); }
+      // the inner sanctum: dark carved stone, a raised floor, Ma Dhakeshwari on a stepped pedestal before a flowered gilded arch,
+      // rows of little oil lamps, garlands; a brass rail across the door (you look in, you don't go in)
+      { const SZ = (ZS + ZB) / 2, SW = 7.6, SH = 6.0;
+        put(boxGeo(SW, .45, ZS - ZB - .5), A.basaltD, CX, .225, SZ);
+        for (const sx of [-1, 1]) put(new THREE.PlaneGeometry(ZS - ZB - .6, SH), A.basaltC, CX + sx * SW / 2, SH / 2, SZ, 0, -sx * Math.PI / 2, 0);
+        for (const sx of [-1, 1]) NM(box(CX + sx * (SW / 2 + .2 + (W / 2 - SW / 2 - .45) / 2), SZ, W / 2 - SW / 2 - .45, ZS - ZB - .5, HT, A.basaltD));
+        put(new THREE.PlaneGeometry(SW, SH), A.basaltC, CX, SH / 2, ZB + .27); put(new THREE.PlaneGeometry(SW, ZS - ZB - .5), A.basaltD, CX, SH, SZ, Math.PI / 2, 0, 0);
+        put(boxGeo(SW, HT - SH, ZS - ZB - .5), A.basaltD, CX, SH + (HT - SH) / 2, SZ);
+        for (const [w, h, y] of [[3.2, .3, .6], [2.6, .35, .92], [2.0, .3, 1.24]]) { put(boxGeo(w, h, w * .6), A.basaltD, CX, y, ZB + 1.9); put(boxGeo(w + .04, .04, w * .6 + .04), T.gold, CX, y + h / 2, ZB + 1.9); }
+        dhkFrame(D, T, CX, 1.39, ZB + 1.25, 3.2, 2.4);
+        tmpDurga(T, CX, 1.39, ZB + 2.0, 1.45);
+        for (const [z, w] of [[ZB + 3.05, 2.8], [ZB + 3.45, 3.4]]) tmpLamps(T, CX - w / 2, CX + w / 2, .45, z, 14);
+        tmpGarland(T, V(CX - 3.4, SH - .5, ZB + .5), V(CX + 3.4, SH - .5, ZB + .5), .8, 30);
+        for (const sx of [-1, 1]) tmpGarland(T, V(CX + sx * 3.5, SH - .4, ZS - .6), V(CX + sx * 3.5, SH - .4, ZB + .7), .6, 24);
+        { const g = new THREE.Group(); for (const y of [.5, 1.1]) g.add(Mesh(boxGeo(3.0, .06, .06), H.brass, 0, y, 0)); for (let i = 0; i <= 10; i++) g.add(Mesh(new THREE.CylinderGeometry(.02, .02, 1.1, 6), H.brass, -1.5 + i * .3, .55, 0)); for (const sx of [-1, 1]) g.add(Mesh(new THREE.SphereGeometry(.07, 8, 6), H.brass, sx * 1.5, 1.18, 0)); g.position.set(CX, 0, ZS - .1); bake(g); }
+        NM(solid(CX, ZS, 3.1, .6, 4.2, 0, 'c-fit')).mat = H.brass; NM(solid(CX, SZ, SW, ZS - ZB - .5, .45, 0, 'wall')).mat = A.basaltD;
+        const li = new THREE.PointLight(0xffc27a, 14, 9, 1.5); li.position.set(CX, 3.6, ZB + 3.6); level.add(li);
+      }
+      // carved pillars down the hall, warm light, a carpet on the path to the sanctum
+      for (const sx of [-1, 1]) for (const z of [-4, -9, -14, -19]) { ancPillar(A, CX + sx * 4.6, z, HT, .62); solid(CX + sx * 4.6, z, .6, .6, HT, 0, 'wall').mat = A.sand; }
+      { const L = ZF - ZS - 1.2, cg = new THREE.PlaneGeometry(2.4, L), uv = cg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * L / 4); put(cg, tmpCnMats().carpet, CX, .02, (ZF + ZS) / 2 - .3, -Math.PI / 2); }
+      for (const [z, i] of [[-6, 11], [-16, 11]]) { const li = new THREE.PointLight(0xffd9a0, i, 17, 1.3); li.position.set(CX, 6.2, z); level.add(li); }
+      // what breaks and tumbles in the hall (NVIDIA PhysX): hanging oil lamps, lamp stands, a chandelier, pots, flowers, drums
+      for (const sx of [-1, 1]) { for (const z of [-6.5, -11.5, -16.5]) hosLantern(T, CX + sx * 6.7, 4.3, z, (z & 1) + (sx > 0 ? 1 : 0), .26, 0, 2.2);
+        for (const z of [-2.5, -11.5, -20.5]) dhkLampStand(D, T, CX + sx * 7.3, 0, z);
+        for (const z of [-5, -9, -13, -17]) PXK.flowers(PM, CX + sx * 7.75, 0, z, 0, (z + 20) & 3);
+        for (const z of [-7, -15]) PXK.kolshi(PM, CX + sx * 7.8, 0, z, z);
+        dhkDhak(D, CX + sx * 3.3, 0, ZS + 3.2, sx * .3); }
+      hosChandelier(H, CX, 6.0, -11.5, .9, 8, 1.2);
+      for (const sx of [-1, 1]) hosVase(H, CX + sx * 1.4, ZS + 1.7);
+    }
     // ---- pigeons and doves: a flock in the courtyard, more in the beams that burst out when the doors go in ----
     makePigeons(hosDoveRM(), level, 18, R);
     hosHallDoves(14, [-8, -22, 8, 2, 6.8, 8.6], [0, ZF]);
