@@ -18,7 +18,7 @@ import { _up } from '../cams/bulletCam.js';
 const WRECK = [6, 14, 24];
 function wreck(v, hit, dir, pw) {
   const was = v.dmg || 0; v.dmg = was + pw;
-  if (v.dmg >= (v.kind === 'rickshaw' ? 20 : levelId === 'gulshan' ? 12 : 34) && !v.dead) pxdBoom(v, hit.box, dir); // on গুলশান a car goes up after a few hits (Saimon, 2026-12-29) // too much: it goes up (a rickshaw is knocked flying)
+  if (v.dmg >= (v.kind === 'rickshaw' ? 20 : (levelId === 'street' || levelId === 'slum') ? 7 : levelId === 'gulshan' ? 12 : 34) && !v.dead) pxdBoom(v, hit.box, dir); // on গুলশান a car goes up after a few hits (Saimon, 2026-12-29) // too much: it goes up (a rickshaw is knocked flying)
   const stage = WRECK.filter(t => v.dmg >= t).length, before = WRECK.filter(t => was >= t).length;
   if (stage === before) return;
   const col = _tc.copy(surfCol(hit));
@@ -46,3 +46,4 @@ const flashGeo = new THREE.PlaneGeometry(1, 1);
 const makeFlash = s => { const g = new THREE.Group(); for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ map: flashTex, ...fxAdd })); m.rotation.y = i * Math.PI / 2; m.scale.set(s, s * 1.5, 1); g.add(m); } const f = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ map: flashTex, ...fxAdd })); f.scale.setScalar(s * .9); f.rotation.x = 0; g.add(f); g.visible = false; return g; };
 
 export { makeFlash, wreck, wreckSmoke };
+
