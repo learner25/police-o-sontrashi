@@ -253,10 +253,10 @@ const churchLevel = {
     // a lamp post by the path: it topples
     const lampB = (x, z) => { const bul = H.bulb.clone(); bul.ei0 = H.bulb.emissiveIntensity; brkProp(kit([part(new THREE.CylinderGeometry(.06, .08, 3.6, 8), H.iron, x, 1.8, z), part(new THREE.SphereGeometry(.18, 10, 8), bul, x, 3.7, z)], x, 1.8, z), { x, y: 1.8, z, kind: 'lamppost', hp: 3, mass: 40, size: [.2, 3.6, .2], bulbs: bul, glass: true, metal: true, m: 'c-pole', name: 'বাতির খুঁটি' }); PIGEON.perches.push({ p: V(x, 3.9, z), used: null }); };
     // ---- the compound: a yellow-washed wall all round, the gate in the south wall; town houses beyond ----
-    for (const [x, z, w, d] of [[-19.75, 36.5, 33.5, .5], [19.75, 36.5, 33.5, .5], [0, -36.5, 73.5, .5], [-36.5, 0, .5, 73.5], [36.5, 0, .5, 73.5]]) box(x, z, w, d, 2.8, H.yellowWash);
+    for (const [x, z, w, d] of [[-19.75, 36.5, 33.5, .5], [19.75, 36.5, 33.5, .5], [-21.3, -36.5, 30.9, .5], [21.3, -36.5, 30.9, .5], [-36.5, 0, .5, 73.5], [36.5, 0, .5, 73.5]]) box(x, z, w, d, 2.8, H.yellowWash);
     for (const x of [-3, 3]) box(x, 36.5, .7, .7, 3.4, H.whiteWash);
     for (const sx of [-1, 1]) { const g = new THREE.Group(); for (let k = 0; k < 9; k++) g.add(Mesh(boxGeo(.04, 2.4, .04), H.iron, sx * (.2 + k * .28), 1.2, 0)); g.add(Mesh(boxGeo(2.6, .06, .05), H.iron, sx * 1.3, 2.3, 0)); g.add(Mesh(boxGeo(2.6, .06, .05), H.iron, sx * 1.3, .2, 0)); g.position.set(sx * 2.6, 0, 36.5); g.rotation.y = sx * 1.25; bake(g); }
-    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, r = 48 + R() * 6, h = 8 + R() * 14, w = 8 + R() * 8; put(boxGeo(w, h, w), pickR(R, M.facades), Math.cos(a) * r, h / 2, Math.sin(a) * r, 0, -a, 0); }
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, r = 48 + R() * 6, h = 8 + R() * 14, w = 8 + R() * 8, fm = pickR(R, M.facades); if (Math.abs(Math.cos(a) * r) < 16 + w * .75 && Math.sin(a) * r < -30) continue; put(boxGeo(w, h, w), fm, Math.cos(a) * r, h / 2, Math.sin(a) * r, 0, -a, 0); } // (none where the chapel of glass stands)
     for (let x = -34; x <= 34; x += 4) PIGEON.perches.push({ p: V(x + R(), 2.82, 36.5), used: null });
     // ---- the courtyard: a paved path to the porch, lawns, trees, a covered well, benches, the gang's microbus ----
     put(tplane(5, 28), H.courtTile, 0, .014, 21.5, -Math.PI / 2);
@@ -330,7 +330,7 @@ const churchLevel = {
       put(boxGeo(.34, .22, 38.9), RM.stoneD, sx * (WX + .2), B2 - .3, -13); // a string course outside at the gallery floor
     }
     // the back wall: the chancel's end (|x| < 5.35) never takes a mark; three tall lancets light the altar from above the backdrop
-    for (const sx of [-1, 1]) box(sx * 8.3, ZB, 5.9, .5, HT, RM.dark);
+    // (the side chapels' back walls, with their doorways through to the chapel of glass, are built with that chapel below)
     { const L3 = [[-1.95, .46, 11.4, 1.1], [0, .56, 12.0, 1.35], [1.95, .46, 11.4, 1.1]], holes = [];
       for (const [cx, hw, sp, ah] of L3) holes.push([[cx - hw, 7.1]].concat(this.archPts(hw, sp, ah, 6).map(([x, y]) => [cx + x, y])).concat([[cx + hw, 7.1]]));
       const m = new THREE.Mesh(this.wallGeo([[-5.35, 0], [5.35, 0], [5.35, RT], [-5.35, RT]], holes), RM.stone); m.position.set(0, 0, ZB); bake(m);
@@ -710,6 +710,143 @@ const churchLevel = {
     for (const sx of [-1, 1]) { hosSpeaker(H, sx * 4.55, 4.3, -21, sx > 0 ? -Math.PI / 2 + .3 : Math.PI / 2 - .3); hosSpeaker(H, sx * 4.55, 4.3, -3, sx > 0 ? -Math.PI / 2 + .3 : Math.PI / 2 - .3); }
     for (const [x, z] of [[-10.2, 4.6], [10.2, 4.6], [-10.2, -9], [10.2, -9]]) hosStandFan(H, x, z, x > 0 ? -Math.PI / 2 : Math.PI / 2);
     for (let k = 0; k < 4; k++) hosChair(H, -9.8 + k * .55, -22.6, 0, k);
+    // ---- the chapel of glass behind the altar (Saimon, 2026-12-31: "add sacred hall", he chose the glass chapel): the stained-glass
+    // hall of the 2026-12-28 version, now a second, smaller hall of its own past the chancel. A doorway in the back wall of each side
+    // chapel opens into a short passage, and both passages open into the chapel: tall windows of four colours down both sides, a
+    // seven-sided apse of glass, a deep blue vault sown with gold stars and ribbed in gold, slender painted columns, the painted
+    // arcade under the windows, a patterned floor with a red runner, and a gilded shrine with a plain gilded cross at the far end.
+    // The shrine, the altar and the apse never take a mark; the cross has no collision ----
+    {
+      const CX = 5.85, CI = 5.6, CZ0 = -35.75, CZA = -42.45, CPZ = [-35.75, -39.1, -42.45], CS = 2.5, CWSP = 9.4, CWH = 2.1;
+      const CVS = 11.4, CVH = 5.6, CVAP = CVS + CVH, CRT = 13.8, CRH = 7.2, CNF = 7, AZ0 = ZB - .25, AH = 6.2;
+      const mUV = (g, s = 1) => { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) * s, p.getY(i) * s); return g; };
+      const AV = []; for (let k = 0; k <= CNF; k++) { const a = k * Math.PI / CNF; AV.push({ a, x: CX * Math.cos(a), z: CZA - CX * Math.sin(a), ux: Math.cos(a), uz: -Math.sin(a) }); }
+      // the doorways: each side chapel's back wall opens in a pointed doorway, its foot at the sanctuary's floor
+      for (const sx of [-1, 1]) {
+        box(sx * 6.375, ZB, 2.05, .5, HT, RM.dark); box(sx * 10.3, ZB, 1.9, .5, HT, RM.dark);
+        box(sx * 8.375, ZB, 1.95, .5, HT - 4.35, RM.dark, 4.35);
+        put(new THREE.ShapeGeometry(new THREE.Shape([[-.975, 3.6], ...this.archPts(.975, 3.6, .75, 6), [.975, 3.6], [.975, 4.35], [-.975, 4.35]].map(([a, b]) => new THREE.Vector2(a, b)))), RM.dark, sx * 8.375, 0, ZB + .26);
+        for (const off of [.3, -.3]) tube([V(sx * 8.375 - .98, 0, ZB + off), V(sx * 8.375 - .98, 3.6, ZB + off)].concat(this.archPts(.98, 3.6, .75, 6).map(([a, b]) => V(sx * 8.375 + a, b, ZB + off))).concat([V(sx * 8.375 + .98, 3.6, ZB + off), V(sx * 8.375 + .98, 0, ZB + off)]), .07, RM.stoneD, 40);
+      }
+      // the passages: from each doorway round to the chapel, a low room with a starred ceiling and a lamp
+      for (const sx of [-1, 1]) {
+        box(sx * 8.55, CZ0, 5.9, .5, AH + .4, RM.dark); box(sx * 11.25, (AZ0 + CZ0) / 2, .5, AZ0 - CZ0, AH + .4, RM.dark);
+        put(tplane(5.65, AZ0 - CZ0), RM.stars, sx * 8.42, AH, (AZ0 + CZ0) / 2, Math.PI / 2);
+        put(tplane(5.65, AZ0 - CZ0), RM.marble, sx * 8.42, .012, (AZ0 + CZ0) / 2, -Math.PI / 2);
+        solid(sx * 8.42, (AZ0 + CZ0) / 2, 5.65, AZ0 - CZ0, .4, AH, 'roof');
+        box(sx * CX, (AZ0 + CZ0) / 2, .5, AZ0 - CZ0, CRT - AH, RM.dark, AH); // the chapel's wall carries on over the passage
+        const l = new THREE.PointLight(0xffd29a, 6, 9, 1.4); l.position.set(sx * 8.4, AH - .6, (AZ0 + CZ0) / 2); level.add(l);
+        put(tplane(AZ0 - CZ0 - .2, 3.2), RM.dado, sx * 11.0, 1.6, (AZ0 + CZ0) / 2, 0, -sx * Math.PI / 2, 0);
+      }
+      // the floor: patterned stone, a red runner up to the shrine, the apse's half-round floor
+      put(tplane(CI * 2, AZ0 - CZA), RM.marble, 0, .013, (AZ0 + CZA) / 2, -Math.PI / 2);
+      put(mUV(new THREE.CircleGeometry(CX, CNF * 2, 0, Math.PI)), RM.marble, 0, .013, CZA, -Math.PI / 2);
+      put(tplane(1.9, AZ0 - CZA + 1.2), RM.runner, 0, .016, (AZ0 + CZA - 1.2) / 2, -Math.PI / 2);
+      // the side walls: a tall window of glass in each bay (two lancets that shatter, a quatrefoil eye in the head), the painted arcade below
+      const bays = []; for (let i = 0; i < CPZ.length - 1; i++) bays.push({ zc: (CPZ[i] + CPZ[i + 1]) / 2, hw: (CPZ[i] - CPZ[i + 1] - 1.2) / 2 });
+      for (const sx of [-1, 1]) {
+        const holes = bays.map(({ zc, hw }) => [[zc - hw, CS]].concat(this.archPts(hw, CWSP, CWH, 10).map(([x, y]) => [zc + x, y])).concat([[zc + hw, CS]]));
+        const m = new THREE.Mesh(this.wallGeo([[CZA, 0], [CZ0, 0], [CZ0, CRT], [CZA, CRT]], holes), RM.dark); m.position.set(sx * CX, 0, 0); m.rotation.y = -Math.PI / 2; bake(m);
+        solid(sx * CX, (CZ0 + CZA) / 2, .5, CZ0 - CZA, CS, 0, 'wall').mat = RM.dark;
+        for (const p of CPZ) solid(sx * CX, p, .5, 1.2, CRT - CS, CS, 'wall').mat = RM.dark;
+        solid(sx * CX, (CZ0 + CZA) / 2, .5, CZ0 - CZA, CRT - CWSP - CWH, CWSP + CWH, 'wall').mat = RM.dark;
+        bays.forEach(({ zc, hw }, bi) => {
+          const n = 2, mw = .14, lw = (hw * 2 - mw) / n, top = CWSP - .9;
+          for (let i = 0; i < n; i++) {
+            const c = zc - hw + lw / 2 + i * (lw + mw);
+            const pn = addPane(level, tplane(lw, top - CS), V(sx * CX, (CS + top) / 2, c), new THREE.Euler(0, sx * Math.PI / 2, 0), 3, null);
+            pn.m.material = pn.mat0 = RM.glass[(bi * 2 + i + (sx > 0 ? 1 : 0)) % 4];
+            tube(this.archPts(lw / 2, top - .3, .45, 4).map(([x, y]) => V(sx * CX, y, c + x)), .05, RM.darkD);
+          }
+          put(boxGeo(.22, top - CS + .3, mw), RM.darkD, sx * CX, (CS + top) / 2 + .15, zc);
+          const hs = [[zc - hw, top]].concat(this.archPts(hw, CWSP, CWH, 10).map(([x, y]) => [zc + x, y])).concat([[zc + hw, top]]);
+          put(new THREE.ShapeGeometry(new THREE.Shape(hs.map(([a, b]) => new THREE.Vector2(a, b)))), RM.glass[(bi + 2) % 4], sx * CX, 0, 0, 0, -Math.PI / 2, 0);
+          put(boxGeo(.22, .14, hw * 2), RM.darkD, sx * CX, top + .05, zc);
+          put(new THREE.TorusGeometry(.5, .06, 6, 18), RM.darkD, sx * CX, top + 1.35, zc, 0, Math.PI / 2, 0);
+          for (const off of [-.3, .3]) tube(this.archPts(hw + .12, CWSP, CWH + .12, 10).map(([x, y]) => V(sx * (CX + off), y, zc + x)), .09, RM.darkD);
+        });
+        put(tplane(CZ0 - CZA, CS - .1), RM.dado, sx * (CI - .02), (CS - .1) / 2, (CZ0 + CZA) / 2, 0, -sx * Math.PI / 2, 0);
+        put(boxGeo(.42, .42, CZ0 - CZA), RM.darkD, sx * (CI - .2), .21, (CZ0 + CZA) / 2); // the stone bench along the wall
+      }
+      // the apse: seven tall facets of glass on the painted arcade, never marked
+      for (let k = 0; k < CNF; k++) {
+        const A = AV[k], B = AV[k + 1], L = Math.hypot(B.x - A.x, B.z - A.z), mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, dx = (B.x - A.x) / L, dz = (B.z - A.z) / L;
+        const ry = Math.atan2(-dz, dx), nx = dz, nz = -dx, hw2 = L / 2 - .42, top = 8.7, sp = 9.2, ah = 1.7;
+        const m = new THREE.Mesh(this.wallGeo([[-L / 2 - .05, 0], [L / 2 + .05, 0], [L / 2 + .05, CRT], [-L / 2 - .05, CRT]], [[[-hw2, CS]].concat(this.archPts(hw2, sp, ah, 8)).concat([[hw2, CS]])]), RM.dark);
+        m.position.set(mx, 0, mz); m.rotation.y = ry; bake(m);
+        const at = (u, y, o = 0) => V(mx + dx * u + nx * o, y, mz + dz * u + nz * o);
+        for (let t = .25; t < 1; t += .5) { const p = at((t - .5) * L, 0); solid(p.x, p.z, 1.3, 1.3, CRT, 0, 'wall').nomark = true; }
+        const gs = [[-hw2, CS]].concat(this.archPts(hw2, sp, ah, 8)).concat([[hw2, CS]]);
+        put(new THREE.ShapeGeometry(new THREE.Shape(gs.map(([a, b]) => new THREE.Vector2(a, b)))), RM.glass[k % 4], mx, 0, mz, 0, ry, 0);
+        put(boxGeo(.12, top - CS, .2), RM.darkD, mx, (CS + top) / 2, mz, 0, ry, 0);
+        for (const off of [-.3, .3]) tube(this.archPts(hw2 + .1, sp, ah + .1, 8).map(([x, y]) => at(x, y, off)), .08, RM.darkD);
+        const dp = new THREE.Mesh(tplane(L - .1, CS - .1), RM.dado); dp.position.copy(at(0, (CS - .1) / 2, .27)); dp.rotation.y = ry + Math.PI; bake(dp);
+      }
+      // the columns: clusters of slender painted shafts at each pier, gold capitals
+      const shafts = (x, z, nx, nz, i) => {
+        const tx = -nz, tz = nx;
+        for (const [o, t, r, mt] of [[.18, 0, .14, i % 2 ? RM.pierRed : RM.pierBlue], [.1, .28, .08, i % 2 ? RM.pierBlue : RM.pierRed], [.1, -.28, .08, i % 2 ? RM.pierBlue : RM.pierRed]]) {
+          const px = x + nx * o + tx * t, pz = z + nz * o + tz * t;
+          put(new THREE.CylinderGeometry(r, r, CVS - .4, 8), mt, px, .4 + (CVS - .4) / 2, pz);
+          put(new THREE.CylinderGeometry(r + .12, r, .3, 8), H.gold, px, CVS - .15, pz); put(new THREE.CylinderGeometry(r + .05, r + .08, .4, 8), RM.darkD, px, .2, pz);
+          for (const y of [CS - .2, 7.4]) put(new THREE.TorusGeometry(r + .02, .03, 5, 10), H.gold, px, y, pz, Math.PI / 2);
+        }
+      };
+      [AZ0 - .4, CZ0, -39.1, CZA].forEach((p, i) => { for (const sx of [-1, 1]) shafts(sx * CI, p, -sx, 0, i); });
+      for (let k = 1; k < CNF; k++) { const A = AV[k]; shafts(A.x - A.ux * .25, A.z - A.uz * .25, -A.ux, -A.uz, k); }
+      // the vault: deep blue sown with gold stars, gold ribs and bosses, the apse's half-dome
+      put(this.vaultGeo(CI, CVS, CVH, AZ0, CZA), RM.stars, 0, 0, 0);
+      { const sy = x => this.archY(CI, CVS, CVH, x) - .1;
+        const sRib = (x0, z0, x1, z1, n = 20, r = .1) => { const P = []; for (let k = 0; k <= n; k++) { const t = k / n, x = x0 + (x1 - x0) * t; P.push(V(x, sy(x), z0 + (z1 - z0) * t)); } tube(P, r, H.gold); };
+        const VZ = [AZ0, CZ0, -39.1, CZA];
+        for (const z of VZ.slice(1)) tube(this.archPts(CI, CVS, CVH, 18).map(([x, y]) => V(x, y - .07, z)), .15, H.gold, 36);
+        for (let i = 0; i < VZ.length - 1; i++) { for (const s of [-1, 1]) sRib(s * CI, VZ[i], -s * CI, VZ[i + 1]); put(new THREE.SphereGeometry(.3, 12, 10), H.gold, 0, CVAP - .28, (VZ[i] + VZ[i + 1]) / 2); }
+        tube([V(0, CVAP - .1, AZ0), V(0, CVAP - .1, (AZ0 + CZA) / 2), V(0, CVAP - .1, CZA)], .11, H.gold);
+        const prof = this.archPts(CI, CVS, CVH, 18).slice(0, 19).map(([x, y]) => new THREE.Vector2(-x, y));
+        const lg = new THREE.LatheGeometry(prof, CNF * 2, Math.PI / 2, Math.PI), lp = lg.attributes.position, luv = lg.attributes.uv;
+        for (let i = 0; i < luv.count; i++) luv.setXY(i, Math.atan2(lp.getX(i), lp.getZ(i)) * CI, lp.getY(i));
+        put(lg, RM.stars, 0, 0, CZA);
+        for (let k = 1; k < CNF; k++) { const A = AV[k]; tube(prof.map(v => V(A.ux * v.x * .985, v.y - .07, CZA + A.uz * v.x * .985)), .1, H.gold, 26); }
+        put(new THREE.SphereGeometry(.36, 12, 10), H.gold, 0, CVAP - .3, CZA);
+        solid(0, (AZ0 + CZA) / 2, CI * 2, AZ0 - CZA, .4, CVAP, 'roof'); solid(0, CZA - CX / 2, CI * 2, CX, .4, CVAP, 'roof');
+        for (const [z, Lm, y, d] of [[-36, 16, 8, 15], [-43.5, 12, 6.5, 11]]) { const l = new THREE.PointLight(0xffd29a, Lm, d, 1.3); l.position.set(0, y, z); level.add(l); }
+      }
+      // the sanctuary: a marble step and a rail, the altar, and the gilded shrine before the apse (never marked); the cross on its
+      // gable is plain gold with no figure (the crucifix stays on the great hall's altar) and has no collision
+      { const sp = [[4.8, CZA - .6]]; for (let k = 1; k < CNF; k++) { const A = AV[k]; sp.push([A.x * .93, A.z + (CZA - A.z) * .07]); } sp.push([-4.8, CZA - .6]);
+        const eg = new THREE.ExtrudeGeometry(new THREE.Shape(sp.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: .3, bevelEnabled: false }); eg.rotateX(-Math.PI / 2);
+        put(eg, H.marble, 0, 0, 0);
+        for (const [x, z, w, d] of [[0, CZA - 2.1, 9.6, 3.0], [0, CZA - 4.6, 5.6, 2.0]]) solid(x, z, w, d, .3, 0, 'wall').nomark = true;
+        for (const s of [-1, 1]) { put(boxGeo(3.2, .08, .1), H.gold, s * 2.9, .95, CZA - .45); for (let k = 0; k < 9; k++) put(new THREE.CylinderGeometry(.025, .025, .9, 6), H.gold, s * (1.5 + k * .35), .5, CZA - .45); }
+        const g = new THREE.Group(); g.add(Mesh(boxGeo(2.2, .9, .9), H.marble, 0, .45, 0)); g.add(Mesh(boxGeo(2.35, .04, 1.05), H.cloth, 0, .92, 0)); g.add(Mesh(boxGeo(2.37, .4, .02), H.cloth, 0, .72, .53));
+        g.position.set(0, .3, CZA - 2.2); bake(g); solid(0, CZA - 2.2, 2.35, 1.05, 1.22, 0, 'wall').nomark = true;
+        const G = H.gold, s3 = new THREE.Group();
+        s3.add(Mesh(boxGeo(4.2, .7, 1.6), G, 0, .6, 0)); s3.add(Mesh(boxGeo(3.8, 1.9, 1.2), RM.pierBlue, 0, 1.9, -.08));
+        for (const x of [-1.95, -.65, .65, 1.95]) s3.add(Mesh(new THREE.CylinderGeometry(.08, .08, 1.9, 8), G, x, 1.9, .58));
+        for (const x of [-1.3, 0, 1.3]) s3.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(this.archPts(.6, 2.75, .7, 6).map(([u, v]) => V(x + u, v, .6))), 14, .055, 5), G));
+        s3.add(Mesh(boxGeo(4.35, .24, 1.7), G, 0, 3.6, 0));
+        const gab = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-2.15, 3.72), new THREE.Vector2(2.15, 3.72), new THREE.Vector2(0, 5.8)])), G); gab.position.z = .75; s3.add(gab);
+        for (let k = 1; k < 7; k++) { const t = k / 7; for (const s of [-1, 1]) s3.add(Mesh(new THREE.ConeGeometry(.08, .32, 4), G, s * 2.15 * (1 - t), 3.72 + 2.08 * t + .12, .75)); }
+        for (const s of [-1, 1]) { s3.add(Mesh(boxGeo(.24, 2.4, .24), G, s * 2.2, 4.7, .7)); s3.add(Mesh(new THREE.ConeGeometry(.17, 1.2, 4), G, s * 2.2, 6.5, .7)); }
+        s3.add(Mesh(boxGeo(1.1, 1.4, .04), RM.icon, 0, 1.95, .56));
+        s3.add(Mesh(boxGeo(.14, 1.5, .1), G, 0, 6.55, .75)); s3.add(Mesh(boxGeo(.8, .12, .1), G, 0, 6.85, .75)); // the plain gilded cross on the gable
+        s3.position.set(0, .3, CZA - .2); bake(s3); solid(0, CZA - .2, 4.4, 1.7, 3.85, 0, 'wall').nomark = true;
+        for (const s of [-1, 1]) { hosCandleStand(H, s * 2.7, CZA - 3.1, 1.45, .3); hosVase(H, s * 1.5, CZA - 1.2, 0, .3); }
+      }
+      // short pews down both sides of the runner, facing the shrine
+      for (const z of [-36.6, -38.0, -39.4, -40.8]) for (const sx of [-1, 1]) hosPew(H, sx * 2.75, z, 3.0, Math.PI);
+      for (const sx of [-1, 1]) for (const z of [-37.3, -40.5]) pendant(sx * 3.6, 5.2, z);
+      // outside: the dark stone walls carry a steep lead roof with a half-cone over the apse; buttresses at the piers; lean-to roofs over the passages
+      { const rr = new THREE.Shape([new THREE.Vector2(-CX - .35, CRT), new THREE.Vector2(CX + .35, CRT), new THREE.Vector2(0, CRT + CRH)]);
+        const rg = new THREE.ExtrudeGeometry(rr, { depth: AZ0 - CZA, bevelEnabled: false }); put(rg, RM.lead, 0, 0, CZA);
+        put(new THREE.ConeGeometry(CX + .35, CRH, CNF * 2, 1, true, Math.PI / 2, Math.PI), RM.lead, 0, CRT + CRH / 2, CZA, 0, Math.PI, 0);
+        for (const [x, z, ux, uz] of [...[CZ0, -39.1].flatMap(z => [[-CX - .5, z, -1, 0], [CX + .5, z, 1, 0]]), ...AV.slice(1, CNF).map(A => [A.x + A.ux * .5, A.z + A.uz * .5, A.ux, A.uz])]) {
+          put(boxGeo(.8, CRT - 1, .8), RM.darkD, x, (CRT - 1) / 2, z, 0, Math.atan2(ux, uz), 0); put(new THREE.ConeGeometry(.35, 2, 4), RM.darkD, x, CRT + .5, z, 0, Math.PI / 4, 0);
+        }
+        for (const sx of [-1, 1]) put(boxGeo(6.3, .12, AZ0 - CZ0 + .6), RM.lead, sx * 8.6, AH + 1.25, (AZ0 + CZ0) / 2, 0, 0, -sx * .28);
+        put(boxGeo(.3, .5, AZ0 - CZA), H.gold, 0, CRT + CRH + .1, (AZ0 + CZA) / 2); // gilt cresting along the ridge
+      }
+    }
     // ---- doves: a flock in the courtyard, more in the rafters that burst out of the door when the police come in ----
     makePigeons(hosDoveRM(), level, 18, R);
     hosHallDoves(14, [-8, -22, 8, 2, 6.8, 8.2], [0, ZF]);
